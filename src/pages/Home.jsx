@@ -27,7 +27,7 @@ const SHOTS = {
 
 /* what the 3D does in each chapter; `big` is the giant word drawn behind the robot */
 const CHAPTERS = {
-    hero:    { off: 0.2, anim: 'exam', spin: 0.12, parallax: true },
+    hero:    { off: 0.25, anim: 'exam', spin: 0.12, parallax: true },
     motors:  { off: 0.2, anim: 'exam', spin: 0.08, callouts: ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'] },
     tilt:    { off: 0, anim: 'pivot', big: '85°' },
     delay:   { off: 0, anim: 'exam', spin: 0.1, big: '1 s' },
@@ -39,7 +39,7 @@ const ORDER = ['hero', 'motors', 'tilt', 'delay', 'point'];
 export default function Home() {
     const { lang, t } = useLang();
     useTitle('Tele-echography robot, in 3D', 'Robot de télé-échographie, en 3D');
-    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, parallax: true, autoSpin: 0.12, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [0.2, 0] }), []);
+    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, parallax: true, autoSpin: 0.12, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [0.25, 0] }), []);
     const telemetry = useMemo(createTelemetry, []);
     const tel = useTelemetry(telemetry);
     const [chapter, setChapter] = useState('hero');

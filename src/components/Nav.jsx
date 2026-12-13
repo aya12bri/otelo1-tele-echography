@@ -5,6 +5,7 @@ import { useTheme, setTheme } from '../lib/theme.js';
 import { PAGES, GROUPS, groupOf } from '../data/pages.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
+import Search from './Search.jsx';
 
 function ThemeButton() {
     const theme = useTheme();
@@ -65,6 +66,7 @@ export default function Nav() {
                     <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="nav-icon gap-2 px-3" aria-label={t('Passer en français', 'Switch to English')}>
                         <Icon name="globe" className="h-[1.15rem] w-[1.15rem]" /><span className="text-[0.92rem] font-medium">{lang === 'fr' ? 'EN' : 'FR'}</span>
                     </button>
+                    <Search />
                     <ThemeButton />
                     <button className={`nav-icon w-11 ${open ? 'text-cyan' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={t('All pages', 'Toutes les pages')} title={t('All pages', 'Toutes les pages')}>
                         <Icon name={open ? 'x' : 'grid'} className="h-[1.15rem] w-[1.15rem]" />

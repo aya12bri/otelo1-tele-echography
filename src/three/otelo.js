@@ -341,15 +341,23 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     housing.add(screw(V(-158.5, 0, HOUSE_Z + 30), V(-1, 0, 0), 3.6));
     (() => {
         const tex = canvasTex(640, 170, (g) => {
-            g.fillStyle = '#f3efe2'; g.fillRect(0, 0, 640, 170);
-            g.fillStyle = '#1b1b1b';
-            g.font = 'bold 50px "Times New Roman", serif'; g.fillText('ROBOT', 30, 64);
-            g.font = '42px "Times New Roman", serif'; g.fillText('•  OTELO Robot with its cable', 60, 132);
+            const gr = g.createLinearGradient(0, 0, 640, 170);
+            gr.addColorStop(0, '#d9dde0'); gr.addColorStop(0.45, '#f2f4f5'); gr.addColorStop(0.55, '#c9ced2'); gr.addColorStop(1, '#e4e7e9');
+            g.fillStyle = gr; g.fillRect(0, 0, 640, 170);
+            for (let y = 0; y < 170; y += 2) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + Math.random() * 0.05})`; g.fillRect(0, y, 640, 1); }
+            g.strokeStyle = 'rgba(60,66,72,0.55)'; g.lineWidth = 3; g.strokeRect(12, 12, 616, 146);
+            g.fillStyle = '#23272b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.font = '600 92px "Times New Roman", Georgia, serif'; g.fillText('OTELO 1', 320, 92);
+            g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillText('OTELO 1', 320, 94.5);
+            g.fillStyle = '#23272b'; g.fillText('OTELO 1', 320, 92);
         });
-        const lab = new THREE.Mesh(new THREE.PlaneGeometry(165, 44), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
-        lab.position.set(60, -128.6, HOUSE_Z + HOUSE_H * 0.58);
+        const lab = new THREE.Mesh(new THREE.PlaneGeometry(176, 47), new THREE.MeshStandardMaterial({ map: tex, metalness: 0.75, roughness: 0.32 }));
+        lab.position.set(60, -130.2, HOUSE_Z + HOUSE_H * 0.58);
         lab.rotation.x = Math.PI / 2;
         housing.add(lab);
+        const backing = shadowy(new THREE.Mesh(new THREE.BoxGeometry(182, 2.4, 53), M.metal));
+        backing.position.set(60, -128.9, HOUSE_Z + HOUSE_H * 0.58);
+        housing.add(backing);
     })();
     const gland = new THREE.Group();
     gland.position.set(105, -50, HOUSE_Z + HOUSE_H);
