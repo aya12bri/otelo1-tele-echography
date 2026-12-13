@@ -224,9 +224,17 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                 <spotLight position={[0, 9, 2]} angle={0.5} penumbra={1} intensity={35} decay={1.6} distance={22} color="#ffffff" />
                 <fog attach="fog" args={['#000000', 11, 24]} />
                 </> : <>
-                    <directionalLight position={[-6, 3.5, -7]} intensity={3.2} color="#3fe0ff" />
-                    <directionalLight position={[7, 2.5, -5]} intensity={1.6} color="#2bb8ff" />
-                    <pointLight position={[0, 0.4, 1.2]} intensity={4} distance={5} decay={1.6} color="#4de8ff" />
+                    {scn === 'ward' ? <>
+                        {/* exam room: soft daylight bounce + a ceiling panel overhead */}
+                        <hemisphereLight args={['#fffaf0', '#8f8a80', 0.7]} />
+                        <spotLight position={[4, 18.5, 1]} angle={0.95} penumbra={1} intensity={260} decay={1.6} distance={60} color="#fff6e8" castShadow
+                            shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-radius={8} />
+                        <pointLight position={[-14, 12, 14]} intensity={60} decay={1.4} distance={60} color="#eaf2ff" />
+                    </> : <>
+                        <directionalLight position={[-6, 3.5, -7]} intensity={3.2} color="#3fe0ff" />
+                        <directionalLight position={[7, 2.5, -5]} intensity={1.6} color="#2bb8ff" />
+                        <pointLight position={[0, 0.4, 1.2]} intensity={4} distance={5} decay={1.6} color="#4de8ff" />
+                    </>}
                 </>}
             </> : <>
                 <ambientLight intensity={light ? 0.55 : 0.12} />
