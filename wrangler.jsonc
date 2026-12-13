@@ -2,7 +2,7 @@
 // Build: `npm run build` (output in ./dist). Deploy: `npx wrangler deploy`, or connect the repo in
 // Cloudflare > Workers & Pages with build command `npm run build` and deploy command `npx wrangler deploy`.
 {
-  "name": "otelo1",
+  "name": "otelo1-tele-echography",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
