@@ -83,6 +83,21 @@ const LABELS = {
 };
 
 const AUTO_MS = 11000;
+
+/* the 12 steps, grouped in 4 phases, and where each one happens */
+const PHASES = [
+    { en: 'Arrival', fr: 'L’arrivée', steps: [0, 1, 2, 3], ic: 'island' },
+    { en: 'The link', fr: 'La liaison', steps: [4, 5], ic: 'satellite' },
+    { en: 'The remote exam', fr: 'L’examen à distance', steps: [6, 7, 8], ic: 'hand' },
+    { en: 'The result', fr: 'Le résultat', steps: [9, 10, 11], ic: 'check' }
+];
+const phaseOf = i => PHASES.findIndex(p => p.steps.includes(i));
+const WHERE = ['both', 'island', 'island', 'island', 'both', 'both', 'hospital', 'island', 'hospital', 'hospital', 'island', 'both'];
+const PLACE = {
+    island: ['island', 'teal', 'On the island', 'Sur l’île'],
+    hospital: ['hospital', 'sky', 'At the hospital', 'À l’hôpital'],
+    both: ['satellite', 'cyan', 'Island + hospital', 'Île + hôpital']
+};
 const tint = c => ({ color: `var(--color-${c})`, background: `color-mix(in srgb, var(--color-${c}) 12%, transparent)` });
 
 export default function Mission() {
@@ -162,7 +177,11 @@ export default function Mission() {
                 {/* step panel */}
                 <div className="absolute bottom-4 left-4 z-10 w-[min(440px,calc(100%-2rem))] md:bottom-8 md:left-8">
                     <div key={step + L} className="glass-strong hud rounded-2xl p-5 md:p-6" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                        <p className="mono text-[0.7rem] tracking-[0.2em] text-cyan">{t('STEP', 'ÉTAPE')} {String(step + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}</p>
+                        <div className="flex flex-wrap items-center gap-2 text-[0.78rem] font-medium">
+                            <span className="rounded-full bg-cyan px-2.5 py-1 text-on-accent">{t('Step', 'Étape')} {step + 1} / {STEPS.length}</span>
+                            <span className="rounded-full px-2.5 py-1" style={tint('cyan')}>{t(PHASES[phaseOf(step)].en, PHASES[phaseOf(step)].fr)}</span>
+                            {(() => { const [ic, c, en, fr] = PLACE[WHERE[step]]; return <span className="flex items-center gap-1.5 rounded-full px-2.5 py-1" style={tint(c)}><Icon name={ic} className="h-3.5 w-3.5" />{t(en, fr)}</span>; })()}
+                        </div>
                         <h1 className="mt-2 font-display text-[clamp(1.3rem,2.4vw,1.75rem)] font-semibold leading-tight">{S[L][0]}</h1>
                         <p className="mt-2.5 text-[0.92rem] leading-relaxed text-soft max-sm:text-[0.84rem]">{S[L][1]}</p>
                     </div>
@@ -172,15 +191,37 @@ export default function Mission() {
                         <button className="btn btn-primary btn-sm" onClick={() => { setPlaying(false); go(step === STEPS.length - 1 ? 0 : step + 1); }}>
                             {step === STEPS.length - 1 ? t('Restart', 'Recommencer') : t('Next step', 'Étape suivante')}<Icon name="arrow" className="h-4 w-4" />
                         </button>
-                        <div className="ml-2 flex gap-1.5 max-sm:hidden">
-                            {STEPS.map((_, i) => (
-                                <button key={i} onClick={() => { setPlaying(false); go(i); }} aria-label={`${t('Step', 'Étape')} ${i + 1}`}
-                                    className={`h-1.5 rounded-full transition-all ${i === step ? 'w-6 bg-cyan' : 'w-1.5 bg-fg/25 hover:bg-fg/50'}`} />
+                        <div className="ml-2 flex gap-3 max-sm:hidden xl:hidden">
+                            {PHASES.map(ph => (
+                                <span key={ph.en} className="flex gap-1">
+                                    {ph.steps.map(i => (
+                                        <button key={i} onClick={() => { setPlaying(false); go(i); }} aria-label={`${t('Step', 'Étape')} ${i + 1}`}
+                                            className={`h-1.5 rounded-full transition-all ${i === step ? 'w-6 bg-cyan' : i < step ? 'w-1.5 bg-cyan/60' : 'w-1.5 bg-fg/25 hover:bg-fg/50'}`} />
+                                    ))}
+                                </span>
                             ))}
                         </div>
                     </div>
                     {playing && <div className="mt-2 h-0.5 w-full overflow-hidden rounded bg-fg/10"><div key={step} className="h-full bg-cyan" style={{ animation: `grow ${AUTO_MS}ms linear both` }} /></div>}
                 </div>
+
+                {/* all the steps, in order (large screens) */}
+                <nav aria-label={t('Steps', 'Étapes')} className="absolute right-6 top-36 z-10 hidden w-[290px] xl:block">
+                    <div className="glass-strong rounded-2xl p-3">
+                        {PHASES.map((ph, pi) => (
+                            <div key={ph.en} className={pi ? 'mt-2 border-t border-line pt-2' : ''}>
+                                <p className={`flex items-center gap-2 px-2 py-1 text-[0.78rem] font-semibold ${phaseOf(step) === pi ? 'text-cyan' : 'text-mute'}`}><Icon name={ph.ic} className="h-3.5 w-3.5" />{t(ph.en, ph.fr)}</p>
+                                {ph.steps.map(i => (
+                                    <button key={i} onClick={() => { setPlaying(false); go(i); }} aria-current={i === step ? 'step' : undefined}
+                                        className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[0.82rem] leading-snug transition-colors ${i === step ? 'bg-cyan/15 font-semibold text-fg' : i < step ? 'text-soft hover:bg-fg/5' : 'text-mute hover:bg-fg/5 hover:text-soft'}`}>
+                                        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.66rem] font-semibold ${i === step ? 'bg-cyan text-on-accent' : i < step ? 'bg-cyan/25 text-cyan' : 'border border-fg/20'}`}>{i < step ? <Icon name="check" className="h-3 w-3" /> : i + 1}</span>
+                                        {STEPS[i][L][0]}
+                                    </button>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                </nav>
 
             </section>
 

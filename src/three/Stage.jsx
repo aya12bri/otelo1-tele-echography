@@ -286,23 +286,27 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
     );
 }
 
-export function Effects({ low, bare, glow = false }) {
+export function Effects({ low, bare, glow = false, director, calm = false }) {
     // kept light on purpose: one bloom pass + vignette + tone mapping, no ambient occlusion or MSAA
     const light = useTheme() === 'light';
+    // the white exam room must never bloom (it turns into a milky haze in dark mode)
+    const [scn, setScn] = useState(director ? director.scene : '');
+    useFrame(() => { if (director && director.scene !== scn) setScn(director.scene); });
+    if (scn === 'ward') glow = false;
     return (
-        <EffectComposer multisampling={0} disableNormalPass={!(bare && !low)}>
-            {bare && !low ? <N8AO halfRes aoRadius={0.5} distanceFalloff={0.6} intensity={2.2} color="black" /> : <></>}
+        <EffectComposer multisampling={calm && !low ? 4 : 0} disableNormalPass={!(bare && !low && !calm)}>
+            {bare && !low && !calm ? <N8AO halfRes aoRadius={0.5} distanceFalloff={0.6} intensity={2.2} color="black" /> : <></>}
             {!low && (!bare || glow) ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
-            <Vignette offset={0.22} darkness={light ? 0.3 : 0.8} />
+            <Vignette offset={0.22} darkness={light || scn === 'ward' ? 0.3 : 0.8} />
             <ToneMapping mode={ToneMappingMode.AGX} />
         </EffectComposer>
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false }) {
     const theme = useTheme();
     const [low] = useState(detectLow);
-    const [dpr, setDpr] = useState(low ? 1.1 : bare ? 1.75 : 1.5);
+    const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(2, Math.max(1.5, (window.devicePixelRatio || 1) * 1.5)) : bare ? 1.75 : 1.5);
     const wrap = useRef();
     const [active, setActive] = useState(true);
     useEffect(() => {
@@ -328,11 +332,11 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                     onReady && onReady();
                 }}
             >
-                <PerformanceMonitor onDecline={() => setDpr(1)} />
+                <PerformanceMonitor onDecline={() => setDpr(calm ? 1.35 : 1)} />
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <Effects low={low} bare={bare} glow={bare && !floor && theme !== 'light'} />
+                <Effects low={low} bare={bare} glow={bare && !floor && theme !== 'light'} director={director} calm={calm} />
             </Canvas>
         </div>
     );

@@ -18,8 +18,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // what the 3D panel shows for each part
 const VIEW = {
-    hero:           { scene: 'studio', shot: 'hero', anim: 'exam', spin: 0.12, en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
-    probleme:       { scene: 'studio', shot: 'point', anim: 'exam', spin: 0.08, en: 'The probe on the skin', fr: 'La sonde sur la peau' },
+    hero:           { scene: 'studio', shot: 'hero', anim: 'exam', en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
+    probleme:       { scene: 'studio', shot: 'point', anim: 'exam', en: 'The probe on the skin', fr: 'La sonde sur la peau' },
     personnes:      { scene: 'ward', shot: 'room', anim: 'exam', en: 'The exam room', fr: 'La salle d’examen' },
     fonctionnement: { scene: 'ward', shot: 'roomHand', anim: 'exam', en: 'OTELO 1 copies the gesture', fr: 'OTELO 1 reproduit le geste' },
     connexion:      { scene: 'ward', shot: 'roomTop', anim: 'pivot', en: 'Each gesture arrives by network', fr: 'Chaque geste arrive par le réseau' },
@@ -55,19 +55,27 @@ export default function Home() {
     const { t, lang } = useLang();
     useTitle('Tele-echography robot, explained', 'Robot de télé-échographie, expliqué');
     const theme = useTheme();
-    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, autoSpin: 0.12, anim: 'exam' }), []);
+    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam' }), []);
     const telemetry = useMemo(createTelemetry, []);
     const [view, setView] = useState('hero');
     const [net, setNet] = useState('sat');
     const cycle = useRef();
     const root = useRef();
+    const stageWrap = useRef();
 
     const apply = (id) => {
         const v = VIEW[id]; if (!v) return;
         const d = director;
         setView(id);
-        d.scene = v.scene;
-        d.fly(SHOTS[v.shot]);
+        const wrap = stageWrap.current;
+        if (v.scene !== d.scene && wrap) {
+            // change of place: quick fade, cut the camera, fade back (no flight through walls)
+            gsap.killTweensOf(wrap);
+            gsap.to(wrap, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => {
+                d.scene = v.scene; d.camLerp = 80; d.fly(SHOTS[v.shot]);
+                setTimeout(() => { d.camLerp = 2.2; gsap.to(wrap, { opacity: 1, duration: 0.6, ease: 'power2.out' }); }, 220);
+            } });
+        } else { d.scene = v.scene; d.fly(SHOTS[v.shot]); }
         d.shotOffset = [0, 0];
         d.autoSpin = v.spin || 0;
         const light = document.documentElement.classList.contains('light');
@@ -103,26 +111,27 @@ export default function Home() {
 
     const V = VIEW[view];
     return (
-        <main id="main" ref={root} className="pb-10">
+        <main id="main" ref={root} className="relative isolate pb-10">
+            <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
             <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
                 {/* ---------- live 3D panel (sticky) ---------- */}
                 <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
                     <div data-panel className="box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
                         <Suspense fallback={null}>
-                            <Stage director={director} telemetry={telemetry} bare floor={false} orbit orbitZoom={false} className="absolute inset-0" />
+                            <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0" /></div>
                         </Suspense>
                         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 md:p-4">
-                            <span key={view + lang} className="box-row flex items-center gap-2 px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                            <span key={view + lang} className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                                 <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
                             </span>
-                            <span className="text-xs text-mute max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
+                            <span className="glass-strong rounded-full px-3 py-1.5 text-xs font-medium text-soft max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
                         </div>
                         {/* progress through the parts */}
-                        <div className="absolute inset-x-0 bottom-0 flex gap-1.5 p-3 md:p-4">
+                        <div className="glass-strong absolute inset-x-3 bottom-3 flex gap-1.5 rounded-2xl px-3 py-2.5 md:inset-x-4 md:bottom-4">
                             {PARTS.map(([id, en, fr], i) => (
                                 <button key={id} onClick={() => go(id)} className="group flex-1 text-left" aria-label={t(en, fr)}>
                                     <span className={`block h-1 rounded-full transition-colors duration-500 ${PARTS.findIndex(p => p[0] === view) >= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
-                                    <span className="mt-1.5 block truncate text-[0.7rem] text-mute max-md:hidden">{i + 1}. {t(en, fr)}</span>
+                                    <span className="mt-1.5 block truncate text-[0.72rem] font-medium text-soft max-md:hidden">{i + 1}. {t(en, fr)}</span>
                                 </button>
                             ))}
                         </div>
