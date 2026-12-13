@@ -3,7 +3,7 @@ export const GROUPS = [
     { to: '/', icon: 'play', en: 'Home', fr: 'Accueil' },
     { to: '/mission', icon: 'island', en: 'Simulation', fr: 'Simulation' },
     { to: '/build', icon: 'wrench', en: 'The robot', fr: 'Le robot' },
-    { to: '/lab', icon: 'move', en: 'Try it', fr: 'Essayer' }
+    { to: '/model', icon: 'move', en: 'Try it', fr: 'Essayer' }
 ];
 export const PAGES = [
     { to: '/', group: '/', icon: 'play', en: 'Home', fr: 'Accueil', den: 'Everything, explained in order', dfr: 'Tout, expliqué dans l’ordre' },
@@ -12,7 +12,8 @@ export const PAGES = [
     { to: '/mission', group: '/mission', icon: 'island', en: 'Remote exam', fr: 'Examen à distance', den: 'A full exam, step by step', dfr: 'Un examen complet, pas à pas' },
     { to: '/build', group: '/build', icon: 'wrench', en: 'Parts in 3D', fr: 'Pièces en 3D', den: 'Taken apart, layer by layer', dfr: 'Démonté, couche par couche' },
     { to: '/robot', group: '/build', icon: 'camera', en: 'Real photos', fr: 'Vraies photos', den: 'The robot in the lab', dfr: 'Le robot au labo' },
-    { to: '/lab', group: '/lab', icon: 'move', en: 'Move it', fr: 'Le bouger', den: 'All 6 motors', dfr: 'Les 6 moteurs' },
-    { to: '/singularity', group: '/lab', icon: 'alert', en: 'Singularity', fr: 'Singularité', den: 'Where it gets stuck', dfr: 'Là où il bloque' }
+    { to: '/model', group: '/model', icon: 'grid', en: 'Geometric model', fr: 'Modèle géométrique', den: 'DH tables, forward and inverse model', dfr: 'Tableaux DH, MGD et MGI' },
+    { to: '/lab', group: '/model', icon: 'move', en: 'Application', fr: 'Application', den: 'The robot in the exam room', dfr: 'Le robot dans la salle d’examen' },
+    { to: '/singularity', group: '/model', icon: 'alert', en: 'Singularity', fr: 'Singularité', den: 'Where it gets stuck', dfr: 'Là où il bloque' }
 ];
 export const groupOf = path => (PAGES.find(p => p.to === path) || {}).group;

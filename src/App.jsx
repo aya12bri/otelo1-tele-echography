@@ -11,6 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
 const Otelo = lazy(() => import('./pages/Otelo.jsx'));
 const How = lazy(() => import('./pages/How.jsx'));
 const Lab = lazy(() => import('./pages/Lab.jsx'));
+const Model = lazy(() => import('./pages/Model.jsx'));
 const Mission = lazy(() => import('./pages/Mission.jsx'));
 const Build = lazy(() => import('./pages/Build.jsx'));
 const Singularity = lazy(() => import('./pages/Singularity.jsx'));
@@ -55,6 +56,7 @@ export default function App() {
                         <Route path="/otelo" element={<Otelo />} />
                         <Route path="/how" element={<How />} />
                         <Route path="/lab" element={<Lab />} />
+                        <Route path="/model" element={<Model />} />
                         <Route path="/mission" element={<Mission />} />
                         <Route path="/build" element={<Build />} />
                         <Route path="/singularity" element={<Singularity />} />

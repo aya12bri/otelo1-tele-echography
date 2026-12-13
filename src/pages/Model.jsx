@@ -1,0 +1,413 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
+import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
+import Icon from '../components/Icon.jsx';
+import { lenis } from '../App.jsx';
+import { createDirector, createTelemetry } from '../three/director.js';
+import { PRESETS, LIMITS } from '../three/otelo.js';
+import { useTelemetry, JOINT_COLORS } from '../components/hud.jsx';
+import * as K from '../lib/kin.js';
+const Stage = lazy(() => import('../three/Stage.jsx'));
+
+gsap.registerPlugin(ScrollTrigger);
+
+/* The geometric model of OTELO 1, in order: frames and DH tables (classic + modified),
+   forward model (q -> probe pose), inverse model (probe pose -> q), then "try it" with the
+   robot alone. A live 3D robot stays on the side and follows every number on the page. */
+
+const D = Math.PI / 180;
+const NAMES = K.JOINT_NAMES;
+const CLOSE = { pos: [6.2, 1.4, 6.6], target: [0, -0.4, 0] };
+const VIEW = {
+    intro: { shot: { pos: [10.6, 4.6, 12.2], target: [0, 2.0, 0] }, frames: false },
+    dh: { shot: CLOSE, frames: true },
+    mgd: { shot: { pos: [8.2, 3.2, 9.0], target: [0, 1.2, 0] }, frames: true },
+    mgi: { shot: { pos: [7.2, 2.4, 7.8], target: [0, 0.8, 0] }, frames: false },
+    try: { shot: { pos: [9.4, 5.0, 10.2], target: [0, 2.0, 0] }, frames: false }
+};
+const PARTS = [
+    ['dh', 'Frames and DH tables', 'Repères et tableaux DH'],
+    ['mgd', 'Forward model (MGD)', 'Modèle direct (MGD)'],
+    ['mgi', 'Inverse model (MGI)', 'Modèle inverse (MGI)'],
+    ['try', 'Try with the robot', 'Essayer avec le robot']
+];
+const disp = (q, j) => (K.SIGMA[j] ? q[j] : K.wrap(q[j]) / D);
+const unit = j => (K.SIGMA[j] ? 'mm' : '°');
+
+export default function Model() {
+    const { t, lang } = useLang();
+    useTitle('Geometric model', 'Modèle géométrique');
+    const director = useMemo(() => createDirector({
+        shot: VIEW.intro.shot, scene: 'studio', q: PRESETS.report.slice(), anim: null, telRate: 0.05, autoSpin: 0,
+        show: { axes: false, beam: true, cone: false, frames: false, patient: false, housing: true, rcm: true, glow: false }
+    }), []);
+    const telemetry = useMemo(createTelemetry, []);
+    const tel = useTelemetry(telemetry);
+    const [part, setPart] = useState('intro');
+    const [frames, setFrames] = useState(false);
+    const [housing, setHousing] = useState(true);
+    const root = useRef();
+
+    const setQ = (q) => { director.stop(); director.q = q.slice(); };
+    const setJoint = (j, v) => { const q = director.q.slice(); q[j] = K.SIGMA[j] ? v : v * D; setQ(q); director.highlight = j; };
+    const showFrames = (on) => { director.show = { ...director.show, frames: on }; setFrames(on); };
+    const showHousing = (on) => { director.show = { ...director.show, housing: on }; setHousing(on); };
+    const apply = (id) => {
+        const v = VIEW[id]; if (!v) return;
+        setPart(id); director.fly(v.shot); showFrames(v.frames);
+    };
+    const applyRef = useRef(apply); applyRef.current = apply;
+    const go = id => { const el = document.getElementById(id); if (!el) return; lenis ? lenis.scrollTo(el, { offset: -80 }) : el.scrollIntoView({ behavior: 'smooth' }); };
+
+    useGSAP(() => {
+        gsap.utils.toArray('[data-part]').forEach(el => ScrollTrigger.create({
+            trigger: el, start: 'top 55%', end: 'bottom 55%',
+            onEnter: () => applyRef.current(el.dataset.part), onEnterBack: () => applyRef.current(el.dataset.part)
+        }));
+        gsap.utils.toArray('[data-rise]').forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } }));
+        gsap.from('[data-hero] > *', { y: 36, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.1 });
+    }, { scope: root });
+    useEffect(() => { ScrollTrigger.refresh(); }, [lang]);
+
+    const q = tel.q;
+    return (
+        <main id="main" ref={root} className="relative isolate pb-10">
+            <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
+            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 md:px-8 md:pt-24">
+                {/* ---------- the robot alone, live (sticky) ---------- */}
+                <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
+                    <div className="box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
+                        <Suspense fallback={null}>
+                            <Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0" />
+                        </Suspense>
+                        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 md:p-4">
+                            <span className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium"><span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t('OTELO 1, the robot alone', 'OTELO 1, le robot seul')}</span>
+                        </div>
+                        <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-2 md:inset-x-4 md:bottom-4">
+                            <button onClick={() => showFrames(!frames)} aria-pressed={frames} className={`glass-strong rounded-full px-3 py-1.5 text-xs font-medium ${frames ? '!bg-cyan text-on-accent' : 'text-soft'}`}>{t('DH frames', 'Repères DH')}</button>
+                            <button onClick={() => showHousing(!housing)} aria-pressed={housing} className={`glass-strong rounded-full px-3 py-1.5 text-xs font-medium ${housing ? '!bg-cyan text-on-accent' : 'text-soft'}`}>{t('Housing', 'Boîtier')}</button>
+                            <span className="glass-strong ml-auto rounded-full px-3 py-1.5 text-[0.7rem] num text-soft max-sm:hidden">
+                                q = ({q.map((v, j) => fmt(disp(q, j), 0, lang)).join(' ; ')})
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ---------- the model, in order ---------- */}
+                <div className="min-w-0 md:order-1">
+                    <section data-part="intro" data-hero className="pb-10 pt-4">
+                        <p className="text-sm font-medium text-cyan">{t('Try it · the maths of the robot', 'Essayer · les maths du robot')}</p>
+                        <h1 className="mt-3 font-display text-[clamp(2.1rem,4vw,3.3rem)] font-semibold leading-[1.05]">{t('The geometric model of OTELO 1', 'Le modèle géométrique d’OTELO 1')}</h1>
+                        <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-soft">{t('How to go from the 6 motor values to the position of the probe, and back. Every number on this page drives the 3D robot.', 'Comment passer des 6 valeurs moteurs à la position de la sonde, et inversement. Chaque nombre de cette page pilote le robot 3D.')}</p>
+                        <ol className="mt-7 grid gap-2 sm:grid-cols-2">
+                            {PARTS.map(([id, en, fr], i) => (
+                                <li key={id}><button onClick={() => go(id)} className="box-row flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
+                                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan/15 text-xs font-semibold text-cyan">{i + 1}</span>{t(en, fr)}
+                                </button></li>
+                            ))}
+                            <li className="sm:col-span-2"><Link to="/lab" className="box-row flex w-full items-center gap-3 px-4 py-3 font-medium">
+                                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs font-semibold text-on-accent">5</span>{t('Then: the application in the exam room', 'Ensuite : l’application dans la salle d’examen')}<Icon name="arrow" className="ml-auto h-4 w-4" />
+                            </Link></li>
+                        </ol>
+                    </section>
+
+                    <Frames t={t} />
+                    <DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />
+                    <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />
+                    <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />
+                    <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} setJoint={setJoint} director={director} />
+                </div>
+            </div>
+        </main>
+    );
+}
+
+/* ---------- small building blocks ---------- */
+function Section({ id, n, title, lead, children }) {
+    return (
+        <section id={id} data-part={id} className="scroll-mt-24 border-t border-line py-12">
+            <div data-rise className="flex items-center gap-3">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent">{n}</span>
+                <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight">{title}</h2>
+            </div>
+            {lead && <p data-rise className="mt-3 max-w-2xl leading-relaxed text-soft">{lead}</p>}
+            <div className="mt-6 space-y-4">{children}</div>
+        </section>
+    );
+}
+const Box = ({ title, children, className = '' }) => (
+    <div data-rise className={`box p-5 ${className}`}>
+        {title && <h3 className="mb-3 text-[1.02rem] font-semibold">{title}</h3>}
+        {children}
+    </div>
+);
+const Formula = ({ children }) => (
+    <div className="overflow-x-auto rounded-xl border border-line bg-fg/[0.03] px-4 py-3 text-[0.95rem] leading-relaxed">{children}</div>
+);
+function Matrix({ M, lang, hl = [] }) {
+    return (
+        <div className="inline-grid grid-cols-4 gap-x-3 gap-y-0.5 border-x-2 border-fg/40 px-2.5 py-1 num text-[0.78rem]">
+            {M.flatMap((row, i) => row.map((v, j) => (
+                <span key={`${i}${j}`} className={`text-right ${hl.some(([a, b]) => a === i && b === j) ? 'font-semibold text-cyan' : 'text-soft'}`}>{fmt(Math.abs(v) < 5e-4 ? 0 : v, j === 3 && i < 3 ? 1 : 3, lang)}</span>
+            )))}
+        </div>
+    );
+}
+function JointInput({ j, q, setJoint, lang }) {
+    const [lo, hi, step] = LIMITS[j];
+    const v = disp(q, j);
+    return (
+        <label className="block">
+            <span className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-semibold" style={{ color: JOINT_COLORS[j] }}>q{j + 1} · {NAMES[j]}</span>
+                <span className="num text-soft">{fmt(v, 1, lang)} {unit(j)}</span>
+            </span>
+            <input type="range" className="range" min={lo} max={hi} step={step} value={v} style={{ '--p': `${(v - lo) / (hi - lo) * 100}%` }}
+                onChange={e => setJoint(j, +e.target.value)} aria-label={`q${j + 1}`} />
+        </label>
+    );
+}
+const sym = (s) => <span className="font-semibold text-fg">{s}</span>;
+
+/* ---------- 1. frames ---------- */
+function Frames({ t }) {
+    return (
+        <Section id="dh" n="1" title={t('Frames and DH tables', 'Repères et tableaux DH')}
+            lead={t('OTELO 1 is a serial chain of 6 joints: 2 slides (P1, P2), 3 rotations meeting at one point (R1, R2, R3: the wrist), 1 slide along the probe (P3). Each joint gets a frame; the DH table gives the 4 numbers that link one frame to the next.', 'OTELO 1 est une chaîne série de 6 articulations : 2 glissières (P1, P2), 3 rotations qui se croisent en un point (R1, R2, R3 : le poignet), 1 glissière le long de la sonde (P3). Chaque articulation a un repère ; le tableau DH donne les 4 nombres qui relient un repère au suivant.')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <Box title={t('World frame Rw', 'Repère monde Rw')}>
+                    <p className="text-sm leading-relaxed text-soft">{t('Origin at the contact point when q1 = q2 = 0. xw along P1, yw along P2, zw up. The skin is the plane zw = 0.', 'Origine au point de contact quand q1 = q2 = 0. xw selon P1, yw selon P2, zw vers le haut. La peau est le plan zw = 0.')}</p>
+                </Box>
+                <Box title={t('Joint variables q', 'Variables articulaires q')}>
+                    <p className="text-sm leading-relaxed text-soft">q = (q1, q2, q3, q4, q5, q6). {t('q1, q2, q6 in mm (slides), q3, q4, q5 in rad (rotations). α = 42.7°: the fixed angle between the wrist axes.', 'q1, q2, q6 en mm (glissières), q3, q4, q5 en rad (rotations). α = 42,7° : l’angle fixe entre les axes du poignet.')}</p>
+                </Box>
+            </div>
+        </Section>
+    );
+}
+
+/* ---------- 1b. the two DH tables ---------- */
+function DHTables({ t, lang, q, al, setJoint }) {
+    const [mode, setMode] = useState('sym');
+    const ad = al / D;
+    const S = mode === 'sym';
+    const deg = v => `${fmt(Math.abs(v) < 5e-6 ? 0 : v / D, 1, lang)}°`;
+    const mm = v => fmt(v, 1, lang);
+    const qv = (j) => S ? `q${j + 1}` : (K.SIGMA[j] ? mm(q[j]) : deg(q[j]));
+    const aS = S ? 'α' : `${fmt(ad, 1, lang)}°`;
+    const V = (j, s) => <span className="font-semibold" style={{ color: JOINT_COLORS[j] }}>{s}</span>;
+    const mod = [
+        [0, 0, 0, V(0, qv(0))], ['−90°', 0, '−90°', V(1, qv(1))], ['−90°', 0, V(2, qv(2)), 0],
+        [aS, 0, V(3, qv(3)), 0], [aS, 0, V(4, qv(4)), 0], [0, 0, 0, V(5, qv(5))]
+    ];
+    const cla = [
+        [0, V(0, qv(0)), 0, '−90°'], ['−90°', V(1, qv(1)), 0, '−90°'], [V(2, qv(2)), 0, 0, aS],
+        [V(3, qv(3)), 0, 0, aS], [V(4, qv(4)), 0, 0, 0], [0, V(5, qv(5)), 0, 0]
+    ];
+    const Tm = K.frames(q, al)[5], Tc = K.framesClassic(q, al)[5];
+    let err = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) err = Math.max(err, Math.abs(Tm[i][j] - Tc[i][j]));
+    const Table = ({ head, rows }) => (
+        <div className="overflow-x-auto rounded-xl border border-line">
+            <table className="w-full text-center text-[0.85rem]">
+                <thead className="bg-fg/[0.04] text-xs text-soft"><tr><th className="px-2 py-2">j</th><th className="px-2 py-2">σ</th>{head.map(h => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}</tr></thead>
+                <tbody className="divide-y divide-line">
+                    {rows.map((r, j) => (
+                        <tr key={j}><td className="px-2 py-1.5 font-semibold">{j + 1} <span className="text-[0.65rem] text-mute">{NAMES[j]}</span></td><td className="px-2 py-1.5 text-mute">{K.SIGMA[j]}</td>
+                            {r.map((c, k) => <td key={k} className="px-2 py-1.5 num">{c}</td>)}</tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+    return (
+        <div className="-mt-6 space-y-4 pb-12">
+            <div data-rise className="flex flex-wrap items-center gap-2">
+                <div className="glass-strong inline-flex rounded-full p-1">
+                    {[['sym', t('Symbols', 'Symboles')], ['num', t('Live values', 'Valeurs en direct')]].map(([k, l]) => (
+                        <button key={k} onClick={() => setMode(k)} aria-pressed={mode === k} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${mode === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>{l}</button>
+                    ))}
+                </div>
+                <span className="text-xs text-mute">{t('Coloured cells = the joint variables.', 'Cases en couleur = les variables articulaires.')}</span>
+            </div>
+            <div className="grid gap-4 xl:grid-cols-2">
+                <Box title={t('Modified DH (Khalil-Kleinfinger)', 'DH modifié (Khalil-Kleinfinger)')}>
+                    <Formula><sup>j−1</sup>T<sub>j</sub> = Rot(x, α<sub>j</sub>) · Trans(x, d<sub>j</sub>) · Rot(z, θ<sub>j</sub>) · Trans(z, r<sub>j</sub>)</Formula>
+                    <div className="mt-3"><Table head={['αj', 'dj', 'θj', 'rj']} rows={mod} /></div>
+                    <p className="mt-3 text-xs leading-relaxed text-mute">{t('The convention of the report and the MATLAB files: frame j is on joint j.', 'La convention du rapport et des fichiers MATLAB : le repère j est sur l’articulation j.')}</p>
+                </Box>
+                <Box title={t('Classic DH (distal)', 'DH classique (distal)')}>
+                    <Formula><sup>i−1</sup>T<sub>i</sub> = Rot(z, θ<sub>i</sub>) · Trans(z, d<sub>i</sub>) · Trans(x, a<sub>i</sub>) · Rot(x, α<sub>i</sub>)</Formula>
+                    <div className="mt-3"><Table head={['θi', 'di', 'ai', 'αi']} rows={cla} /></div>
+                    <p className="mt-3 text-xs leading-relaxed text-mute">{t('Frame i is at the end of link i (on joint i+1). Here: θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.', 'Le repère i est au bout du segment i (sur l’articulation i+1). Ici : θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.')}</p>
+                </Box>
+            </div>
+            <Box>
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                    <Icon name="check" className="h-4 w-4 text-teal" />
+                    {t('Both tables give the same probe pose ⁰T₆. Live difference:', 'Les deux tableaux donnent la même pose de sonde ⁰T₆. Écart en direct :')}
+                    <span className="num font-semibold text-teal">{err < 1e-9 ? '0' : err.toExponential(1)}</span>
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {[0, 1, 5].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}
+                    {[2, 3, 4].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}
+                </div>
+            </Box>
+        </div>
+    );
+}
+
+/* ---------- 2. forward model ---------- */
+function Forward({ t, lang, q, al, setJoint }) {
+    const [open, setOpen] = useState(-1);
+    const rows = K.dhTable(q, al);
+    const Ts = rows.map(r => K.dhMatrix(...r));
+    const T6 = K.frames(q, al)[5];
+    const u = [T6[0][2], T6[1][2], T6[2][2]];
+    const tilt = Math.acos(Math.max(-1, Math.min(1, -u[2]))) / D;
+    const tiltF = K.tiltDeg(q[3], al);
+    return (
+        <Section id="mgd" n="2" title={t('Forward geometric model (MGD)', 'Modèle géométrique direct (MGD)')}
+            lead={t('Known: the 6 motor values q. Wanted: where the probe is and where it points. Multiply the 6 matrices of the table.', 'On connaît : les 6 valeurs moteurs q. On cherche : où est la sonde et où elle pointe. On multiplie les 6 matrices du tableau.')}>
+            <Box title={t('1 · Move the motors', '1 · Bougez les moteurs')}>
+                <div className="grid gap-3 sm:grid-cols-2">{[0, 1, 2, 3, 4, 5].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}</div>
+            </Box>
+            <Box title={t('2 · The product of the matrices', '2 · Le produit des matrices')}>
+                <Formula><sup>w</sup>T<sub>6</sub> = Z<sub>0</sub> · <sup>0</sup>T<sub>1</sub> · <sup>1</sup>T<sub>2</sub> · <sup>2</sup>T<sub>3</sub> · <sup>3</sup>T<sub>4</sub> · <sup>4</sup>T<sub>5</sub> · <sup>5</sup>T<sub>6</sub></Formula>
+                <p className="mt-2 text-xs text-mute">{t('Z0 turns the world frame into frame 0 (x0 = −zw, y0 = yw, z0 = xw). Click a matrix to see its values.', 'Z0 passe du repère monde au repère 0 (x0 = −zw, y0 = yw, z0 = xw). Cliquez une matrice pour voir ses valeurs.')}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                    {Ts.map((_, j) => (
+                        <button key={j} onClick={() => setOpen(open === j ? -1 : j)} aria-pressed={open === j}
+                            className={`rounded-lg px-2.5 py-1 text-sm font-medium ${open === j ? 'bg-cyan text-on-accent' : 'box-row'}`}><sup>{j}</sup>T<sub>{j + 1}</sub></button>
+                    ))}
+                </div>
+                {open >= 0 && <div className="mt-3 flex items-center gap-3 overflow-x-auto"><span className="text-sm"><sup>{open}</sup>T<sub>{open + 1}</sub> =</span><Matrix M={Ts[open]} lang={lang} /></div>}
+            </Box>
+            <Box title={t('3 · The result: the probe pose', '3 · Le résultat : la pose de la sonde')}>
+                <div className="flex flex-wrap items-center gap-3 overflow-x-auto">
+                    <span className="text-sm"><sup>w</sup>T<sub>6</sub> =</span>
+                    <Matrix M={T6} lang={lang} hl={[[0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3]]} />
+                </div>
+                <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                    <p className="box-row px-3 py-2">{t('Probe axis', 'Axe de la sonde')} u = {sym(t('3rd column', '3e colonne'))} = (<span className="num">{u.map(v => fmt(v, 3, lang)).join(' ; ')}</span>)</p>
+                    <p className="box-row px-3 py-2">{t('Probe tip', 'Bout de la sonde')} p = {sym(t('4th column', '4e colonne'))} = (<span className="num">{[0, 1, 2].map(i => fmt(T6[i][3], 1, lang)).join(' ; ')}</span>) mm</p>
+                </div>
+                <Formula>
+                    {t('Tilt of the probe (report, closed form):', 'Inclinaison de la sonde (rapport, forme fermée) :')} cos θ = cos²α − sin²α · cos q4
+                    <span className="block num text-cyan">θ = {fmt(tiltF, 2, lang)}° &nbsp;·&nbsp; {t('from the matrix', 'depuis la matrice')} : acos(−u<sub>z</sub>) = {fmt(tilt, 2, lang)}°</span>
+                </Formula>
+                <p className="mt-2 text-xs text-mute">{t('The contact point stays at (q1, q2, 0): the wrist turns around it (remote centre of motion).', 'Le point de contact reste en (q1, q2, 0) : le poignet tourne autour (centre de rotation déporté).')}</p>
+            </Box>
+        </Section>
+    );
+}
+
+/* ---------- 3. inverse model ---------- */
+function Inverse({ t, lang, q, al, setQ }) {
+    const [g, setG] = useState({ x: 10, y: -15, th: 35, ph: 60, ps: 0, push: 5 });
+    const T = K.targetPose(g.th * D, g.ph * D, g.ps * D, g.x, g.y, g.push);
+    const sols = [1, -1].map(s => K.inverse(T, al, s));
+    const Ca = Math.cos(al), Sa = Math.sin(al);
+    const M33 = -T[2][2];
+    const c4 = (Ca * Ca - M33) / (Sa * Sa);
+    const reach = c4 >= -1 - 1e-9 && c4 <= 1 + 1e-9;
+    const check = s => { const F = K.frames(s, al)[5]; let e = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) e = Math.max(e, Math.abs(F[i][j] - T[i][j]) * (j === 3 ? 1 : 100)); return e; };
+    const fields = [
+        ['x', t('Contact point x', 'Point de contact x'), -25, 25, 0.5, 'mm'], ['y', t('Contact point y', 'Point de contact y'), -25, 25, 0.5, 'mm'],
+        ['th', t('Tilt θ', 'Inclinaison θ'), 0, 85, 0.5, '°'], ['ph', t('Direction φ', 'Direction φ'), -180, 180, 1, '°'],
+        ['ps', t('Image plane ψ', 'Plan de coupe ψ'), -90, 90, 1, '°'], ['push', t('Push q6', 'Appui q6'), -10, 20, 0.5, 'mm']
+    ];
+    // follow the target live with the closest solution
+    useEffect(() => { if (reach) setQ(K.solveDirection(g.th * D, g.ph * D, g.ps * D, g.x, g.y, g.push, q, al)); }, [g, al]); // eslint-disable-line react-hooks/exhaustive-deps
+    const a = Sa * Math.sin(sols[0][3]), b = Sa * Ca * (1 + Math.cos(sols[0][3]));
+    return (
+        <Section id="mgi" n="3" title={t('Inverse geometric model (MGI)', 'Modèle géométrique inverse (MGI)')}
+            lead={t('Known: where the expert wants the probe. Wanted: the 6 motor values. This is what the robot solves at every instant during a remote exam.', 'On connaît : où l’expert veut la sonde. On cherche : les 6 valeurs moteurs. C’est ce que le robot résout à chaque instant pendant un examen à distance.')}>
+            <Box title={t('1 · Choose the probe pose', '1 · Choisissez la pose de la sonde')}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {fields.map(([k, l, lo, hi, st, u]) => (
+                        <label key={k} className="block">
+                            <span className="mb-1 flex justify-between text-xs"><span className="font-semibold">{l}</span><span className="num text-soft">{fmt(g[k], 1, lang)} {u}</span></span>
+                            <input type="range" className="range" min={lo} max={hi} step={st} value={g[k]} style={{ '--p': `${(g[k] - lo) / (hi - lo) * 100}%` }} onChange={e => setG({ ...g, [k]: +e.target.value })} aria-label={l} />
+                        </label>
+                    ))}
+                </div>
+                {!reach && <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{t('Out of reach: the probe cannot tilt more than 2α = ', 'Hors d’atteinte : la sonde ne peut pas pencher plus que 2α = ')}{fmt(2 * al / D, 1, lang)}°</p>}
+            </Box>
+            <Box title={t('2 · The equations, step by step (report §5.4)', '2 · Les équations, pas à pas (rapport §5.4)')}>
+                <ol className="space-y-2.5 text-sm">
+                    <li><Formula><b>q4</b> : cos q4 = (cos²α − M<sub>33</sub>) / sin²α &nbsp;→&nbsp; q4 = ± acos(…) <span className="block num text-cyan">cos q4 = {fmt(c4, 4, lang)} → q4 = ±{fmt(Math.abs(sols[0][3]) / D, 2, lang)}° ({t('2 solutions', '2 solutions')})</span></Formula></li>
+                    <li><Formula><b>q3</b> = atan2(M<sub>23</sub>, M<sub>13</sub>) − atan2(−b, a), &nbsp; a = sin α sin q4, &nbsp; b = sin α cos α (1 + cos q4)<span className="block num text-cyan">a = {fmt(a, 4, lang)}, b = {fmt(b, 4, lang)} → q3 = {fmt(K.wrap(sols[0][2]) / D, 2, lang)}°</span></Formula></li>
+                    <li><Formula><b>q5</b> = atan2(b, a) − atan2(M<sub>32</sub>, M<sub>31</sub>)<span className="block num text-cyan">q5 = {fmt(K.wrap(sols[0][4]) / D, 2, lang)}°</span></Formula></li>
+                    <li><Formula><b>q6</b> = p<sub>z</sub> / u<sub>z</sub>, &nbsp; <b>q1</b> = p<sub>x</sub> − q6 u<sub>x</sub>, &nbsp; <b>q2</b> = p<sub>y</sub> − q6 u<sub>y</sub><span className="block num text-cyan">q6 = {fmt(sols[0][5], 2, lang)} mm, q1 = {fmt(sols[0][0], 2, lang)} mm, q2 = {fmt(sols[0][1], 2, lang)} mm</span></Formula></li>
+                </ol>
+                <p className="mt-2 text-xs text-mute">{t('M = the rotation of ⁰T₆ with rows 2 and 3 negated (change of frame w → 0).', 'M = la rotation de ⁰T₆ avec les lignes 2 et 3 changées de signe (passage du repère w au repère 0).')}</p>
+            </Box>
+            <Box title={t('3 · The two solutions, checked with the MGD', '3 · Les deux solutions, vérifiées avec le MGD')}>
+                <div className="overflow-x-auto rounded-xl border border-line">
+                    <table className="w-full text-center text-[0.85rem]">
+                        <thead className="bg-fg/[0.04] text-xs text-soft"><tr><th className="px-2 py-2" />{NAMES.map((n, j) => <th key={n} className="px-2 py-2" style={{ color: JOINT_COLORS[j] }}>q{j + 1}</th>)}<th className="px-2 py-2">{t('error', 'erreur')}</th><th /></tr></thead>
+                        <tbody className="divide-y divide-line">
+                            {sols.map((s, k) => (
+                                <tr key={k}>
+                                    <td className="px-2 py-2 text-xs font-semibold">{k ? 'q4 < 0' : 'q4 ≥ 0'}</td>
+                                    {s.map((v, j) => <td key={j} className="px-2 py-2 num">{fmt(disp(s, j), 1, lang)}</td>)}
+                                    <td className={`px-2 py-2 num ${reach && check(s) < 1e-6 ? 'text-teal' : 'text-danger'}`}>{reach ? (check(s) < 1e-6 ? '0' : check(s).toExponential(1)) : '—'}</td>
+                                    <td className="px-2 py-2"><button disabled={!reach} onClick={() => setQ(s)} className="chip px-2.5 py-1 text-xs disabled:opacity-40">{t('Apply', 'Appliquer')}</button></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p className="mt-2 text-xs text-mute">{t('Both put the probe at the same place with the same orientation: the wrist reaches it “elbow left” or “elbow right”. The robot picks the one closest to where it is.', 'Les deux mettent la sonde au même endroit avec la même orientation : le poignet y arrive « coude à gauche » ou « coude à droite ». Le robot prend la plus proche de sa position.')}</p>
+            </Box>
+        </Section>
+    );
+}
+
+/* ---------- 4. try with the robot alone ---------- */
+function Try({ t, lang, q, al, setQ, director }) {
+    const [target, setTarget] = useState(null);
+    const [res, setRes] = useState(null);
+    const challenges = [
+        { th: 30, ph: 0, en: 'Tilt the probe 30° towards +x', fr: 'Penchez la sonde de 30° vers +x' },
+        { th: 60, ph: 90, en: 'Tilt 60° towards +y', fr: 'Penchez de 60° vers +y' },
+        { th: 2, ph: 0, en: 'Probe almost vertical (careful: singularity)', fr: 'Sonde presque verticale (attention : singularité)' }
+    ];
+    const { theta, phi } = K.probeDirection(q, al);
+    const go = (c, k) => { setTarget(k); setRes(null); setQ(K.solveDirection(c.th * D, c.ph * D, 0, 0, 0, 5, q, al)); };
+    const demo = a => { setTarget(null); director.play(a, a === 'cross' ? { dur: 7 } : {}); setRes(a); };
+    return (
+        <Section id="try" n="4" title={t('Try with the robot alone', 'Essayer avec le robot seul')}
+            lead={t('Use the model on the 3D robot: ask for a probe direction, the MGI gives the motors. Or watch the 3 demo motions.', 'Utilisez le modèle sur le robot 3D : demandez une direction de sonde, le MGI donne les moteurs. Ou regardez les 3 mouvements de démo.')}>
+            <Box title={t('Ask the MGI', 'Demandez au MGI')}>
+                <div className="grid gap-2">
+                    {challenges.map((c, k) => (
+                        <button key={k} onClick={() => go(c, k)} className={`box-row flex items-center gap-3 px-4 py-3 text-left text-sm font-medium ${target === k ? '!border-cyan' : ''}`}>
+                            <Icon name="target" className="h-4 w-4 text-cyan" />{t(c.en, c.fr)}<span className="ml-auto num text-xs text-mute">θ = {c.th}°, φ = {c.ph}°</span>
+                        </button>
+                    ))}
+                </div>
+                <p className="mt-3 num text-sm text-soft">{t('Now', 'Maintenant')} : θ = {fmt(theta / D, 1, lang)}°, φ = {fmt(((phi / D) + 360) % 360 > 180 ? ((phi / D) + 360) % 360 - 360 : ((phi / D) + 360) % 360, 0, lang)}° · q3 = {fmt(K.wrap(q[2]) / D, 0, lang)}°, q4 = {fmt(K.wrap(q[3]) / D, 0, lang)}°, q5 = {fmt(K.wrap(q[4]) / D, 0, lang)}°</p>
+            </Box>
+            <Box title={t('Demo motions', 'Mouvements de démo')}>
+                <div className="flex flex-wrap gap-2">
+                    {[['exam', 'play', 'Exam', 'Examen'], ['pivot', 'rotate', 'Fixed point', 'Point fixe'], ['cross', 'alert', 'Singularity', 'Singularité']].map(([a, ic, en, fr]) => (
+                        <button key={a} onClick={() => demo(a)} className={`chip ${res === a ? 'on' : ''}`}><Icon name={ic} className="h-3.5 w-3.5" />{t(en, fr)}</button>
+                    ))}
+                    <button onClick={() => { director.stop(); setRes(null); director.goto(PRESETS.report); }} className="chip"><Icon name="reset" className="h-3.5 w-3.5" />{t('Reset', 'Remettre')}</button>
+                </div>
+            </Box>
+            <Link to="/lab" data-rise className="box group flex items-center gap-5 p-6 transition-colors hover:border-cyan">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cyan text-on-accent"><Icon name="hospital" /></span>
+                <span>
+                    <span className="block text-lg font-semibold">{t('Next: the application', 'Ensuite : l’application')}</span>
+                    <span className="block text-sm text-soft">{t('The same robot in the exam room, with the patient and the nurse: motors, DH table, steering like the expert.', 'Le même robot dans la salle d’examen, avec le patient et l’infirmière : moteurs, tableau DH, pilotage comme l’expert.')}</span>
+                </span>
+                <Icon name="arrow" className="ml-auto h-5 w-5 transition-transform group-hover:translate-x-1" />
+            </Link>
+        </Section>
+    );
+}

@@ -14,6 +14,34 @@ export const ALPHA = ALPHA_DEG * Math.PI / 180;
 export const SIGMA = [1, 1, 0, 0, 0, 1];          // 1 = prismatic, 0 = revolute
 export const JOINT_NAMES = ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'];
 
+// classic (distal) DH, same chain: rows [theta_i, d_i, a_i, alpha_i], T = Rz(θ) Tz(d) Tx(a) Rx(α)
+// obtained from the modified table: θ_i = θ_j, d_i = r_j, a_i = d_(j+1) = 0, α_i = α_(j+1)
+export function dhClassic(q, al = ALPHA) {
+    return [
+        [0,            q[0], 0, -Math.PI / 2],   // P1
+        [-Math.PI / 2, q[1], 0, -Math.PI / 2],   // P2
+        [q[2],         0,    0, al],             // R1
+        [q[3],         0,    0, al],             // R2
+        [q[4],         0,    0, 0],              // R3
+        [0,            q[5], 0, 0]               // P3
+    ];
+}
+export function dhClassicMatrix(th, d, a, al) {
+    const ca = Math.cos(al), sa = Math.sin(al), ct = Math.cos(th), st = Math.sin(th);
+    return [
+        [ct, -st * ca,  st * sa, a * ct],
+        [st,  ct * ca, -ct * sa, a * st],
+        [0,   sa,       ca,      d],
+        [0,   0,        0,       1]
+    ];
+}
+export function framesClassic(q, al = ALPHA) {
+    let M = Z0C(); const T = [];
+    for (const row of dhClassic(q, al)) { M = mul(M, dhClassicMatrix(...row)); T.push(M); }
+    return T;
+}
+const Z0C = () => [[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1]];
+
 // DH rows: [alpha_j, d_j, theta_j, r_j]
 export function dhTable(q, al = ALPHA) {
     return [
@@ -206,7 +234,7 @@ function rotBetween(a, b) {
 // theta: tilt from the vertical, phi: azimuth of the probe BODY seen from above,
 // psi: rotation of the image plane, q1, q2, q6: translations. prev: previous q, to
 // pick the closest aspect (sign of q4) and keep q3, q5 continuous.
-export function solveDirection(theta, phi, psi, q1, q2, q6, prev, al = ALPHA) {
+export function targetPose(theta, phi, psi, q1, q2, q6) {
     const u = [-Math.sin(theta) * Math.cos(phi), -Math.sin(theta) * Math.sin(phi), -Math.cos(theta)];
     const R = rotBetween([0, 0, -1], u);
     const a = [Math.cos(psi), Math.sin(psi), 0];
@@ -219,6 +247,10 @@ export function solveDirection(theta, phi, psi, q1, q2, q6, prev, al = ALPHA) {
         [x6[2], y6[2], u[2], q6 * u[2]],
         [0, 0, 0, 1]
     ];
+    return T6;
+}
+export function solveDirection(theta, phi, psi, q1, q2, q6, prev, al = ALPHA) {
+    const T6 = targetPose(theta, phi, psi, q1, q2, q6);
     const cands = [1, -1].map(s => inverse(T6, al, s));
     const dist = c => [2, 3, 4].reduce((s, j) => s + Math.abs(wrap(c[j] - prev[j])), 0);
     const best = dist(cands[0]) <= dist(cands[1]) ? cands[0] : cands[1];
