@@ -11,10 +11,10 @@ function ThemeButton() {
     const { t } = useLang();
     const light = theme === 'light';
     return (
-        <button onClick={() => setTheme(light ? 'dark' : 'light')} className="chip h-9 w-9 justify-center p-0"
+        <button onClick={() => setTheme(light ? 'dark' : 'light')} className="nav-icon w-11"
             aria-label={light ? t('Switch to dark mode', 'Passer en mode sombre') : t('Switch to light mode', 'Passer en mode clair')}
             title={light ? t('Dark mode', 'Mode sombre') : t('Light mode', 'Mode clair')}>
-            <Icon name={light ? 'moon' : 'sun'} className="h-4 w-4" />
+            <Icon name={light ? 'moon' : 'sun'} className="h-[1.15rem] w-[1.15rem]" />
         </button>
     );
 }
@@ -40,34 +40,34 @@ export default function Nav() {
     const solid = scrolled || open || ['/lab', '/mission', '/build', '/singularity'].includes(loc.pathname);
 
     return (
-        <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${solid ? 'bg-ink/75 backdrop-blur-xl border-b border-line' : 'border-b border-transparent'}`}>
+        <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${solid ? 'bg-ink/70 backdrop-blur-xl border-b border-line shadow-[0_10px_40px_-20px_rgb(0_0_0/0.6)]' : 'border-b border-transparent bg-gradient-to-b from-ink/60 to-transparent'}`}>
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-sm btn-primary">{t('Skip to content', 'Aller au contenu')}</a>
-            <nav className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-8">
+            <nav className={`mx-auto flex items-center gap-4 px-5 transition-[height] duration-500 md:px-10 ${scrolled || open ? 'h-16' : 'h-20'} max-w-[1560px]`}>
                 <Link to="/" className="group flex flex-none items-center gap-3" aria-label="OTELO 1">
-                    <Logo className="h-8 w-8 transition-transform duration-500 group-hover:rotate-[-8deg]" />
-                    <span className="font-display text-[1.05rem] font-semibold tracking-tight">OTELO<span className="ml-1 text-cyan">1</span></span>
+                    <Logo className="h-8 w-8 transition-transform duration-500 group-hover:rotate-[-12deg]" />
+                    <span className="font-display text-[1.2rem] font-bold tracking-tight">OTELO<span className="ml-1.5 text-cyan">1</span></span>
                 </Link>
-                <ul className="ml-auto hidden items-center gap-0.5 lg:flex">
+                <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
                     {GROUPS.map(l => {
                         const isActive = groupOf(loc.pathname) === l.to;
                         return (
                             <li key={l.to}>
                                 <Link to={l.to} aria-current={isActive ? 'page' : undefined}
-                                    className={`relative rounded-full px-3.5 py-2 text-sm transition-colors ${isActive ? 'text-fg' : 'text-soft hover:text-fg'}`}>
+                                    className={`navlink group relative block px-5 py-2.5 text-[0.98rem] transition-colors ${isActive ? 'text-fg' : 'text-soft hover:text-fg'}`}>
                                     {t(l.en, l.fr)}
-                                    {isActive && <span className="absolute inset-x-3.5 -bottom-0.5 h-px bg-cyan shadow-[0_0_12px_var(--color-cyan)]" />}
+                                    <span className={`absolute inset-x-5 -bottom-0.5 h-[2px] origin-center rounded-full bg-cyan shadow-[0_0_12px_var(--color-cyan)] transition-transform duration-300 ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`} />
                                 </Link>
                             </li>
                         );
                     })}
                 </ul>
-                <div className="ml-auto flex items-center gap-2 lg:ml-3">
-                    <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="chip h-9 px-3" aria-label={t('Passer en français', 'Switch to English')}>
-                        <Icon name="globe" className="h-4 w-4" />{lang === 'fr' ? 'EN' : 'FR'}
+                <div className="ml-auto flex items-center gap-1">
+                    <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="nav-icon gap-2 px-3" aria-label={t('Passer en français', 'Switch to English')}>
+                        <Icon name="globe" className="h-[1.15rem] w-[1.15rem]" /><span className="text-[0.92rem] font-medium">{lang === 'fr' ? 'EN' : 'FR'}</span>
                     </button>
                     <ThemeButton />
-                    <button className={`chip h-9 px-3 ${open ? 'on' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu">
-                        <Icon name={open ? 'x' : 'grid'} className="h-4 w-4" /><span className="max-sm:hidden">{t('Explore', 'Explorer')}</span>
+                    <button className={`nav-icon w-11 ${open ? 'text-cyan' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={t('All pages', 'Toutes les pages')} title={t('All pages', 'Toutes les pages')}>
+                        <Icon name={open ? 'x' : 'grid'} className="h-[1.15rem] w-[1.15rem]" />
                     </button>
                 </div>
             </nav>

@@ -9,7 +9,7 @@ import { PRESETS } from '../three/otelo.js';
 import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { Card as SpotCard, Magnetic, Shine } from '../components/fx.jsx';
-import { Callouts, StatusPill, useTelemetry, jointValue, JOINT_COLORS } from '../components/hud.jsx';
+import { Callouts, StatusPill, useTelemetry } from '../components/hud.jsx';
 import { lenis } from '../App.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -145,22 +145,15 @@ export default function Home() {
             </div>
 
             {/* fixed HUD frame (desktop) */}
-            <div data-hud className="pointer-events-none fixed inset-0 z-20 hidden lg:block" aria-hidden="true">
-                <div className="absolute bottom-9 left-8 flex items-center gap-4">
-                    <span className="mono text-[0.7rem] tracking-[0.2em] text-cyan">{String(chapterIdx + 1).padStart(2, '0')}<span className="text-mute"> / {String(chapterList.length).padStart(2, '0')}</span></span>
-                    <span className="h-px w-24 bg-line"><span className="block h-px bg-cyan transition-all duration-700" style={{ width: `${(chapterIdx + 1) / chapterList.length * 100}%` }} /></span>
-                    <span className="mono text-[0.7rem] uppercase tracking-[0.2em] text-soft">{chapterNames[chapterIdx]}</span>
+            <div data-hud className="pointer-events-none fixed inset-x-0 bottom-0 z-20 hidden lg:block">
+                <div className="mx-auto flex max-w-[1560px] items-center justify-between gap-6 border-t border-fg/15 px-8 pb-7 pt-5" aria-hidden="true">
+                    <div className="flex items-center gap-6">
+                        <span className="mono text-[0.85rem] tracking-[0.12em] text-cyan">{String(chapterIdx + 1).padStart(2, '0')}<span className="text-mute"> / {String(chapterList.length).padStart(2, '0')}</span></span>
+                        <span className="h-[3px] w-32 overflow-hidden rounded-full bg-fg/15"><span className="block h-full rounded-full bg-cyan shadow-[0_0_10px_var(--color-cyan)] transition-all duration-700" style={{ width: `${(chapterIdx + 1) / chapterList.length * 100}%` }} /></span>
+                        <span className="text-[0.95rem] text-soft">{chapterNames[chapterIdx]}</span>
+                    </div>
+                    <HudStatus tel={tel} t={t} />
                 </div>
-                <div className="absolute bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-5 rounded-full glass px-5 py-2.5 mono num text-[0.68rem] text-soft">
-                    {['P1', 'P2', 'R1', 'R2', 'R3', 'P3'].map((n, j) => (
-                        <span key={n} className="hidden whitespace-nowrap 2xl:inline"><span style={{ color: JOINT_COLORS[j] }}>{n}</span> {jointValue(tel.q, j, lang)}</span>
-                    ))}
-                    <span className="hidden h-3 w-px bg-line 2xl:inline-block" />
-                    <span className="whitespace-nowrap"><span className="text-mute">θ</span> <span className={tel.tilt < 10 ? 'text-amber' : 'text-fg'}>{fmt(tel.tilt, 1, lang)}°</span></span>
-                    <span className="whitespace-nowrap"><span className="text-mute">det J</span> <span className={Math.abs(tel.det) < 0.05 ? 'text-danger' : 'text-fg'}>{fmt(tel.det, 3, lang)}</span></span>
-                    <span className="whitespace-nowrap"><span className="text-mute">ω</span> <span className={tel.speed > 3 ? 'text-danger' : 'text-fg'}>{fmt(tel.speed, 2, lang)}</span></span>
-                </div>
-                <div className="absolute bottom-7 right-8"><StatusPill tel={tel} /></div>
             </div>
 
             {/* ---------------- story ---------------- */}
@@ -168,23 +161,22 @@ export default function Home() {
                 {/* HERO */}
                 <section data-chapter="hero" className="relative flex min-h-[100svh] items-end pb-10 pt-28 md:items-center md:pb-0">
                     <div data-hero-text className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-ink via-ink/85 to-transparent md:hidden" />
-                        <div className={`relative max-w-2xl transition-all duration-[1400ms] ease-out-expo ${booted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-                            <p className="kicker"><Shine key={lang}>{t('Tele-echography robot · 6 DOF', 'Robot de télé-échographie · 6 DDL')}</Shine></p>
-                            <h1 className="mt-6 text-[clamp(2.5rem,5.6vw,5rem)] font-semibold leading-[0.98] text-balance">
-                                {t('The expert is far away.', 'L’expert est loin.')}<br />
-                                <span className="text-gradient">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-ink via-ink/90 to-transparent md:hidden" />
+                        <div className={`relative max-w-3xl transition-all duration-[1400ms] ease-out-expo ${booted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+                            <p className="mono text-[0.78rem] font-medium uppercase tracking-[0.42em] text-cyan">{t('Tele-echography robot', 'Robot de télé-échographie')}</p>
+                            <h1 className="mt-7 text-[clamp(2.6rem,5.4vw,5.2rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
+                                <span className="md:whitespace-nowrap">{t('The expert is far away.', 'L’expert est loin.')}</span><br />
+                                <span className="hero-accent md:whitespace-nowrap">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
                             </h1>
-                            <p className="mt-6 max-w-md text-lg text-soft">{t('A robot that copies a distant doctor’s hand, live.', 'Un robot qui copie la main d’un médecin à distance, en direct.')}</p>
-                            <div className="mt-9 flex flex-wrap gap-3">
-                                <Magnetic><button className="btn btn-primary" onClick={() => go('why')}>{t('Start the story', 'Commencer l’histoire')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
-                                <Magnetic strength={5}><Link to="/mission" className="btn btn-ghost"><Icon name="island" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link></Magnetic>
+                            <p className="mt-7 max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.3rem)] leading-relaxed text-soft">{t('From afar, the sonographer guides the probe. OTELO 1 copies every gesture in real time, on the patient.', 'À distance, l’échographiste guide la sonde. OTELO 1 reproduit ses gestes en temps réel au contact du patient.')}</p>
+                            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+                                <Magnetic><button className="btn btn-primary btn-hero" onClick={() => go('why')}>{t('Discover OTELO 1', 'Découvrir OTELO 1')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
+                                <Link to="/mission" className="group inline-flex items-center gap-3.5 font-medium text-fg">
+                                    <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-fg/80 transition-all group-hover:scale-105 group-hover:border-cyan group-hover:text-cyan"><Icon name="play" className="ml-0.5 h-4 w-4" /></span>
+                                    <span className="text-[1.05rem] transition-colors group-hover:text-cyan">{t('Watch the simulation', 'Voir la simulation')}</span>
+                                </Link>
                             </div>
                         </div>
-                    </div>
-                    <div className={`absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 transition-opacity duration-1000 md:flex ${booted ? 'opacity-100' : 'opacity-0'}`}>
-                        <span className="mono text-[0.62rem] tracking-[0.3em] text-mute">SCROLL</span>
-                        <span className="relative h-10 w-px overflow-hidden bg-line"><span className="absolute inset-x-0 top-0 h-4 animate-[scrollcue_1.8s_ease-in-out_infinite] bg-cyan" /></span>
                     </div>
                 </section>
 
@@ -313,6 +305,16 @@ export default function Home() {
 }
 
 /* ---------- building blocks ---------- */
+function HudStatus({ tel, t }) {
+    const warn = tel.tilt < 10 || tel.speed > 3;
+    return (
+        <span className="flex items-center gap-3 text-[0.95rem] text-fg" role="status" aria-live="polite">
+            <span className={`h-2.5 w-2.5 rounded-full ${warn ? 'bg-amber shadow-[0_0_12px_var(--color-amber)]' : 'bg-cyan shadow-[0_0_12px_var(--color-cyan)] animate-pulse'}`} />
+            {warn ? t('Near the singularity', 'Proche de la singularité') : t('Simulation running', 'Simulation active')}
+        </span>
+    );
+}
+
 function Chapter({ id, name, side, index, kicker, title, children, warn }) {
     return (
         <section id={id} data-chapter={name} className="relative flex min-h-[110svh] items-end py-16 md:items-center md:py-24">

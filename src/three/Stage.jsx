@@ -107,7 +107,7 @@ function Driver({ director, telemetry, model }) {
         if (showKey !== s.show) { s.show = showKey; model.setScene(d.scene); model.show(d.show); }
         if (d.highlight !== s.hl) { s.hl = d.highlight; model.highlight(d.highlight); }
         if (d.scanTarget !== null && d.scanTarget !== undefined) {
-            const step = 2.6 * Math.min(dtRaw, 0.1);
+            const step = 4.5 * Math.min(dtRaw, 0.25);
             d.scan += Math.sign(d.scanTarget - d.scan) * Math.min(step, Math.abs(d.scanTarget - d.scan));
             if (Math.abs(d.scanTarget - d.scan) < 0.01) { d.scan = -1e6; d.scanTarget = null; }
         }

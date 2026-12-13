@@ -267,14 +267,35 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     gel.position.z = 0.6;
     clinic.add(gel);
 
-    // holographic patient (studio scene): the same torso, as light
+    // studio scene: the patient's skin as a glowing triangle mesh that fades out around the robot
     const holoPatient = new THREE.Group();
     root.add(holoPatient);
-    const holoSkin = holoMaterial('#3fb8ff', 0.4);
-    holoSkin.uniforms.uOpacity.value = 0.55;
-    holoPatient.add(new THREE.Mesh(torsoGeo, holoSkin));
-    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(bodyGeo(-700, 480, 0, 34, 28)),
-        new THREE.LineBasicMaterial({ color: 0x3fb8ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const skinZ = (x, y) => {
+        const [a, top] = prof(Math.max(-760, Math.min(520, x)));
+        const r = y / (a * 1.25), ridge = Math.exp(-r * r * 1.5), along = Math.exp(-((x / 1150) ** 4));
+        const d = Math.hypot(x, y), calm = 1 - Math.exp(-((d / 260) ** 2));
+        return BOTTOM + (top - BOTTOM) * ridge * (0.3 + 0.7 * along) + calm * 22 * Math.sin(x * 0.0045 + 0.6) * Math.cos(y * 0.006);
+    };
+    const skinGeo = new THREE.PlaneGeometry(3400, 2200, low ? 60 : 96, low ? 40 : 62);
+    { const P = skinGeo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, skinZ(P.getX(i), P.getY(i))); skinGeo.computeVertexNormals(); }
+    const skinMat = (op) => new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: { uColor: { value: new THREE.Color('#2fd6ff') }, uTime: { value: 0 }, uOpacity: { value: op } },
+        vertexShader: `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uOpacity; varying vec3 vP;
+            void main() {
+                float d = length(vP.xy * vec2(0.62, 1.0));
+                float fade = smoothstep(1250.0, 180.0, d);
+                float h = clamp((vP.z + 232.0) / 232.0, 0.0, 1.0);
+                float pulse = exp(-pow((d - mod(uTime * 240.0, 1500.0)) / 50.0, 2.0)) * 0.7;
+                float glow = exp(-pow(d / 140.0, 2.0)) * 0.9;
+                float a = uOpacity * fade * (0.35 + 0.65 * h + pulse + glow);
+                gl_FragColor = vec4(uColor * (1.0 + pulse + glow), a);
+            }`
+    });
+    const holoSkin = skinMat(0.03);
+    holoPatient.add(new THREE.Mesh(skinGeo, holoSkin));
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(skinGeo), skinMat(0.42));
     holoPatient.add(wire);
 
     /* ---------------- lab bench ---------------- */
@@ -709,6 +730,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     function tick(time) {
         holoMat.uniforms.uTime.value = time;
         holoSkin.uniforms.uTime.value = time;
+        wire.material.uniforms.uTime.value = time;
         rcmHalo.scale.setScalar(1 + 0.25 * Math.sin(time * 3));
     }
 
@@ -717,12 +739,12 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         const light = th === 'light';
         const blend = light ? THREE.NormalBlending : THREE.AdditiveBlending;
         holoMat.uniforms.uColor.value.set(light ? '#0e7490' : holoColor);
-        holoSkin.uniforms.uColor.value.set(light ? '#0369a1' : '#3fb8ff');
-        holoSkin.uniforms.uOpacity.value = light ? 0.45 : 0.55;
+        holoSkin.uniforms.uColor.value.set(light ? '#0369a1' : '#2fd6ff');
+        holoSkin.uniforms.uOpacity.value = light ? 0.06 : 0.05;
         holoEdgeMat.color.set(light ? '#0e7490' : holoColor);
         holoEdgeMat.opacity = light ? 0.55 : 0.35;
-        wire.material.color.set(light ? '#0369a1' : '#3fb8ff');
-        wire.material.opacity = light ? 0.12 : 0.07;
+        wire.material.uniforms.uColor.value.set(light ? '#0369a1' : '#2fd6ff');
+        wire.material.uniforms.uOpacity.value = light ? 0.35 : 0.42;
         beam.material.color.set(light ? '#0284c7' : '#38bdf8');
         beam.material.opacity = light ? 0.22 : 0.32;
         beam.children[0].material.color.set(light ? '#0369a1' : '#7dd3fc');
