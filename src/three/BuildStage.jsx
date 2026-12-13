@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, Grid, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls, ContactShadows } from '@react-three/drei';
+import { buildBench } from './bench.js';
 import * as THREE from 'three';
 import { buildOtelo, animStep } from './otelo.js';
 import { detectLow, Effects } from './Stage.jsx';
@@ -80,6 +81,7 @@ function World({ ctl, low }) {
         return m;
     }, [low]);
     useEffect(() => { model.setTheme(theme); }, [model, theme]);
+    const bench = useMemo(() => buildBench(-0.12), []);
 
     // sort every object of the robot into an assembly layer
     const units = useMemo(() => {
@@ -179,30 +181,17 @@ function World({ ctl, low }) {
 
     return (
         <>
-            <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />
-            <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 25, 70]} />
-            <ambientLight intensity={light ? 0.55 : 0.14} />
-            <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
-            <directionalLight position={[4, 10, 5]} intensity={2.4} color="#fff3e6" castShadow={!low}
-                shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02}
-                shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={9} shadow-camera-bottom={-6} />
-            <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
-            <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
-            <Environment resolution={256} frames={1} environmentIntensity={0.55}>
-                <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
-                <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
-                <Lightformer form="rect" intensity={1.5} color="#ffe6d0" position={[6, 3, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
-                <Lightformer form="ring" intensity={2} color="#4de8ff" position={[0, 2, -8]} scale={4} />
-            </Environment>
+            <color attach="background" args={[light ? '#e9ecef' : '#0b0d10']} />
+            <fog attach="fog" args={[light ? '#e9ecef' : '#0b0d10', 30, 80]} />
+            <hemisphereLight args={['#ffffff', '#8d8a85', light ? 0.55 : 0.25]} />
+            <directionalLight position={[6, 14, 8]} intensity={light ? 2.2 : 1.6} color="#fff4e6" castShadow={!low}
+                shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={5}
+                shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={60} />
+            <directionalLight position={[-8, 6, -6]} intensity={0.7} color="#dfe9ff" />
+            <Environment files="/hdr/studio.hdr" environmentIntensity={light ? 0.9 : 0.5} />
             <primitive object={model.group} />
-            <group position-y={-5.4}>
-                <mesh rotation-x={-Math.PI / 2} receiveShadow>
-                    <circleGeometry args={[40, 64]} />
-                    <meshStandardMaterial color={light ? '#dde5eb' : '#05090c'} roughness={light ? 0.7 : 0.4} metalness={light ? 0.05 : 0.25} />
-                </mesh>
-                <Grid infiniteGrid fadeDistance={30} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
-                    cellColor={light ? '#c3d0da' : '#0c2f37'} sectionColor={light ? '#0891b2' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
-            </group>
+            <primitive object={bench} />
+            <ContactShadows position={[0, 0.01, 0]} scale={16} resolution={low ? 256 : 1024} blur={2.2} far={6} opacity={0.55} color="#1a1410" />
         </>
     );
 }

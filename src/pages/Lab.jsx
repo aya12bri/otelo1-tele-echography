@@ -41,7 +41,7 @@ export default function Lab() {
     const [params] = useSearchParams();
     const director = useMemo(() => {
         const preset = PRESETS[params.get('pose')] || PRESETS.report;
-        const scene = ['studio', 'clinic', 'bench'].includes(params.get('scene')) ? params.get('scene') : 'clinic';
+        const scene = ['studio', 'clinic', 'bench', 'ward'].includes(params.get('scene')) ? params.get('scene') : 'ward';
         const d = createDirector({
             shot: SHOTS.lab, scene, q: preset.slice(), anim: null, telRate: 0.05,
             show: { axes: true, beam: true, cone: false, frames: false, patient: true, housing: true, rcm: true }
@@ -101,7 +101,7 @@ export default function Lab() {
     return (
         <div className="fixed inset-0 overflow-hidden bg-ink">
             <h1 className="sr-only">{t('OTELO 1 interactive 3D lab', 'Labo 3D interactif OTELO 1')}</h1>
-            <Stage director={director} telemetry={telemetry} orbit className="absolute inset-x-0 top-16 h-[calc(100%-4rem)] max-lg:h-[calc(52%-4rem)]" onPick={onPick} onHover={onHover} />
+            <Stage director={director} telemetry={telemetry} orbit bare={scene === 'ward'} floor={false} className="absolute inset-x-0 top-16 h-[calc(100%-4rem)] max-lg:h-[calc(52%-4rem)]" onPick={onPick} onHover={onHover} />
             {tip && TIPS[tip.p] && (
                 <div className="pointer-events-none fixed z-40 glass-strong rounded-lg px-3 py-2 text-xs text-fg" style={{ left: tip.x + 14, top: tip.y + 14 }}>
                     {TIPS[tip.p][L]}
@@ -161,8 +161,8 @@ export default function Lab() {
                         <div className="space-y-6">
                             <div>
                                 <p className="mb-2 mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Environment', 'Environnement')}</p>
-                                <div className="grid grid-cols-3 gap-2">
-                                    {[['studio', t('Hologram', 'Hologramme')], ['clinic', t('Clinic', 'Clinique')], ['bench', t('Lab bench', 'Paillasse')]].map(([k, l]) => (
+                                <div className="grid grid-cols-2 gap-2">
+                                    {[['ward', t('Exam room', 'Salle d’examen')], ['studio', t('Hologram', 'Hologramme')], ['clinic', t('Simple clinic', 'Clinique simple')], ['bench', t('Lab bench', 'Paillasse')]].map(([k, l]) => (
                                         <button key={k} className={`chip justify-center px-2 ${scene === k ? 'on' : ''}`} onClick={() => pickScene(k)}>{l}</button>
                                     ))}
                                 </div>
