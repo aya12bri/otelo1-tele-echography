@@ -1,1 +1,186 @@
-export default function Build() { return <main id="main" className="min-h-screen pt-32 text-center">Build</main>; }
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import BuildStage from '../three/BuildStage.jsx';
+import { BUILD_STEPS } from '../data/build.js';
+import { useLang, useTitle } from '../lib/i18n.jsx';
+import Icon from '../components/Icon.jsx';
+
+const LAST = BUILD_STEPS.length - 1;
+
+const JOINTS = [
+    ['P1', 'prismatic', 'var(--color-cyan)', 'Slide along x', 'Glisser selon x', '±25 mm', 'Stepper motor', 'Moteur pas à pas'],
+    ['P2', 'prismatic', 'var(--color-cyan)', 'Slide along y', 'Glisser selon y', '±25 mm', 'Stepper motor', 'Moteur pas à pas'],
+    ['R1', 'revolute', 'var(--color-sky)', 'Turn the wrist about the vertical', 'Tourner le poignet autour de la verticale', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
+    ['R2', 'revolute', 'var(--color-violet)', 'Tilt the probe (sets the tilt alone)', 'Incliner la sonde (règle seul l’inclinaison)', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
+    ['R3', 'revolute', 'var(--color-orange)', 'Spin the probe on its axis', 'Faire tourner la sonde sur son axe', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
+    ['P3', 'prismatic', 'var(--color-teal)', 'Push the probe (contact force)', 'Appuyer la sonde (force de contact)', '−10 … +20 mm', 'Stepper motor + force sensor', 'Moteur pas à pas + capteur d’effort']
+];
+
+export default function Build() {
+    const { lang, t } = useLang();
+    useTitle('Build & inside: the CAD model', 'Conception : le modèle CAO');
+    const L = lang === 'fr' ? 'fr' : 'en';
+    const ctl = useMemo(() => ({ step: 0, explode: 0, cutaway: false, all: false, auto: true, label: null, portrait: false }), []);
+    const [step, setStep] = useState(0);
+    const [explode, setExplode] = useState(0);
+    const [cutaway, setCutaway] = useState(false);
+    const [playing, setPlaying] = useState(true);
+    const S = BUILD_STEPS[step];
+
+    useEffect(() => { ctl.step = step; ctl.all = false; ctl.auto = true; }, [step, ctl]);
+    useEffect(() => { ctl.explode = explode / 100; ctl.auto = true; }, [explode, ctl]);
+    useEffect(() => { ctl.cutaway = cutaway; }, [cutaway, ctl]);
+    useEffect(() => {
+        const f = () => { ctl.portrait = innerWidth < innerHeight; };
+        f(); addEventListener('resize', f);
+        return () => removeEventListener('resize', f);
+    }, [ctl]);
+    // the assembly plays once by itself; at the end the cover turns to glass so the inside stays visible
+    useEffect(() => {
+        if (!playing) return;
+        if (step === LAST) { const id = setTimeout(() => { setPlaying(false); setCutaway(true); }, 2600); return () => clearTimeout(id); }
+        const id = setTimeout(() => setStep(s => s + 1), 3400);
+        return () => clearTimeout(id);
+    }, [playing, step]);
+    const go = i => { setPlaying(false); setStep(Math.max(0, Math.min(LAST, i))); };
+    useEffect(() => {
+        const k = e => {
+            if (e.target.closest && e.target.closest('input,textarea')) return;
+            if (e.key === 'ArrowRight') go(ctl.step + 1);
+            if (e.key === 'ArrowLeft') go(ctl.step - 1);
+        };
+        addEventListener('keydown', k);
+        return () => removeEventListener('keydown', k);
+    }, [ctl]);
+
+    return (
+        <main id="main">
+            <section className="relative h-[100svh] min-h-[640px] overflow-hidden" aria-label={t('Interactive CAD model', 'Modèle CAO interactif')}>
+                <BuildStage ctl={ctl} className="absolute inset-0" />
+                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                    <div className="callout" style={{ '--c': S.color, opacity: 0 }} ref={el => { ctl.label = el; }}>
+                        <span className="dot" /><span className="leader" />
+                        <span className="tag glass rounded-lg px-3 py-1.5 text-xs font-medium text-fg">{S[L][0]}</span>
+                    </div>
+                </div>
+
+                {/* layers list */}
+                <nav className="absolute left-8 top-24 z-10 w-[270px] max-lg:hidden" aria-label={t('Assembly layers', 'Couches d’assemblage')}>
+                    <p className="mono mb-3 text-[0.68rem] tracking-[0.2em] text-mute">{t('ASSEMBLY', 'ASSEMBLAGE')}</p>
+                    <ol className="space-y-1">
+                        {BUILD_STEPS.map((b, i) => (
+                            <li key={b.id}>
+                                <button onClick={() => go(i)} aria-current={i === step ? 'step' : undefined}
+                                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors ${i === step ? 'glass-strong text-fg' : i < step ? 'text-soft hover:text-fg' : 'text-mute hover:text-soft'}`}>
+                                    <span className="mono w-5 text-[0.7rem]" style={{ color: i <= step ? b.color : undefined }}>{String(i + 1).padStart(2, '0')}</span>
+                                    <span className="h-2 w-2 flex-none rounded-full" style={{ background: i <= step ? b.color : 'transparent', border: `1px solid ${b.color}` }} />
+                                    <span className="truncate">{b[L][0]}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+
+                {/* current layer */}
+                <div className="absolute bottom-4 left-4 z-10 w-[min(420px,calc(100%-2rem))] md:bottom-8 md:left-auto md:right-8">
+                    <div key={step + L} className="glass-strong hud rounded-2xl p-5 md:p-6" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                        <p className="mono text-[0.7rem] tracking-[0.2em]" style={{ color: S.color }}>{t('LAYER', 'COUCHE')} {String(step + 1).padStart(2, '0')} / {String(LAST + 1).padStart(2, '0')}{S.inside ? t(' · INSIDE', ' · INTÉRIEUR') : ''}</p>
+                        <h1 className="mt-2 font-display text-[clamp(1.25rem,2.2vw,1.65rem)] font-semibold leading-tight">{S[L][0]}</h1>
+                        <p className="mt-2.5 text-[0.9rem] leading-relaxed text-soft max-sm:text-[0.82rem]">{S[L][1]}</p>
+                        <ul className="mt-3 flex flex-wrap gap-1.5 max-sm:hidden">
+                            {S.parts.map(p => <li key={p[0]} className="rounded-full border border-line px-2.5 py-1 text-[0.72rem] text-soft">{p[L === 'fr' ? 1 : 0]}</li>)}
+                        </ul>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button className="chip h-10 w-10 justify-center p-0 disabled:opacity-40" onClick={() => go(step - 1)} disabled={step === 0} aria-label={t('Previous layer', 'Couche précédente')}><Icon name="arrowL" className="h-4 w-4" /></button>
+                        <button className="chip h-10 w-10 justify-center p-0" onClick={() => { if (!playing && step === LAST) { setCutaway(false); setStep(0); } setPlaying(p => !p); }} aria-label={playing ? t('Pause', 'Pause') : t('Play the assembly', 'Lancer l’assemblage')}><Icon name={playing ? 'stop' : 'play'} className="h-4 w-4" /></button>
+                        <button className="btn btn-primary btn-sm" onClick={() => go(step === LAST ? 0 : step + 1)}>
+                            {step === LAST ? t('Start again', 'Recommencer') : t('Add next part', 'Ajouter la suite')}<Icon name="arrow" className="h-4 w-4" />
+                        </button>
+                        <button className="chip" onClick={() => { setPlaying(false); setStep(LAST); }}>{t('Show all', 'Tout montrer')}</button>
+                    </div>
+                </div>
+
+                {/* view controls */}
+                <div className="absolute left-1/2 top-20 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-2 max-md:w-[calc(100%-2rem)]">
+                    <label className="glass-strong flex items-center gap-3 rounded-full px-4 py-2 text-[0.8rem] text-soft">
+                        <Icon name="layersOpen" className="h-4 w-4 text-cyan" />
+                        <span className="max-sm:hidden">{t('Exploded view', 'Vue éclatée')}</span>
+                        <input type="range" min="0" max="100" value={explode} onChange={e => setExplode(+e.target.value)} className="range w-28 sm:w-36" aria-label={t('Exploded view', 'Vue éclatée')} />
+                    </label>
+                    <button onClick={() => setCutaway(c => !c)} aria-pressed={cutaway}
+                        className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-[0.8rem] font-medium transition-colors ${cutaway ? 'bg-cyan text-on-accent' : 'glass-strong text-soft hover:text-fg'}`}>
+                        <Icon name="xray" className="h-4 w-4" />{t('See inside', 'Voir l’intérieur')}
+                    </button>
+                </div>
+                <p className="pointer-events-none absolute bottom-5 left-8 z-10 text-xs text-mute max-lg:hidden">{t('Drag to turn · ← → to change layer', 'Glisser pour tourner · ← → pour changer de couche')}</p>
+            </section>
+
+            {/* ---------- how the model was made ---------- */}
+            <section className="relative border-t border-line py-24">
+                <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
+                <div className="relative mx-auto max-w-[1280px] px-6">
+                    <p className="kicker text-cyan">{t('From the real robot to the 3D model', 'Du vrai robot au modèle 3D')}</p>
+                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('How this CAD model was created', 'Comment ce modèle CAO a été créé')}</h2>
+                    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('The model on this site is not a scan. It was rebuilt part by part from photos of the real OTELO 1 and from its kinematic model, then checked against the photos.', 'Le modèle de ce site n’est pas un scan. Il a été reconstruit pièce par pièce à partir de photos du vrai OTELO 1 et de son modèle cinématique, puis vérifié avec les photos.')}</p>
+                    <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        {[
+                            ['camera', 'Photograph and measure', 'Photographier et mesurer', 'Photos of the robot from every side give the shapes; known sizes (ring, rods, probe) give the scale.', 'Des photos sous tous les angles donnent les formes ; des tailles connues (anneau, tiges, sonde) donnent l’échelle.'],
+                            ['angle', 'Place the joint frames', 'Placer les repères', 'Each joint gets a frame from the MDH table, with the fixed angle α = 42.7° between the wrist axes.', 'Chaque articulation reçoit un repère issu de la table MDH, avec l’angle fixe α = 42,7° entre les axes du poignet.'],
+                            ['cube', 'Model each part', 'Modéliser chaque pièce', 'Every part is built from simple solids: extrusions, cylinders, rounded boxes and tubes, in millimetres.', 'Chaque pièce est faite de solides simples : extrusions, cylindres, boîtes arrondies et tubes, en millimètres.'],
+                            ['move', 'Attach to its joint', 'Attacher à son articulation', 'A part is attached to the frame of the joint that carries it, so moving a joint moves exactly the right parts.', 'Une pièce est attachée au repère de l’articulation qui la porte : bouger une articulation bouge exactement les bonnes pièces.'],
+                            ['eye', 'Compare and correct', 'Comparer et corriger', 'Renders are compared with the photos; sizes and colours are corrected until they match.', 'Les rendus sont comparés aux photos ; tailles et couleurs sont corrigées jusqu’à correspondre.']
+                        ].map(([ic, en, fr, den, dfr], i) => (
+                            <li key={en} className="glass hud rounded-2xl p-6">
+                                <div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span><span className="mono text-xs text-mute">0{i + 1}</span></div>
+                                <h3 className="mt-5 font-semibold">{t(en, fr)}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
+                            </li>
+                        ))}
+                    </ol>
+                    <p className="mt-6 text-sm text-mute">{t('The inside of the housing (motors, screws, board) is not visible on the photos: it is shown in a simplified, illustrative way.', 'L’intérieur du boîtier (moteurs, vis, carte) n’est pas visible sur les photos : il est montré de façon simplifiée et illustrative.')}</p>
+                </div>
+            </section>
+
+            {/* ---------- anatomy ---------- */}
+            <section className="border-t border-line py-24">
+                <div className="mx-auto max-w-[1280px] px-6">
+                    <p className="kicker text-violet">{t('Anatomy', 'Anatomie')}</p>
+                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Six motors, one chain', 'Six moteurs, une chaîne')}</h2>
+                    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('From the frame to the probe, each joint carries the next one: two slides to choose the point, a spherical wrist to orient the probe, and a last slide to press it.', 'Du châssis à la sonde, chaque articulation porte la suivante : deux glissières pour choisir le point, un poignet sphérique pour orienter la sonde, et une dernière glissière pour l’appuyer.')}</p>
+                    <div className="mt-10 overflow-x-auto rounded-2xl border border-line">
+                        <table className="w-full min-w-[640px] text-left text-sm">
+                            <thead className="bg-fg/[0.04] text-mute">
+                                <tr>{[t('Joint', 'Articulation'), t('Type', 'Type'), t('Role', 'Rôle'), t('Range (model)', 'Course (modèle)'), t('Actuator', 'Actionneur')].map(h => <th key={h} className="mono px-5 py-3 text-[0.68rem] font-normal uppercase tracking-[0.14em]">{h}</th>)}</tr>
+                            </thead>
+                            <tbody className="divide-y divide-line">
+                                {JOINTS.map(([j, type, c, en, fr, range, aen, afr]) => (
+                                    <tr key={j}>
+                                        <td className="px-5 py-3.5"><span className="mono rounded-md px-2 py-1 text-xs font-semibold" style={{ color: c, background: `color-mix(in srgb, ${c} 12%, transparent)` }}>{j}</span></td>
+                                        <td className="px-5 py-3.5 text-soft">{type === 'prismatic' ? t('Prismatic (slide)', 'Prismatique (glissière)') : t('Revolute (rotation)', 'Rotoïde (rotation)')}</td>
+                                        <td className="px-5 py-3.5 text-fg">{t(en, fr)}</td>
+                                        <td className="mono px-5 py-3.5 text-soft">{range}</td>
+                                        <td className="px-5 py-3.5 text-soft">{t(aen, afr)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="mt-8 grid gap-4 md:grid-cols-3">
+                        {[
+                            ['/lab', 'cube', 'Move each joint in the 3D lab', 'Bouger chaque articulation dans le labo 3D'],
+                            ['/robot', 'camera', 'Compare with the real photos', 'Comparer avec les vraies photos'],
+                            ['/singularity', 'alert', 'Why R1 and R3 can line up', 'Pourquoi R1 et R3 peuvent s’aligner']
+                        ].map(([to, ic, en, fr]) => (
+                            <Link key={to} to={to} className="glass hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
+                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
+                                <span className="flex-1 font-medium">{t(en, fr)}</span>
+                                <Icon name="arrow" className="h-4 w-4 text-mute transition-transform group-hover:translate-x-1" />
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        </main>
+    );
+}

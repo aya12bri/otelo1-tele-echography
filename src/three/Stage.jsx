@@ -228,7 +228,7 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
     );
 }
 
-function Effects({ low }) {
+export function Effects({ low }) {
     const light = useTheme() === 'light';
     return (
         <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
