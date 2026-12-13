@@ -1,4 +1,4 @@
-import Safe3D from '../components/Safe3D.jsx';
+import Safe3D, { softwareGL } from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { buildWard, WARD_FLOOR } from './ward.js';
@@ -15,7 +15,7 @@ export function detectLow() {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const small = Math.min(window.innerWidth, window.innerHeight) < 700;
     const cores = navigator.hardwareConcurrency || 4;
-    return coarse || small || cores <= 4;
+    return coarse || small || cores <= 4 || softwareGL();
 }
 
 function partOf(o) {

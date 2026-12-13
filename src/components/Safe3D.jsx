@@ -5,16 +5,37 @@ import { useLang } from '../lib/i18n.jsx';
    driver, or Chrome blocking 3D after a graphics crash), only the 3D view is replaced by a short
    message: the rest of the page keeps working. */
 
-let gl = null;
+let gl = null, soft = false;
 export function hasWebGL() {
     if (gl !== null) return gl;
     try {
         const c = document.createElement('canvas');
         const ctx = c.getContext('webgl2') || c.getContext('webgl');
         gl = !!ctx;
-        if (ctx) { const ext = ctx.getExtension('WEBGL_lose_context'); ext && ext.loseContext(); }
+        if (ctx) {
+            const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+            const r = dbg ? String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+            soft = /swiftshader|basic render|llvmpipe|software|microsoft basic/i.test(r);
+            const ext = ctx.getExtension('WEBGL_lose_context'); ext && ext.loseContext();
+        }
     } catch { gl = false; }
     return gl;
+}
+/* true when the 3D is drawn by the processor instead of a graphics card (very slow) */
+export function softwareGL() { hasWebGL(); return soft; }
+
+/* start the 3D only once the page text has been drawn, so a slow computer shows the text first */
+function useAfterPaint() {
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        let id, t;
+        const go = () => { t = setTimeout(() => setReady(true), softwareGL() ? 900 : 250); };
+        const idle = () => (window.requestIdleCallback ? (id = requestIdleCallback(go, { timeout: 1500 })) : go());
+        if (document.readyState === 'complete') requestAnimationFrame(() => requestAnimationFrame(idle));
+        else addEventListener('load', idle, { once: true });
+        return () => { removeEventListener('load', idle); id && cancelIdleCallback(id); clearTimeout(t); };
+    }, []);
+    return ready;
 }
 
 export function No3D({ lost = false }) {
@@ -43,6 +64,7 @@ class Boundary extends Component {
 export default function Safe3D({ children }) {
     const ref = useRef();
     const [lost, setLost] = useState(false);
+    const ready = useAfterPaint();
     useEffect(() => {
         let timer, canvas;
         const onLost = () => { clearTimeout(timer); timer = setTimeout(() => setLost(true), 2500); };
@@ -59,7 +81,7 @@ export default function Safe3D({ children }) {
     if (!hasWebGL()) return <No3D />;
     return (
         <div ref={ref} className="contents">
-            <Boundary>{children}</Boundary>
+            {ready && <Boundary>{children}</Boundary>}
             {lost && <No3D lost />}
         </div>
     );
