@@ -19,7 +19,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 // what the 3D panel shows for each part
 const VIEW = {
-    hero:           { scene: 'studio', shot: 'hero', anim: 'exam', en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
     probleme:       { scene: 'studio', shot: 'point', anim: 'exam', en: 'The probe on the skin', fr: 'La sonde sur la peau' },
     personnes:      { scene: 'ward', shot: 'room', anim: 'exam', en: 'The exam room', fr: 'La salle d’examen' },
     fonctionnement: { scene: 'ward', shot: 'roomHand', anim: 'exam', en: 'OTELO 1 copies the gesture', fr: 'OTELO 1 reproduit le geste' },
@@ -56,9 +55,10 @@ export default function Home() {
     const { t, lang } = useLang();
     useTitle('Tele-echography robot, explained', 'Robot de télé-échographie, expliqué');
     const theme = useTheme();
-    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam' }), []);
+    const director = useMemo(() => createDirector({ shot: SHOTS.point, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam' }), []);
+    const heroDir = useMemo(() => createDirector({ shot: { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] }, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam', shotOffset: [0, 0] }), []);
     const telemetry = useMemo(createTelemetry, []);
-    const [view, setView] = useState('hero');
+    const [view, setView] = useState('probleme');
     const [net, setNet] = useState('sat');
     const cycle = useRef();
     const root = useRef();
@@ -88,6 +88,17 @@ export default function Home() {
             step(); cycle.current = setInterval(step, 3200);
         } else if (d.anim !== v.anim) d.play(v.anim);
     };
+    // hero 3D: robot on the right, satellite behind the title (phones: robot on top, satellite above it)
+    useEffect(() => {
+        const fit = () => {
+            const wide = innerWidth >= 768;
+            heroDir.shotOffset = wide ? [0.2, 0.02] : [0, -0.08];
+            heroDir.satScreen = wide ? [-0.1, 0.64, 26] : [0.55, 0.45, 26];
+            heroDir.satScale = wide ? 0.85 : 0.6;
+        };
+        fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
+    }, [heroDir]);
+    useEffect(() => { heroDir.show = { ...SHOW, ...(theme === 'light' ? { patient: false, glow: false } : {}) }; }, [theme, heroDir]);
     const applyRef = useRef(apply); applyRef.current = apply;
     useEffect(() => () => clearInterval(cycle.current), []);
     useEffect(() => { applyRef.current(view); }, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,7 +120,50 @@ export default function Home() {
     return (
         <main id="main" ref={root} className="relative isolate pb-10">
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
-            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
+            {/* ---------- hero: the live 3D fills the screen behind the title ---------- */}
+            <section className="relative isolate overflow-hidden md:min-h-[100svh]">
+                <div className="absolute inset-x-0 top-0 -z-10 h-[64svh] md:inset-0 md:h-auto">
+                    <Suspense fallback={null}>
+                        <Stage director={heroDir} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" />
+                    </Suspense>
+                </div>
+                {/* keeps the text readable over the 3D, and melts the 3D into the page below */}
+                <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 80%, transparent) 0%, color-mix(in srgb, var(--color-ink) 45%, transparent) 32%, transparent 58%)' }} />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40" style={{ background: 'linear-gradient(0deg, var(--color-ink), transparent)' }} />
+                <div className="pointer-events-none absolute inset-x-0 top-[34svh] -z-10 h-[30svh] md:hidden" style={{ background: 'linear-gradient(0deg, var(--color-ink), transparent)' }} />
+                <div className="mx-auto flex max-w-[1320px] items-center px-4 pb-14 pt-[44svh] md:min-h-[100svh] md:px-8 md:pb-20 md:pt-28">
+                    <div className="w-full max-w-[38rem]">
+                        <div data-hero className="hero-in">
+                            <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
+                            <h1 className="mt-3 text-[clamp(2.2rem,4.4vw,3.8rem)] font-semibold leading-[1.04]">
+                                {t('An ultrasound exam, done by an expert ', 'Une échographie faite par un expert ')}<span className="hero-accent">{t('who is far away.', 'qui est loin.')}</span>
+                            </h1>
+                            <p className="mt-5 max-w-xl text-[1.08rem] leading-relaxed text-soft">
+                                {t('OTELO 1 holds the ultrasound probe on the patient. A specialist in another hospital moves it live, over the internet or by satellite.',
+                                    'OTELO 1 tient la sonde d’échographie sur le patient. Un spécialiste, dans un autre hôpital, la bouge en direct par internet ou par satellite.')}
+                            </p>
+                            <div className="mt-8 flex flex-wrap gap-3">
+                                <button className="btn btn-primary" onClick={() => go('probleme')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
+                                <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
+                            </div>
+                            <ol className="mt-10 grid gap-2 sm:grid-cols-2">
+                                {PARTS.map(([id, en, fr], i) => (
+                                    <li key={id}>
+                                        <button onClick={() => go(id)} className="box-row group flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
+                                            <span className="grid h-7 w-7 place-items-center rounded-full bg-cyan/10 text-sm text-cyan">{i + 1}</span>
+                                            <span className="flex-1">{t(en, fr)}</span>
+                                            <Icon name="down" className="h-4 w-4 text-mute transition-transform group-hover:translate-y-0.5 group-hover:text-cyan" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                <span className="glass-strong pointer-events-none absolute bottom-6 right-6 hidden rounded-full px-3 py-1.5 text-xs font-medium text-soft md:block">{t('Drag to turn', 'Glissez pour tourner')}</span>
+            </section>
+
+            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
                 {/* ---------- live 3D panel (sticky) ---------- */}
                 <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
                     <div data-panel className="panel-in box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
@@ -136,35 +190,6 @@ export default function Home() {
 
                 {/* ---------- the explanation, in order ---------- */}
                 <div className="md:order-1">
-                    {/* hero */}
-                    <section data-part="hero" className="flex flex-col justify-center pb-10 pt-4 md:min-h-[calc(100svh-6.5rem)] md:pb-16">
-                        <div data-hero className="hero-in">
-                            <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
-                            <h1 className="mt-3 text-[clamp(2.2rem,4.4vw,3.8rem)] font-semibold leading-[1.04]">
-                                {t('An ultrasound exam, done by an expert ', 'Une échographie faite par un expert ')}<span className="hero-accent">{t('who is far away.', 'qui est loin.')}</span>
-                            </h1>
-                            <p className="mt-5 max-w-xl text-[1.08rem] leading-relaxed text-soft">
-                                {t('OTELO 1 holds the ultrasound probe on the patient. A specialist in another hospital moves it live, over the internet or by satellite.',
-                                    'OTELO 1 tient la sonde d’échographie sur le patient. Un spécialiste, dans un autre hôpital, la bouge en direct par internet ou par satellite.')}
-                            </p>
-                            <div className="mt-8 flex flex-wrap gap-3">
-                                <button className="btn btn-primary" onClick={() => go('probleme')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
-                                <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
-                            </div>
-                            <ol className="mt-10 grid gap-2 sm:grid-cols-2">
-                                {PARTS.map(([id, en, fr], i) => (
-                                    <li key={id}>
-                                        <button onClick={() => go(id)} className="box-row group flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
-                                            <span className="grid h-7 w-7 place-items-center rounded-full bg-cyan/10 text-sm text-cyan">{i + 1}</span>
-                                            <span className="flex-1">{t(en, fr)}</span>
-                                            <Icon name="down" className="h-4 w-4 text-mute transition-transform group-hover:translate-y-0.5 group-hover:text-cyan" />
-                                        </button>
-                                    </li>
-                                ))}
-                            </ol>
-                        </div>
-                    </section>
-
                     {/* 1. problem */}
                     <Part id="probleme" n={1} title={t('The problem', 'Le problème')}
                         intro={t('Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.', 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.')}>

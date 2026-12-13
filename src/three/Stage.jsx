@@ -6,6 +6,7 @@ import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMon
 import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
+import { buildSatellite } from './satellite.js';
 import { buildOtelo, animStep, approach } from './otelo.js';
 import * as K from '../lib/kin.js';
 import { useTheme } from '../lib/theme.js';
@@ -178,6 +179,28 @@ function Driver({ director, telemetry, model }) {
     return null;
 }
 
+
+/* the satellite floats at a fixed place on screen (director.satScreen, in -1..1), far behind the robot */
+const satV = new THREE.Vector3();
+function SatelliteRig({ director, light }) {
+    const sat = useMemo(buildSatellite, []);
+    useEffect(() => sat.setTheme(light), [sat, light]);
+    useFrame(({ camera, size, clock }) => {
+        const t = clock.elapsedTime;
+        sat.tick(t);
+        const [sx, sy, depth = 26] = director.satScreen || [-0.55, 0.45];
+        const off = (director.shotOffset && director.shotOffset[0]) || 0;
+        const h = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * depth;
+        // slow drift along a small orbit
+        const x = (sx - 2 * off) + Math.cos(t * 0.18) * 0.05, y = sy + Math.sin(t * 0.18) * 0.04;
+        satV.set(x * h * (size.width / size.height), y * h, -depth);
+        sat.group.position.copy(camera.localToWorld(satV));
+        sat.group.quaternion.copy(camera.quaternion);
+        const sc = director.satScale || 1; sat.group.scale.setScalar(sc * depth / 26);
+    });
+    return <primitive object={sat.group} />;
+}
+
 /* a soft light that follows the mouse, so the metal catches it */
 function CursorLight() {
     const ref = useRef();
@@ -189,7 +212,7 @@ function CursorLight() {
     return <pointLight ref={ref} position={[0, 3.2, 6]} intensity={14} distance={16} decay={1.6} color="#d9f7ff" />;
 }
 
-function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFloor = true }) {
+function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFloor = true, satellite = false }) {
     const model = useMemo(() => {
         const m = buildOtelo({ low });
         director.model = m;
@@ -270,6 +293,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                 onPointerOut={onHover ? () => onHover(null) : undefined}
                 onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
             <ScanSheet director={director} light={light} />
+            {satellite && <SatelliteRig director={director} light={light} />}
             {ward && <primitive object={ward.group} />}
 
             {!bare && <group position-y={floor}>
@@ -304,7 +328,7 @@ export function Effects({ low, bare, glow = false, director, calm = false, msaa 
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow, satellite = false }) {
     const theme = useTheme();
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(1.75, Math.max(1.25, (window.devicePixelRatio || 1) * 1.25)) : bare ? 1.75 : 1.5);
@@ -335,7 +359,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 }}
             >
                 <PerformanceMonitor onDecline={() => { setDpr(1); setMsaa(false); }} />
-                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
+                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} satellite={satellite} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={40} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
                 <Effects low={low} bare={bare} glow={glow ?? (bare && !floor && theme !== 'light')} director={director} calm={calm} msaa={msaa} />
