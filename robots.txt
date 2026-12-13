@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://otelo1.ayabriksine.com/sitemap.xml

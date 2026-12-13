@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-title-en="3D lab – OTELO 1" data-title-fr="Labo 3D – OTELO 1" data-desc-en="Drive the six motors of OTELO 1 in 3D, play the remote doctor, change the design angle and see the singularity happen." data-desc-fr="Pilotez les six moteurs d’OTELO 1 en 3D, jouez le médecin à distance, changez l’angle de conception et voyez la singularité.">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>3D lab – OTELO 1</title>
+    <meta name="description" content="Drive the six motors of OTELO 1 in 3D, play the remote doctor, change the design angle and see the singularity happen.">
+    <meta name="theme-color" content="#f4f7f6">
+    <link rel="canonical" href="https://otelo1.ayabriksine.com/lab">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="OTELO 1">
+    <meta property="og:title" content="3D lab – OTELO 1">
+    <meta property="og:description" content="Drive the six motors of OTELO 1 in 3D, play the remote doctor, change the design angle and see the singularity happen.">
+    <meta property="og:url" content="https://otelo1.ayabriksine.com/lab">
+    <meta property="og:image" content="https://otelo1.ayabriksine.com/assets/img/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/img/icon-180.png">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/site.css?v=3">
+    <script>(function(){var d=document.documentElement;try{var l=localStorage.getItem('otelo-lang');if(l?l==='fr':/^fr/i.test(navigator.language||''))d.lang='fr';var t=localStorage.getItem('otelo-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)d.classList.add('dark');}catch(e){}})();</script>
+    <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+    <link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body data-page="lab" class="app-page">
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="fr">Aller au contenu</span></a>
+<header class="site-header">
+    <div class="wrap">
+        <a class="brand" href="index.html" aria-label="OTELO 1 – home"><img class="brand-mark" src="favicon.svg" alt="" width="34" height="34"><span class="brand-name">OTELO <em>1</em></span></a>
+        <nav class="site-nav" id="site-nav" aria-label="Main"><a href="index.html" data-page="home"><span class="en">Home</span><span class="fr">Accueil</span></a><a href="tour.html" data-page="tour"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#compass"/></svg><span class="en">Guided tour</span><span class="fr">Visite guidée</span></a><a href="lab.html" data-page="lab"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#cube"/></svg><span class="en">3D lab</span><span class="fr">Labo 3D</span></a><a href="learn.html" data-page="learn"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#book"/></svg><span class="en">Learn</span><span class="fr">Comprendre</span></a><a href="robot.html" data-page="robot"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#camera"/></svg><span class="en">Real robot</span><span class="fr">Robot réel</span></a><a href="quiz.html" data-page="quiz"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#help"/></svg><span class="en">Quiz</span><span class="fr">Quiz</span></a></nav>
+        <div class="header-actions">
+            <button class="icon-btn" id="lang-toggle" type="button" aria-label="Passer en français">FR</button>
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Dark mode"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#moon"/></svg></button>
+            <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
+        </div>
+    </div>
+</header>
+<main id="main" class="app app-lab">
+    <div class="stage" id="lab-stage">
+        <div class="stage-canvas" id="lab-canvas" aria-label="3D model of OTELO 1" role="img"></div>
+        <div class="stage-loading"><div><div class="spin"></div><span class="en">Loading the 3D robot…</span><span class="fr">Chargement du robot 3D…</span></div></div>
+        <div class="hud" aria-live="off">
+            <div><span class="en">Probe tilt θ</span><span class="fr">Inclinaison θ</span><b id="hud-tilt">–</b></div>
+            <div>det J<b id="hud-det">–</b></div>
+            <div><span class="en">Dexterity 1/κ</span><span class="fr">Dextérité 1/κ</span><b id="hud-cond">–</b></div>
+            <div><span class="en">Wrist motors</span><span class="fr">Moteurs poignet</span><b id="hud-rate">–</b></div>
+        </div>
+        <div class="stage-hint"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#orbit"/></svg><span class="en">Drag to orbit · scroll to zoom · right-drag to pan · click a part</span><span class="fr">Glisser pour tourner · molette pour zoomer · clic droit pour déplacer · cliquez une pièce</span></div>
+        <div class="status" id="lab-status" role="status"></div>
+        <div class="tooltip3d" id="lab-tip" hidden></div>
+    </div>
+
+    <aside class="panel" aria-label="Controls">
+        <div class="tabs" role="tablist">
+            <button class="tab" role="tab" id="tab-joints" aria-controls="p-joints" aria-selected="true" data-tab="joints"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#sliders"/></svg><span class="en">Motors</span><span class="fr">Moteurs</span></button>
+            <button class="tab" role="tab" id="tab-doctor" aria-controls="p-doctor" aria-selected="false" data-tab="doctor"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#hand"/></svg><span class="en">Be the doctor</span><span class="fr">Le médecin</span></button>
+            <button class="tab" role="tab" id="tab-view" aria-controls="p-view" aria-selected="false" data-tab="view"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#eye"/></svg><span class="en">Display</span><span class="fr">Affichage</span></button>
+        </div>
+
+        <section class="tabpanel" id="p-joints" role="tabpanel" aria-labelledby="tab-joints">
+            <p class="small muted en">Each slider drives one motor, like the joint variables q₁…q₆ of the robot model. P = slide (mm), R = rotation (degrees).</p>
+            <p class="small muted fr">Chaque curseur pilote un moteur, comme les variables articulaires q₁…q₆ du modèle. P = glissière (mm), R = rotation (degrés).</p>
+            <div id="sliders"></div>
+            <h3><span class="en">Ready-made poses</span><span class="fr">Poses toutes prêtes</span></h3>
+            <div class="btn-row">
+                <button class="btn btn-sm btn-ghost" data-preset="perp"><span class="en">Probe ⟂ skin</span><span class="fr">Sonde ⟂ peau</span></button>
+                <button class="btn btn-sm btn-ghost" data-preset="report"><span class="en">Report test pose</span><span class="fr">Pose du rapport</span></button>
+                <button class="btn btn-sm btn-ghost" data-preset="max"><span class="en">Max tilt 2α</span><span class="fr">Inclinaison max</span></button>
+            </div>
+            <h3><span class="en">Animations</span><span class="fr">Animations</span></h3>
+            <div class="btn-row">
+                <button class="btn btn-sm btn-primary" data-anim="exam"></button>
+                <button class="btn btn-sm btn-ghost" data-anim="pivot"></button>
+                <button class="btn btn-sm btn-rose" data-anim="cross"></button>
+            </div>
+        </section>
+
+        <section class="tabpanel" id="p-doctor" role="tabpanel" aria-labelledby="tab-doctor" hidden>
+            <p class="small en">You are the expert. <b>Drag the dot</b>: it is the direction of the probe seen from above (centre = straight down, edge = 85.4°). The robot solves its inverse model in real time.</p>
+            <p class="small fr">Vous êtes l’expert. <b>Faites glisser le point</b> : c’est la direction de la sonde vue de dessus (centre = vers le bas, bord = 85,4°). Le robot résout son modèle inverse en temps réel.</p>
+            <div class="pad-wrap"><canvas id="pad" class="pad" width="520" height="520" aria-label="Probe direction pad"></canvas></div>
+            <div class="legend-inline"><span><i style="background:var(--c-blue)"></i><span class="en">easy for the wrist</span><span class="fr">facile pour le poignet</span></span><span><i style="background:var(--c-red)"></i><span class="en">near a singularity (1/κ &lt; 0.1)</span><span class="fr">près d’une singularité (1/κ &lt; 0,1)</span></span></div>
+            <label class="range"><span><span><span class="en">Rotate the image plane (R3)</span><span class="fr">Tourner le plan de coupe (R3)</span></span><b id="spin-v">0°</b></span><input type="range" id="spin" min="-180" max="180" step="1" value="0"></label>
+            <label class="range"><span><span><span class="en">Push the probe (P3)</span><span class="fr">Appuyer la sonde (P3)</span></span><b id="push-v">5 mm</b></span><input type="range" id="push" min="-10" max="20" step="0.5" value="5"></label>
+            <p class="tiny muted en">Try to pass through the centre of the pad: the wrist motors must spin very fast for a small hand motion. That is the central singularity.</p>
+            <p class="tiny muted fr">Essayez de passer par le centre : les moteurs du poignet doivent tourner très vite pour un petit geste. C’est la singularité centrale.</p>
+        </section>
+
+        <section class="tabpanel" id="p-view" role="tabpanel" aria-labelledby="tab-view" hidden>
+            <h3><span class="en">Scene</span><span class="fr">Scène</span></h3>
+            <div class="seg" role="group" aria-label="Scene">
+                <button type="button" data-scene="clinic" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#pulse"/></svg><span class="en">Patient exam</span><span class="fr">Examen</span></button>
+                <button type="button" data-scene="bench" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg><span class="en">Lab bench</span><span class="fr">Paillasse</span></button>
+            </div>
+            <h3><span class="en">Show</span><span class="fr">Afficher</span></h3>
+            <label class="check"><input type="checkbox" data-show="axes" checked> <span><span class="en">Joint axes R1, R2, R3 (they cross at the red point)</span><span class="fr">Axes R1, R2, R3 (ils se croisent au point rouge)</span></span></label>
+            <label class="check"><input type="checkbox" data-show="beam" checked> <span><span class="en">Ultrasound beam (image plane)</span><span class="fr">Faisceau ultrasonore (plan de coupe)</span></span></label>
+            <label class="check"><input type="checkbox" data-show="cone"> <span><span class="en">Cone of reachable probe directions</span><span class="fr">Cône des directions atteignables</span></span></label>
+            <label class="check"><input type="checkbox" data-show="frames"> <span><span class="en">World frame R<sub>w</sub> and probe frame R<sub>6</sub></span><span class="fr">Repère monde R<sub>w</sub> et repère sonde R<sub>6</sub></span></span></label>
+            <label class="check"><input type="checkbox" data-show="labels" checked> <span><span class="en">Labels</span><span class="fr">Étiquettes</span></span></label>
+            <label class="check"><input type="checkbox" data-show="patient" checked> <span><span class="en">Patient and table</span><span class="fr">Patient et table</span></span></label>
+            <label class="check"><input type="checkbox" data-show="housing" checked> <span><span class="en">Housing, legs and cables</span><span class="fr">Boîtier, pieds et câbles</span></span></label>
+            <h3><span class="en">Camera</span><span class="fr">Caméra</span></h3>
+            <div class="btn-row">
+                <button class="btn btn-sm btn-ghost" data-view="home"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#reset"/></svg><span class="en">Reset</span><span class="fr">Recentrer</span></button>
+                <button class="btn btn-sm btn-ghost" data-view="wrist"><span class="en">Wrist</span><span class="fr">Poignet</span></button>
+                <button class="btn btn-sm btn-ghost" data-view="rcm"><span class="en">Contact point</span><span class="fr">Point de contact</span></button>
+                <button class="btn btn-sm btn-ghost" data-view="top"><span class="en">Top</span><span class="fr">Dessus</span></button>
+                <button class="btn btn-sm btn-ghost" data-view="side"><span class="en">Side</span><span class="fr">Côté</span></button>
+            </div>
+            <h3><span class="en">Design angle α</span><span class="fr">Angle de conception α</span></h3>
+            <p class="small muted en">α is the fixed angle between the wrist axes. It is a shape, not a motor: it sets the maximum tilt 2α. OTELO 1 uses 42.7°.</p>
+            <p class="small muted fr">α est l’angle fixe entre les axes du poignet. C’est une forme, pas un moteur : il fixe l’inclinaison max 2α. OTELO 1 utilise 42,7°.</p>
+            <label class="range"><span><span>α</span><b id="alpha-v">42.7°</b></span><input type="range" id="alpha" min="20" max="50" step="0.1" value="42.7"></label>
+            <button class="btn btn-sm btn-ghost" id="alpha-reset"><span class="en">Back to α = 42.7°</span><span class="fr">Revenir à α = 42,7°</span></button>
+        </section>
+
+        <div class="panel-foot">
+            <span class="en">New here? Take the <a href="tour.html">guided tour</a> first, or read <a href="learn.html#model">how the model works</a>.</span>
+            <span class="fr">Nouveau ? Faites d’abord la <a href="tour.html">visite guidée</a>, ou lisez <a href="learn.html#model">comment fonctionne le modèle</a>.</span>
+        </div>
+    </aside>
+</main>
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="foot-grid">
+            <div>
+                <a class="brand" href="index.html" aria-label="OTELO 1 – home"><img class="brand-mark" src="favicon.svg" alt="" width="34" height="34"><span class="brand-name">OTELO <em>1</em></span></a>
+                <p class="small" style="margin-top:12px"><span class="en">An interactive guide to OTELO 1, a 6-DOF tele-echography robot. Student project, Medical Robotics, M2 MARS / EMINENT, Polytech Orléans – Université d’Orléans.</span><span class="fr">Un guide interactif d’OTELO 1, robot de télé-échographie à 6 DDL. Projet étudiant, Robotique médicale, M2 MARS / EMINENT, Polytech Orléans – Université d’Orléans.</span></p>
+            </div>
+            <div>
+                <h4><span class="en">Explore</span><span class="fr">Explorer</span></h4>
+                <ul><li><a href="tour.html"><span class="en">Guided tour</span><span class="fr">Visite guidée</span></a></li><li><a href="lab.html"><span class="en">3D lab</span><span class="fr">Labo 3D</span></a></li><li><a href="learn.html"><span class="en">Learn</span><span class="fr">Comprendre</span></a></li><li><a href="robot.html"><span class="en">Real robot</span><span class="fr">Robot réel</span></a></li><li><a href="quiz.html"><span class="en">Quiz</span><span class="fr">Quiz</span></a></li></ul>
+            </div>
+            <div>
+                <h4><span class="en">About</span><span class="fr">À propos</span></h4>
+                <ul>
+                    <li><a href="assets/docs/otelo1-report.pdf" target="_blank" rel="noopener"><span class="en">Group report (PDF)</span><span class="fr">Rapport de groupe (PDF)</span></a></li>
+                    <li><a href="learn.html#resources"><span class="en">Team, code and references</span><span class="fr">Équipe, code et références</span></a></li>
+                    <li><a href="https://ayabriksine.com" target="_blank" rel="noopener"><span class="en">Aya Briksine – portfolio</span><span class="fr">Aya Briksine – portfolio</span></a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="foot-bottom">
+            <span>© <span data-year>2026</span> Aya Briksine <span class="en">and the OTELO 1 student team</span><span class="fr">et l’équipe étudiante OTELO 1</span></span>
+            <span><span class="en">3D with Three.js · kinematics computed live in your browser</span><span class="fr">3D avec Three.js · cinématique calculée en direct dans votre navigateur</span></span>
+        </div>
+    </div>
+</footer>
+<script type="module" src="assets/js/site.js?v=3"></script>
+<script type="module" src="assets/js/lab.js?v=3"></script>
+</body>
+</html>

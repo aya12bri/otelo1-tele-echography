@@ -1,0 +1,14 @@
+// Cloudflare Workers static-assets config for https://otelo1.ayabriksine.com
+// Deploy: connect this repo in Cloudflare > Workers & Pages (build command: none), or run `npx wrangler deploy`.
+{
+  "name": "otelo1",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "otelo1.ayabriksine.com", "custom_domain": true }
+  ]
+}
