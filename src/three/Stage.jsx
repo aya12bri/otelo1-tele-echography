@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMonitor } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing';
+import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMonitor, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { buildOtelo, animStep, approach } from './otelo.js';
@@ -202,24 +202,40 @@ function Scene({ director, telemetry, low, onPick, onHover, bare }) {
     return (
         <>
             {!bare && <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />}
-            {bare && <CursorLight />}
-            <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 16, 40]} />
-            <ambientLight intensity={light ? 0.55 : 0.12} />
-            <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
-            <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
-                shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02}
-                shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
-            <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
-            <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
-            <pointLight position={[0, 0.6, 2.5]} intensity={light ? 0.6 : 3} distance={6} color="#4de8ff" />
-            <Environment resolution={256} frames={1} environmentIntensity={bare ? 0.9 : 0.55}>
-                <Lightformer form="rect" intensity={4} position={[4, 5, 6]} rotation={[0, Math.PI / 4, 0]} scale={[4, 6, 1]} />
-                <Lightformer form="rect" intensity={1.2} color="#9fd8ff" position={[0, 1, 8]} scale={[12, 1.2, 1]} />
-                <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
-                <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
-                <Lightformer form="rect" intensity={1.5} color="#ffe6d0" position={[6, 3, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
-                <Lightformer form="ring" intensity={2} color="#4de8ff" position={[0, 2, -8]} scale={4} />
-            </Environment>
+            {!bare && <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 16, 40]} />}
+            {bare ? <>
+                <ambientLight intensity={0.08} />
+                <directionalLight position={[5, 10, 6]} intensity={2.2} color="#fff6ec" castShadow
+                    shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
+                    shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={8} shadow-camera-bottom={-7} shadow-camera-near={1} shadow-camera-far={30} />
+                <directionalLight position={[-7, 5, -6]} intensity={0.9} color="#dfe9ff" />
+                <Environment files="/hdr/studio.hdr" environmentIntensity={1.0} />
+                <ContactShadows position={[0, -0.025, 0]} scale={16} resolution={low ? 256 : 1024} blur={2.6} far={7} opacity={0.85} color="#000000" />
+                <mesh rotation-x={-Math.PI / 2} position-y={-0.03} receiveShadow>
+                    <circleGeometry args={[60, 64]} />
+                    {low ? <meshStandardMaterial color="#0f1113" roughness={0.55} metalness={0.2} />
+                        : <MeshReflectorMaterial color="#101214" roughness={0.75} metalness={0.25} mirror={0.55} blur={[400, 120]} mixBlur={1.2} mixStrength={2.2} resolution={1024} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.3} />}
+                </mesh>
+                <spotLight position={[0, 9, 2]} angle={0.5} penumbra={1} intensity={35} decay={1.6} distance={22} color="#ffffff" />
+                <fog attach="fog" args={['#000000', 11, 24]} />
+            </> : <>
+                <ambientLight intensity={light ? 0.55 : 0.12} />
+                <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
+                <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
+                    shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02}
+                    shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
+                <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
+                <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
+                <pointLight position={[0, 0.6, 2.5]} intensity={light ? 0.6 : 3} distance={6} color="#4de8ff" />
+                <Environment resolution={256} frames={1} environmentIntensity={bare ? 0.9 : 0.55}>
+                    <Lightformer form="rect" intensity={4} position={[4, 5, 6]} rotation={[0, Math.PI / 4, 0]} scale={[4, 6, 1]} />
+                    <Lightformer form="rect" intensity={1.2} color="#9fd8ff" position={[0, 1, 8]} scale={[12, 1.2, 1]} />
+                    <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+                    <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
+                    <Lightformer form="rect" intensity={1.5} color="#ffe6d0" position={[6, 3, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
+                    <Lightformer form="ring" intensity={2} color="#4de8ff" position={[0, 2, -8]} scale={4} />
+                </Environment>
+            </>}
 
             <primitive object={model.group}
                 onPointerMove={onHover ? (e) => { e.stopPropagation(); onHover(partOf(e.object), e); } : undefined}
@@ -235,19 +251,20 @@ function Scene({ director, telemetry, low, onPick, onHover, bare }) {
                 <Grid infiniteGrid fadeDistance={26} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
                     cellColor={light ? '#c3d0da' : '#0c2f37'} sectionColor={light ? '#0891b2' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
             </group>}
-            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.5 : 0.35} color={light ? '#0891b2' : '#7fefff'} />
+            {!bare && <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.5 : 0.35} color={light ? '#0891b2' : '#7fefff'} />}
 
             <Driver director={director} telemetry={telemetry} model={model} />
         </>
     );
 }
 
-export function Effects({ low }) {
+export function Effects({ low, bare }) {
     // kept light on purpose: one bloom pass + vignette + tone mapping, no ambient occlusion or MSAA
     const light = useTheme() === 'light';
     return (
-        <EffectComposer multisampling={0} disableNormalPass>
-            {!low ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
+        <EffectComposer multisampling={0} disableNormalPass={!(bare && !low)}>
+            {bare && !low ? <N8AO halfRes aoRadius={0.5} distanceFalloff={0.6} intensity={2.2} color="black" /> : <></>}
+            {!low && !bare ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
             <Vignette offset={0.22} darkness={light ? 0.3 : 0.8} />
             <ToneMapping mode={ToneMappingMode.AGX} />
         </EffectComposer>
@@ -256,7 +273,7 @@ export function Effects({ low }) {
 
 export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false }) {
     const [low] = useState(detectLow);
-    const [dpr, setDpr] = useState(low ? 1.1 : 1.5);
+    const [dpr, setDpr] = useState(low ? 1.1 : bare ? 1.75 : 1.5);
     const wrap = useRef();
     const [active, setActive] = useState(true);
     useEffect(() => {
@@ -286,7 +303,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <Effects low={low} />
+                <Effects low={low} bare={bare} />
             </Canvas>
         </div>
     );

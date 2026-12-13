@@ -13,7 +13,7 @@ import { lenis } from '../App.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SHOW = { axes: false, beam: true, cone: false, frames: false, patient: true, housing: true, rcm: false };
+const SHOW = { axes: false, beam: false, cone: false, frames: false, patient: false, housing: true, rcm: false };
 
 /* close camera shots: the robot fills the screen */
 const SHOTS = {
