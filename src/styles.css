@@ -167,3 +167,6 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
 .spot.on::after { border-color: var(--color-cyan); }
 @keyframes spotPing { from { transform: scale(0.7); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .spot::after { animation: none; } }
+
+.chart-tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-soft); background: color-mix(in srgb, var(--color-ink) 94%, transparent); border: 1px solid color-mix(in srgb, var(--color-cyan) 35%, transparent); box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
+.chart-tip b { color: var(--color-cyan); }

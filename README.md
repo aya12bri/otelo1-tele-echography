@@ -7,10 +7,15 @@ An interactive bilingual (English / French) website about **OTELO 1**, a 6-DOF t
 | Route | What it does |
 |---|---|
 | `/` | Cinematic scroll story: the 3D robot is scanned in, then each chapter flies the camera to a joint, the RCM, α (X-ray) and the singularity |
+| `/mission` | 3D simulation of a remote exam: patient and assistant on an island, expert at a mainland hospital, satellite or 4G/fibre link with live delays, simulated ultrasound image |
+| `/build` | The CAD model layer by layer: assembly animation, exploded view, “see inside” cutaway (internals simplified), joint anatomy table |
+| `/singularity` | Interactive wrist: distance to the central singularity, live det J, 1/κ and wrist rate, crossing animation, rate chart, the four fixes |
 | `/lab` | HUD 3D lab: joint sliders, the doctor’s direction pad (live inverse kinematics), hologram / clinic / bench scenes, overlays, live telemetry (θ, det J, 1/κ, wrist speed, ⁰T₆) |
 | `/learn` | The full explanation in two levels (*Beginner* / *Engineer*): DH table, forward and inverse models, Jacobian, singularities, live tables and charts, embedded 3D viewer |
 | `/robot` | The real robot: annotated photos linked to the 3D joints |
 | `/quiz` | 10 questions, each with an explanation |
+
+The whole site has a light / dark theme (toggle in the header, follows the system by default) and English / French.
 
 URL parameters for the lab: `?pose=rest|perp|report|max`, `?scene=studio|clinic|bench`, `?anim=exam|pivot|cross`, `?tab=joints|doctor|scene`, `?joint=0..5`.
 
