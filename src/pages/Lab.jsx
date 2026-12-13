@@ -9,6 +9,8 @@ import Icon from '../components/Icon.jsx';
 import { StatusPill, useTelemetry, JOINT_COLORS } from '../components/hud.jsx';
 
 const D = Math.PI / 180;
+const isLight = () => document.documentElement.classList.contains('light');
+const fgA = a => (isLight() ? `rgba(11,24,36,${a})` : `rgba(255,255,255,${a})`);
 const NAMES = ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'];
 const ROLES = [
     ['slide x · contact point', 'glissière x · point de contact'],
@@ -101,7 +103,7 @@ export default function Lab() {
             <h1 className="sr-only">{t('OTELO 1 interactive 3D lab', 'Labo 3D interactif OTELO 1')}</h1>
             <Stage director={director} telemetry={telemetry} orbit className="absolute inset-x-0 top-16 h-[calc(100%-4rem)] max-lg:h-[calc(52%-4rem)]" onPick={onPick} onHover={onHover} />
             {tip && TIPS[tip.p] && (
-                <div className="pointer-events-none fixed z-40 glass-strong rounded-lg px-3 py-2 text-xs text-white" style={{ left: tip.x + 14, top: tip.y + 14 }}>
+                <div className="pointer-events-none fixed z-40 glass-strong rounded-lg px-3 py-2 text-xs text-fg" style={{ left: tip.x + 14, top: tip.y + 14 }}>
                     {TIPS[tip.p][L]}
                 </div>
             )}
@@ -117,11 +119,11 @@ export default function Lab() {
                 <div className="flex items-center gap-1 border-b border-line p-2" role="tablist">
                     {[['joints', 'sliders', t('Joints', 'Axes')], ['doctor', 'hand', t('Doctor', 'Médecin')], ['scene', 'layers', t('Scene', 'Scène')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
                         <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-white/5 hover:text-white'}`}>
+                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
                             <Icon name={icon} className="h-4 w-4" />{label}
                         </button>
                     ))}
-                    <button className="ml-1 hidden h-8 w-8 place-items-center rounded-lg text-mute hover:text-white lg:grid" onClick={() => setPanelOpen(false)} aria-label={t('Hide panel', 'Masquer le panneau')}><Icon name="arrowL" className="h-4 w-4" /></button>
+                    <button className="ml-1 hidden h-8 w-8 place-items-center rounded-lg text-mute hover:text-fg lg:grid" onClick={() => setPanelOpen(false)} aria-label={t('Hide panel', 'Masquer le panneau')}><Icon name="arrowL" className="h-4 w-4" /></button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4" data-lenis-prevent>
                     {tab === 'joints' && (
@@ -130,13 +132,13 @@ export default function Lab() {
                                 const [lo, hi, step] = LIMITS[j];
                                 const v = toDisp(tel.q, j);
                                 return (
-                                    <div key={n} className={`rounded-xl p-2.5 transition-colors ${hl === j ? 'bg-white/[0.06] ring-1 ring-inset ring-white/10' : ''}`}>
+                                    <div key={n} className={`rounded-xl p-2.5 transition-colors ${hl === j ? 'bg-fg/[0.06] ring-1 ring-inset ring-fg/10' : ''}`}>
                                         <div className="mb-2 flex items-center justify-between gap-2">
                                             <button className="group flex items-center gap-2 text-left" onClick={() => wiggle(j)} title={t('Show me', 'Montre-moi')}>
                                                 <span className="mono text-xs font-semibold" style={{ color: JOINT_COLORS[j] }}>{n}</span>
                                                 <span className="text-xs text-mute group-hover:text-soft">{ROLES[j][L]}</span>
                                             </button>
-                                            <span className="mono num text-xs text-white">{fmt(v, 1, lang)}{K.SIGMA[j] ? ' mm' : '°'}</span>
+                                            <span className="mono num text-xs text-fg">{fmt(v, 1, lang)}{K.SIGMA[j] ? ' mm' : '°'}</span>
                                         </div>
                                         <input type="range" className="range" min={lo} max={hi} step={step} value={v}
                                             style={{ '--p': `${(v - lo) / (hi - lo) * 100}%` }}
@@ -234,7 +236,7 @@ function DataPanel({ tel, telemetry, t, lang }) {
             const c = canvas.current; if (!c || !c.clientWidth) return;
             const W = c.width = c.clientWidth * 2, H = c.height = c.clientHeight * 2, g = c.getContext('2d');
             const max = Math.max(4, ...hist);
-            g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
+            g.strokeStyle = fgA(0.07); g.lineWidth = 1;
             [0.25, 0.5, 0.75].forEach(f => { g.beginPath(); g.moveTo(0, H * f); g.lineTo(W, H * f); g.stroke(); });
             const y3 = H - 3 / max * H;
             g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,77,94,0.6)'; g.beginPath(); g.moveTo(0, y3); g.lineTo(W, y3); g.stroke(); g.setLineDash([]);
@@ -247,10 +249,10 @@ function DataPanel({ tel, telemetry, t, lang }) {
         return telemetry.subscribe(draw);
     }, [telemetry]);
     const big = [
-        [t('Tilt θ', 'Inclinaison θ'), `${fmt(tel.tilt, 1, lang)}°`, tel.tilt < 10 ? 'text-amber' : 'text-white'],
-        ['det J', fmt(tel.det, 3, lang), Math.abs(tel.det) < 0.05 ? 'text-danger' : 'text-white'],
-        ['1/κ', fmt(tel.invk, 3, lang), tel.invk < 0.1 ? 'text-amber' : 'text-white'],
-        [t('Wrist ω', 'Poignet ω'), fmt(tel.speed, 2, lang), tel.speed > 3 ? 'text-danger' : 'text-white']
+        [t('Tilt θ', 'Inclinaison θ'), `${fmt(tel.tilt, 1, lang)}°`, tel.tilt < 10 ? 'text-amber' : 'text-fg'],
+        ['det J', fmt(tel.det, 3, lang), Math.abs(tel.det) < 0.05 ? 'text-danger' : 'text-fg'],
+        ['1/κ', fmt(tel.invk, 3, lang), tel.invk < 0.1 ? 'text-amber' : 'text-fg'],
+        [t('Wrist ω', 'Poignet ω'), fmt(tel.speed, 2, lang), tel.speed > 3 ? 'text-danger' : 'text-fg']
     ];
     return (
         <div className="space-y-4">
@@ -261,7 +263,7 @@ function DataPanel({ tel, telemetry, t, lang }) {
             <div className="lg:hidden"><StatusPill tel={tel} /></div>
             <div className="grid grid-cols-2 gap-2">
                 {big.map(([k, v, c]) => (
-                    <div key={k} className="rounded-xl border border-line bg-white/[0.02] p-3">
+                    <div key={k} className="rounded-xl border border-line bg-fg/[0.02] p-3">
                         <p className="mono text-[0.6rem] uppercase tracking-[0.16em] text-mute">{k}</p>
                         <p className={`mt-1 font-display text-2xl font-semibold num ${c}`}>{v}</p>
                     </div>
@@ -269,12 +271,12 @@ function DataPanel({ tel, telemetry, t, lang }) {
             </div>
             <div>
                 <div className="mb-1.5 flex justify-between mono text-[0.6rem] uppercase tracking-[0.16em] text-mute"><span>{t('wrist speed · rad/s', 'vitesse poignet · rad/s')}</span><span className="text-danger/80">— 3</span></div>
-                <canvas ref={canvas} className="h-20 w-full rounded-lg border border-line bg-black/20" aria-hidden="true" />
+                <canvas ref={canvas} className="h-20 w-full rounded-lg border border-line bg-ink/20" aria-hidden="true" />
             </div>
             {tel.T6 && (
                 <div>
                     <p className="mb-1.5 mono text-[0.6rem] uppercase tracking-[0.16em] text-mute">⁰T₆ · {t('probe pose (mm)', 'pose de la sonde (mm)')}</p>
-                    <div className="grid grid-cols-4 gap-x-2 gap-y-1 rounded-lg border border-line bg-black/20 p-2.5 mono num text-[0.68rem]">
+                    <div className="grid grid-cols-4 gap-x-2 gap-y-1 rounded-lg border border-line bg-ink/20 p-2.5 mono num text-[0.68rem]">
                         {tel.T6.flatMap((row, i) => row.map((v, j) => (
                             <span key={`${i}${j}`} className={`text-right ${j === 3 && i < 3 ? 'text-cyan' : 'text-soft'}`}>{fmt(Math.abs(v) < 5e-4 ? 0 : v, j === 3 ? 1 : 3, lang)}</span>
                         )))}
@@ -323,19 +325,19 @@ function DoctorTab({ director, tel, t, lang }) {
         if (!bg.current) return;
         g.putImageData(bg.current, 0, 0);
         g.save(); g.translate(W / 2, W / 2);
-        g.strokeStyle = 'rgba(255,255,255,0.22)'; g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '500 18px "JetBrains Mono Variable", monospace'; g.lineWidth = 1.5;
+        g.strokeStyle = `rgba(255,255,255,0.22)`; g.fillStyle = `rgba(255,255,255,0.6)`; g.font = '500 18px "JetBrains Mono Variable", monospace'; g.lineWidth = 1.5;
         [20, 40, 60, 80].forEach(d => {
             if (d * D > 2 * al - 6 * D) return;
             const r = d * D / (2 * al) * R;
             g.beginPath(); g.arc(0, 0, r, 0, 2 * Math.PI); g.stroke();
             g.fillText(`${d}°`, r * 0.71 + 4, -r * 0.71 - 4);
         });
-        g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.moveTo(0, -R); g.lineTo(0, R); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.stroke();
+        g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.moveTo(0, -R); g.lineTo(0, R); g.strokeStyle = `rgba(255,255,255,0.1)`; g.stroke();
         g.beginPath(); g.arc(0, 0, R, 0, 2 * Math.PI); g.strokeStyle = 'rgba(77,232,255,0.7)'; g.lineWidth = 2; g.stroke();
         const r = theta / (2 * al) * R, px = r * Math.cos(phi), py = -r * Math.sin(phi);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(px, py); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(px, py); g.strokeStyle = `rgba(255,255,255,1)`; g.lineWidth = 2.5; g.stroke();
         g.shadowColor = '#4de8ff'; g.shadowBlur = 24;
-        g.beginPath(); g.arc(px, py, 14, 0, 2 * Math.PI); g.fillStyle = '#fff'; g.fill();
+        g.beginPath(); g.arc(px, py, 14, 0, 2 * Math.PI); g.fillStyle = `rgba(255,255,255,1)`; g.fill();
         g.restore();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [theta, phi, tel.alpha]);
@@ -370,11 +372,11 @@ function DoctorTab({ director, tel, t, lang }) {
                 <span><span className="text-mute">φ</span> {fmt(((phi / D) + 360) % 360, 0, lang)}°</span>
             </div>
             <label className="block">
-                <span className="mb-2 flex justify-between mono text-[0.65rem] uppercase tracking-[0.16em] text-mute"><span>{t('Spin the image plane', 'Tourner le plan de coupe')}</span><span className="num text-white">{psi}°</span></span>
+                <span className="mb-2 flex justify-between mono text-[0.65rem] uppercase tracking-[0.16em] text-mute"><span>{t('Spin the image plane', 'Tourner le plan de coupe')}</span><span className="num text-fg">{psi}°</span></span>
                 <input type="range" className="range" min="-90" max="90" value={psi} style={{ '--p': `${(psi + 90) / 180 * 100}%` }} onChange={e => { setPsi(+e.target.value); apply(+e.target.value, push); }} />
             </label>
             <label className="block">
-                <span className="mb-2 flex justify-between mono text-[0.65rem] uppercase tracking-[0.16em] text-mute"><span>{t('Push (P3)', 'Appui (P3)')}</span><span className="num text-white">{fmt(push, 1, lang)} mm</span></span>
+                <span className="mb-2 flex justify-between mono text-[0.65rem] uppercase tracking-[0.16em] text-mute"><span>{t('Push (P3)', 'Appui (P3)')}</span><span className="num text-fg">{fmt(push, 1, lang)} mm</span></span>
                 <input type="range" className="range" min="-10" max="20" step="0.5" value={push} style={{ '--p': `${(push + 10) / 30 * 100}%` }} onChange={e => { setPush(+e.target.value); apply(psi, +e.target.value); }} />
             </label>
         </div>

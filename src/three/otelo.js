@@ -503,6 +503,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
             new THREE.LineBasicMaterial({ color: 0x2ee6a6, transparent: true, opacity: 0.9, toneMapped: false }));
         cone.add(rim);
         overlay.add(cone);
+        if (state.theme === 'light') { cone.material.blending = THREE.NormalBlending; cone.material.color.set('#059669'); }
     }
 
     /* ---------------- α-dependent wrist parts ---------------- */
@@ -711,9 +712,28 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         rcmHalo.scale.setScalar(1 + 0.25 * Math.sin(time * 3));
     }
 
+    /* light / dark: additive glows vanish on a light background, so switch to normal blending and darker ink */
+    function setTheme(th) {
+        const light = th === 'light';
+        const blend = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+        holoMat.uniforms.uColor.value.set(light ? '#0e7490' : holoColor);
+        holoSkin.uniforms.uColor.value.set(light ? '#0369a1' : '#3fb8ff');
+        holoSkin.uniforms.uOpacity.value = light ? 0.45 : 0.55;
+        holoEdgeMat.color.set(light ? '#0e7490' : holoColor);
+        holoEdgeMat.opacity = light ? 0.55 : 0.35;
+        wire.material.color.set(light ? '#0369a1' : '#3fb8ff');
+        wire.material.opacity = light ? 0.12 : 0.07;
+        beam.material.color.set(light ? '#0284c7' : '#38bdf8');
+        beam.material.opacity = light ? 0.22 : 0.32;
+        beam.children[0].material.color.set(light ? '#0369a1' : '#7dd3fc');
+        [holoMat, holoSkin, holoEdgeMat, wire.material, beam.material].forEach(m => { m.blending = blend; m.needsUpdate = true; });
+        if (cone) { cone.material.blending = blend; cone.material.color.set(light ? '#059669' : '#2ee6a6'); cone.material.needsUpdate = true; }
+        state.theme = th;
+    }
+
     const api = {
         group, root, robot, parts, housing, shell, state, T: null, FLOOR, M,
-        setQ, setAlpha, highlight, show, setScene, setScan, setHolo, anchor, tick,
+        setQ, setAlpha, highlight, show, setScene, setScan, setHolo, anchor, tick, setTheme,
         get jointMeshes() { return jointMeshes; }
     };
     buildWrist();

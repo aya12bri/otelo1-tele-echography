@@ -22,19 +22,19 @@ function PhotoCard({ p, i, onZoom }) {
     const flip = i % 2 === 1;
     return (
         <article id={p.id} className="scroll-mt-28 grid items-start gap-10 lg:grid-cols-2">
-            <div className={`relative overflow-hidden rounded-[22px] lg:sticky lg:top-24 border border-white/10 bg-black shadow-[0_40px_100px_-40px_rgb(0_0_0/0.9)] ${flip ? 'lg:order-2' : ''}`}>
+            <div className={`relative overflow-hidden rounded-[22px] lg:sticky lg:top-24 border border-fg/10 bg-black shadow-[0_40px_100px_-40px_rgb(0_0_0/0.9)] ${flip ? 'lg:order-2' : ''}`}>
                 <img src={p.src + '.webp'} srcSet={`${p.src}-640.webp 640w, ${p.src}.webp ${p.w}w`} sizes="(max-width: 1024px) 100vw, 620px"
                     width={p.w} height={p.h} alt={p.title[lang]} loading={i ? 'lazy' : 'eager'}
                     className="block w-full cursor-zoom-in" onClick={() => onZoom(p)} />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                <span className="mono pointer-events-none absolute left-4 top-4 rounded-full border border-white/15 bg-black/50 px-3 py-1 text-[0.66rem] tracking-[0.18em] text-soft backdrop-blur">
+                <span className="mono pointer-events-none absolute left-4 top-4 rounded-full border border-fg/15 bg-ink/60 px-3 py-1 text-[0.66rem] tracking-[0.18em] text-soft backdrop-blur">
                     IMG_{String(i + 1).padStart(2, '0')} · {p.spots.length} {t('PARTS', 'PIÈCES')}
                 </span>
                 {p.spots.map((s, k) => (
                     <button key={k} type="button" aria-label={`${k + 1}. ${s[lang][0]}`}
                         onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(-1)} onFocus={() => setHot(k)} onBlur={() => setHot(-1)}
                         onClick={() => { toggle(k); if (innerWidth < 1024) document.getElementById(`${p.id}-${k}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
-                        className={`spot absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full mono text-[0.72rem] font-semibold transition-all duration-300 ${cur === k ? 'on scale-125 bg-cyan text-[#02161a]' : 'bg-black/60 text-cyan'}`}
+                        className={`spot absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full mono text-[0.72rem] font-semibold transition-all duration-300 ${cur === k ? 'on scale-125 bg-cyan text-on-accent' : 'bg-black/60 text-cyan'}`}
                         style={{ left: s.x + '%', top: s.y + '%' }}>
                         {k + 1}
                     </button>
@@ -49,10 +49,10 @@ function PhotoCard({ p, i, onZoom }) {
                         <li key={k} id={`${p.id}-${k}`} tabIndex={0}
                             onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(-1)}
                             onClick={e => { if (!e.target.closest('a')) toggle(k); }} onKeyDown={e => e.key === 'Enter' && toggle(k)}
-                            className={`flex cursor-pointer gap-3.5 rounded-xl border p-3.5 transition-colors ${cur === k ? 'border-cyan/60 bg-cyan/[0.07]' : 'border-white/[0.07] bg-white/[0.02] hover:border-white/15'}`}>
-                            <b className={`mono grid h-7 w-7 flex-none place-items-center rounded-lg text-[0.72rem] ${cur === k ? 'bg-cyan text-[#02161a]' : 'bg-cyan/10 text-cyan'}`}>{k + 1}</b>
+                            className={`flex cursor-pointer gap-3.5 rounded-xl border p-3.5 transition-colors ${cur === k ? 'border-cyan/60 bg-cyan/[0.07]' : 'border-fg/[0.07] bg-fg/[0.02] hover:border-fg/15'}`}>
+                            <b className={`mono grid h-7 w-7 flex-none place-items-center rounded-lg text-[0.72rem] ${cur === k ? 'bg-cyan text-on-accent' : 'bg-cyan/10 text-cyan'}`}>{k + 1}</b>
                             <div className="min-w-0">
-                                <strong className="font-semibold text-white">{s[lang][0]}</strong>
+                                <strong className="font-semibold text-fg">{s[lang][0]}</strong>
                                 <p className="mt-0.5 text-[0.9rem] leading-relaxed text-soft">
                                     {s[lang][1]}
                                     {s.j !== undefined && <> <Link to={`/lab?joint=${s.j}`} className="whitespace-nowrap font-medium text-cyan hover:underline">{t('See it move in 3D', 'Voir bouger en 3D')} →</Link></>}
@@ -80,7 +80,7 @@ export default function Robot() {
 
     return (
         <main id="main">
-            <header className="relative overflow-hidden border-b border-white/5 pb-16 pt-36 max-sm:pt-28">
+            <header className="relative overflow-hidden border-b border-fg/5 pb-16 pt-36 max-sm:pt-28">
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
                 <div className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[800px] rounded-full bg-teal/10 blur-[120px]" />
                 <div className="relative mx-auto max-w-[1280px] px-6">
@@ -89,7 +89,7 @@ export default function Robot() {
                         {t('The real robot, ', 'Le vrai robot, ')}<span className="text-gradient">{t('part by part', 'pièce par pièce')}</span>
                     </h1>
                     <p className="mt-6 max-w-2xl text-lg leading-relaxed text-soft">
-                        {t('Photos we took in class. ', 'Photos prises en cours. ')}<b className="text-white">{t('Hover or tap a number', 'Survolez ou touchez un numéro')}</b>
+                        {t('Photos we took in class. ', 'Photos prises en cours. ')}<b className="text-fg">{t('Hover or tap a number', 'Survolez ou touchez un numéro')}</b>
                         {t(' to find a part, and follow “See it move in 3D” to watch the same part in the 3D model, which was rebuilt from these photos.', ' pour trouver une pièce, et suivez « Voir bouger en 3D » pour voir la même pièce dans le modèle 3D, reconstruit à partir de ces photos.')}
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
@@ -100,9 +100,9 @@ export default function Robot() {
                     <div className="mt-12 flex gap-3 overflow-x-auto pb-2">
                         {PHOTOS.map((p, i) => (
                             <a key={p.id} href={'#' + p.id} onClick={e => { e.preventDefault(); document.getElementById(p.id).scrollIntoView({ behavior: 'smooth' }); }}
-                                className="group relative h-20 w-28 flex-none overflow-hidden rounded-xl border border-white/10 transition-colors hover:border-cyan/60">
+                                className="group relative h-20 w-28 flex-none overflow-hidden rounded-xl border border-fg/10 transition-colors hover:border-cyan/60">
                                 <img src={p.src + '-640.webp'} alt="" loading="lazy" className="h-full w-full object-cover opacity-70 transition-opacity group-hover:opacity-100" />
-                                <span className="mono absolute bottom-1 left-2 text-[0.62rem] text-white/80">{String(i + 1).padStart(2, '0')}</span>
+                                <span className="mono absolute bottom-1 left-2 text-[0.62rem] text-fg/80">{String(i + 1).padStart(2, '0')}</span>
                             </a>
                         ))}
                     </div>
@@ -113,26 +113,26 @@ export default function Robot() {
                 {PHOTOS.map((p, i) => <PhotoCard key={p.id} p={p} i={i} onZoom={setZoom} />)}
             </section>
 
-            <section id="map" className="scroll-mt-24 border-t border-white/5 bg-white/[0.015] py-20">
+            <section id="map" className="scroll-mt-24 border-t border-fg/5 bg-fg/[0.015] py-20">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('Cross-reference', 'Correspondance')}</p>
                     <h2 className="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-tight">{t('From the photo to the 3D model and the maths', 'De la photo au modèle 3D et aux maths')}</h2>
-                    <div className="mt-8 overflow-x-auto rounded-2xl border border-white/10">
+                    <div className="mt-8 overflow-x-auto rounded-2xl border border-fg/10">
                         <table className="w-full min-w-[720px] border-collapse text-sm">
                             <thead>
-                                <tr className="bg-white/[0.03] text-left">
+                                <tr className="bg-fg/[0.03] text-left">
                                     {[['Real part', 'Pièce réelle'], ['Joint', 'Articulation'], ['What it does', 'Rôle'], ['In the model', 'Dans le modèle'], ['3D', '3D']].map(([en, fr]) => (
-                                        <th key={en} className="mono border-b border-white/10 px-4 py-3 text-[0.68rem] font-medium uppercase tracking-[0.14em] text-mute">{t(en, fr)}</th>
+                                        <th key={en} className="mono border-b border-fg/10 px-4 py-3 text-[0.68rem] font-medium uppercase tracking-[0.14em] text-mute">{t(en, fr)}</th>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {MAP.map(([part, j, role, model, jj]) => (
-                                    <tr key={j} className="border-b border-white/5 last:border-0 hover:bg-white/[0.02]">
+                                    <tr key={j} className="border-b border-fg/5 last:border-0 hover:bg-fg/[0.02]">
                                         <td className="px-4 py-3 text-soft">{part[L]}</td>
                                         <td className="mono px-4 py-3 font-semibold text-cyan">{j}</td>
                                         <td className="px-4 py-3 text-soft">{role[L]}</td>
-                                        <td className="mono px-4 py-3 text-[0.8rem] text-white">{model}</td>
+                                        <td className="mono px-4 py-3 text-[0.8rem] text-fg">{model}</td>
                                         <td className="px-4 py-3">{jj !== null && <Link to={`/lab?joint=${jj}`} className="inline-flex items-center gap-1 text-cyan hover:underline"><Icon name="play" className="h-3.5 w-3.5" />{t('Show', 'Voir')}</Link>}</td>
                                     </tr>
                                 ))}

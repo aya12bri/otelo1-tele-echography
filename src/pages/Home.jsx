@@ -140,7 +140,7 @@ export default function Home() {
                 {/* contrast scrim on the text side */}
                 <div className={`pointer-events-none absolute inset-0 hidden transition-opacity duration-1000 md:block ${(CHAPTERS[chapter].off || 0) > 0 ? 'opacity-100' : 'opacity-0'} bg-gradient-to-r from-ink/85 via-ink/40 to-transparent`} style={{ maskImage: 'linear-gradient(90deg, #000 0%, #000 35%, transparent 62%)' }} />
                 <div className={`pointer-events-none absolute inset-0 hidden transition-opacity duration-1000 md:block ${(CHAPTERS[chapter].off || 0) < 0 ? 'opacity-100' : 'opacity-0'} bg-gradient-to-l from-ink/85 via-ink/40 to-transparent`} style={{ maskImage: 'linear-gradient(270deg, #000 0%, #000 35%, transparent 62%)' }} />
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(4,7,10,0.65)_100%)]" />
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,color-mix(in_srgb,var(--color-ink)_65%,transparent)_100%)]" />
                 <div className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${nearSing && chapter === 'sing' ? 'bg-danger/[0.06]' : ''}`} />
             </div>
 
@@ -170,9 +170,9 @@ export default function Home() {
                         <span key={n} className="hidden whitespace-nowrap 2xl:inline"><span style={{ color: JOINT_COLORS[j] }}>{n}</span> {jointValue(tel.q, j, lang)}</span>
                     ))}
                     <span className="hidden h-3 w-px bg-line 2xl:inline-block" />
-                    <span className="whitespace-nowrap"><span className="text-mute">θ</span> <span className={tel.tilt < 10 ? 'text-amber' : 'text-white'}>{fmt(tel.tilt, 1, lang)}°</span></span>
-                    <span className="whitespace-nowrap"><span className="text-mute">det J</span> <span className={Math.abs(tel.det) < 0.05 ? 'text-danger' : 'text-white'}>{fmt(tel.det, 3, lang)}</span></span>
-                    <span className="whitespace-nowrap"><span className="text-mute">ω</span> <span className={tel.speed > 3 ? 'text-danger' : 'text-white'}>{fmt(tel.speed, 2, lang)}</span></span>
+                    <span className="whitespace-nowrap"><span className="text-mute">θ</span> <span className={tel.tilt < 10 ? 'text-amber' : 'text-fg'}>{fmt(tel.tilt, 1, lang)}°</span></span>
+                    <span className="whitespace-nowrap"><span className="text-mute">det J</span> <span className={Math.abs(tel.det) < 0.05 ? 'text-danger' : 'text-fg'}>{fmt(tel.det, 3, lang)}</span></span>
+                    <span className="whitespace-nowrap"><span className="text-mute">ω</span> <span className={tel.speed > 3 ? 'text-danger' : 'text-fg'}>{fmt(tel.speed, 2, lang)}</span></span>
                 </div>
                 <div className="absolute bottom-7 right-8"><StatusPill tel={tel} /></div>
             </div>
@@ -234,19 +234,19 @@ export default function Home() {
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('Six motors.', 'Six moteurs.')} <span className="text-gradient">{t('One job each.', 'Un rôle chacun.')}</span></h2>
                         </div>
                     </div>
-                    <Joint name="slides" tag="P1 · P2" color="#4de8ff" title={t('Two slides choose where.', 'Deux glissières choisissent où.')}
+                    <Joint name="slides" tag="P1 · P2" color="var(--color-cyan)" title={t('Two slides choose where.', 'Deux glissières choisissent où.')}
                         text={t('Hidden under the housing, two perpendicular slides move the whole wrist by ±25 mm along x and y. They place the contact point on the skin.',
                                 'Cachées sous le boîtier, deux glissières perpendiculaires déplacent tout le poignet de ±25 mm selon x et y. Elles placent le point de contact sur la peau.')} meta={t('prismatic · ±25 mm', 'prismatique · ±25 mm')} />
-                    <Joint name="r1" tag="R1" color="#4f9dff" title={t('R1 picks the direction.', 'R1 choisit la direction.')}
+                    <Joint name="r1" tag="R1" color="var(--color-sky)" title={t('R1 picks the direction.', 'R1 choisit la direction.')}
                         text={t('The first rotation turns the whole wrist about the vertical axis: it decides towards which side the probe will lean.',
                                 'La première rotation fait tourner tout le poignet autour de l’axe vertical : elle décide de quel côté la sonde va pencher.')} meta={t('revolute · vertical axis', 'rotoïde · axe vertical')} />
-                    <Joint name="r2" tag="R2" color="#a78bfa" title={t('R2 sets the tilt.', 'R2 règle l’inclinaison.')}
+                    <Joint name="r2" tag="R2" color="var(--color-violet)" title={t('R2 sets the tilt.', 'R2 règle l’inclinaison.')}
                         text={t('The big pink cylinder. On its own it fixes how much the probe tilts, from 0 to 85.4°. The green cone shows everything the probe can reach.',
                                 'Le gros cylindre rose. À lui seul, il fixe l’inclinaison de la sonde, de 0 à 85,4°. Le cône vert montre tout ce que la sonde peut atteindre.')} meta="cos θ = cos²α − sin²α · cos q₄" />
-                    <Joint name="r3" tag="R3" color="#ff9f43" title={t('R3 turns the image.', 'R3 tourne l’image.')}
+                    <Joint name="r3" tag="R3" color="var(--color-orange)" title={t('R3 turns the image.', 'R3 tourne l’image.')}
                         text={t('The brass holder spins the probe about its own axis. Sonographers do this constantly to see an organ lengthwise, then crosswise: watch the blue ultrasound fan rotate.',
                                 'Le support en laiton fait tourner la sonde sur elle-même. Les échographistes le font sans arrêt pour voir un organe en long puis en travers : regardez l’éventail bleu tourner.')} meta={t('revolute · probe axis', 'rotoïde · axe de la sonde')} />
-                    <Joint name="p3" tag="P3" color="#2ee6a6" title={t('P3 presses.', 'P3 appuie.')}
+                    <Joint name="p3" tag="P3" color="var(--color-teal)" title={t('P3 presses.', 'P3 appuie.')}
                         text={t('The last slide pushes the probe along its axis to keep good contact with the skin, through a force sensor ring.',
                                 'La dernière glissière pousse la sonde le long de son axe pour garder un bon contact avec la peau, à travers un capteur d’effort.')} meta={t('prismatic · −10 → +20 mm', 'prismatique · −10 → +20 mm')} />
                 </section>
@@ -257,7 +257,7 @@ export default function Home() {
                     <p>{t('The axes of R1, R2 and R3 all cross at the contact point: the remote centre of motion. The probe pivots around it without sliding on the skin, exactly like a sonographer’s wrist.',
                           'Les axes de R1, R2 et R3 se croisent tous au point de contact : le centre de rotation déporté. La sonde pivote autour sans glisser sur la peau, exactement comme le poignet d’un échographiste.')}</p>
                     <div className="mt-6 flex flex-wrap gap-2">
-                        {[['R1', '#4f9dff'], ['R2', '#a78bfa'], ['R3', '#ff9f43'], ['RCM', '#ff4d5e']].map(([n, c]) => (
+                        {[['R1', 'var(--color-sky)'], ['R2', 'var(--color-violet)'], ['R3', 'var(--color-orange)'], ['RCM', 'var(--color-danger)']].map(([n, c]) => (
                             <span key={n} className="chip"><span className="h-2 w-2 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />{n}</span>
                         ))}
                     </div>
@@ -318,7 +318,7 @@ export default function Home() {
                             ].map(([k, v, s]) => (
                                 <div key={k} className="bg-ink/80 p-7 backdrop-blur-xl transition-colors hover:bg-ink/60">
                                     <p className="mono text-[0.66rem] uppercase tracking-[0.18em] text-mute">{k}</p>
-                                    <p className={`mt-3 font-display font-semibold text-white ${v.length > 14 ? 'text-base leading-snug' : 'text-3xl'}`}>{lang === 'fr' ? v.replace(/(\d)\.(\d)/g, '$1,$2') : v}</p>
+                                    <p className={`mt-3 font-display font-semibold text-fg ${v.length > 14 ? 'text-base leading-snug' : 'text-3xl'}`}>{lang === 'fr' ? v.replace(/(\d)\.(\d)/g, '$1,$2') : v}</p>
                                     <p className="mt-2 text-sm text-mute">{s}</p>
                                 </div>
                             ))}
@@ -366,7 +366,7 @@ function Joint({ name, tag, color, title, text, meta }) {
         <section data-chapter={name} className="relative flex min-h-[100svh] items-end py-12 md:min-h-[90svh] md:items-center md:py-16">
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
                 <div data-reveal className="max-w-md rounded-3xl glass-strong p-6 md:ml-auto md:p-8 hud">
-                    <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 mono text-xs font-semibold tracking-widest" style={{ color, background: color + '18', boxShadow: `0 0 0 1px ${color}40 inset` }}>
+                    <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 mono text-xs font-semibold tracking-widest" style={{ color, background: `color-mix(in srgb, ${color} 10%, transparent)`, boxShadow: `0 0 0 1px color-mix(in srgb, ${color} 25%, transparent) inset` }}>
                         <span className="h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />{tag}
                     </span>
                     <h3 className="mt-5 text-3xl font-semibold leading-tight md:text-4xl">{title}</h3>
@@ -381,7 +381,7 @@ function Joint({ name, tag, color, title, text, meta }) {
 function Stat({ big, label }) {
     return (
         <div className="glass rounded-2xl p-4">
-            <p className="font-display text-3xl font-semibold text-white">{big}</p>
+            <p className="font-display text-3xl font-semibold text-fg">{big}</p>
             <p className="mt-1 text-xs leading-snug text-mute">{label}</p>
         </div>
     );
@@ -391,7 +391,7 @@ function Gauge({ label, value, unit, warn }) {
     return (
         <div>
             <p className="mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{label}</p>
-            <p className={`mt-1 font-display text-4xl font-semibold num transition-colors ${warn ? 'text-danger' : 'text-white'}`}>{value}<span className="ml-1 text-sm text-mute">{unit}</span></p>
+            <p className={`mt-1 font-display text-4xl font-semibold num transition-colors ${warn ? 'text-danger' : 'text-fg'}`}>{value}<span className="ml-1 text-sm text-mute">{unit}</span></p>
         </div>
     );
 }
@@ -409,7 +409,7 @@ function Pipeline({ t }) {
                     <div key={title} className="relative flex items-center gap-4">
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan shadow-[0_0_24px_-6px_#4de8ff]"><Icon name={icon} /></span>
                         <div>
-                            <p className="font-medium text-white">{title}</p>
+                            <p className="font-medium text-fg">{title}</p>
                             <p className="text-sm text-mute">{sub}</p>
                         </div>
                         {i < nodes.length - 1 && <span className="absolute left-[21px] top-12 h-4 w-px overflow-hidden bg-cyan/20"><span className="absolute inset-x-0 h-2 animate-[flow_1.4s_linear_infinite] bg-cyan" /></span>}
@@ -424,7 +424,7 @@ function Pipeline({ t }) {
 function Card({ to, icon, title, text, accent, cta }) {
     return (
         <div><Link to={to} className={`group relative block h-full overflow-hidden rounded-3xl p-7 transition-[transform,background-color,border-color] duration-500 hover:-translate-y-1 ${accent ? 'bg-gradient-to-br from-cyan/20 to-teal/5 border border-cyan/30' : 'glass'}`}>
-            <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/5 text-cyan transition-transform duration-500 group-hover:scale-110"><Icon name={icon} /></span>
+            <span className="grid h-12 w-12 place-items-center rounded-2xl border border-fg/10 bg-fg/5 text-cyan transition-transform duration-500 group-hover:scale-110"><Icon name={icon} /></span>
             <h3 className="mt-6 text-2xl font-semibold">{title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-mute">{text}</p>
             <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-cyan">{cta}<Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>

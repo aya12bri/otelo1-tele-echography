@@ -10,6 +10,7 @@ import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { StatusPill, useTelemetry, Callouts } from '../components/hud.jsx';
 import { lenis } from '../App.jsx';
+import { useTheme } from '../lib/theme.js';
 import './learn.css';
 
 const TOC = [
@@ -101,7 +102,9 @@ export default function Learn() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const theme = useTheme();
     useEffect(() => { api.current && api.current.setLang(lang); }, [lang]);
+    useEffect(() => { api.current && api.current.redraw(); }, [theme]);
     useEffect(() => { requestAnimationFrame(() => api.current && api.current.redraw()); }, [level]);
 
     // load the 3D viewer only when the reader gets close to it
@@ -134,10 +137,10 @@ export default function Learn() {
     };
 
     const LevelSwitch = ({ className = '' }) => (
-        <div className={`inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1 ${className}`} role="group" aria-label={t('Level', 'Niveau')}>
+        <div className={`inline-flex rounded-full border border-fg/10 bg-fg/[0.03] p-1 ${className}`} role="group" aria-label={t('Level', 'Niveau')}>
             {[['simple', 'bulb', 'Beginner', 'Débutant'], ['eng', 'code', 'Engineer', 'Ingénieur']].map(([k, ic, en, fr]) => (
                 <button key={k} type="button" onClick={() => setLevel(k)} aria-pressed={level === k}
-                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8rem] font-medium transition-colors ${level === k ? 'bg-cyan text-[#02161a] shadow-[0_0_24px_-4px_rgb(77_232_255/0.7)]' : 'text-soft hover:text-white'}`}>
+                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.8rem] font-medium transition-colors ${level === k ? 'bg-cyan text-on-accent shadow-[0_0_24px_-4px_rgb(77_232_255/0.7)]' : 'text-soft hover:text-fg'}`}>
                     <Icon name={ic} className="h-3.5 w-3.5" stroke={2} />{t(en, fr)}
                 </button>
             ))}
@@ -147,7 +150,7 @@ export default function Learn() {
     return (
         <main id="main" className="relative">
             {/* header */}
-            <header className="relative overflow-hidden border-b border-white/5 pb-14 pt-36 max-sm:pt-28">
+            <header className="relative overflow-hidden border-b border-fg/5 pb-14 pt-36 max-sm:pt-28">
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
                 <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-cyan/10 blur-[120px]" />
                 <div className="relative mx-auto max-w-[1280px] px-6">
@@ -157,8 +160,8 @@ export default function Learn() {
                     </h1>
                     <p className="mt-6 max-w-2xl text-lg leading-relaxed text-soft">
                         {t('From the medical need to the equations. ', 'Du besoin médical jusqu’aux équations. ')}
-                        {t('In ', 'En mode ')}<b className="text-white">{t('Beginner', 'Débutant')}</b>{t(' mode you get the ideas in plain words; switch to ', ', les idées en mots simples ; passez en mode ')}
-                        <b className="text-white">{t('Engineer', 'Ingénieur')}</b>{t(' to see the full model, live matrices and checks against our MATLAB results.', ' pour voir le modèle complet, les matrices en direct et les vérifications avec nos résultats MATLAB.')}
+                        {t('In ', 'En mode ')}<b className="text-fg">{t('Beginner', 'Débutant')}</b>{t(' mode you get the ideas in plain words; switch to ', ', les idées en mots simples ; passez en mode ')}
+                        <b className="text-fg">{t('Engineer', 'Ingénieur')}</b>{t(' to see the full model, live matrices and checks against our MATLAB results.', ' pour voir le modèle complet, les matrices en direct et les vérifications avec nos résultats MATLAB.')}
                     </p>
                     <div className="mt-8 flex flex-wrap items-center gap-4">
                         <LevelSwitch />
@@ -175,17 +178,17 @@ export default function Learn() {
                         <LevelSwitch className="mt-3" />
                         <p className="mt-2 text-xs leading-relaxed text-mute">{t('Engineer mode adds the equations, live tables and checks.', 'Le mode Ingénieur ajoute les équations, tableaux en direct et vérifications.')}</p>
                         <p className="mono mt-8 text-[0.68rem] uppercase tracking-[0.2em] text-mute">{t('Contents', 'Sommaire')}</p>
-                        <ol className="mt-3 space-y-0.5 border-l border-white/10">
+                        <ol className="mt-3 space-y-0.5 border-l border-fg/10">
                             {TOC.map(([id, en, fr], i) => (
                                 <li key={id}>
                                     <a href={'#' + id} onClick={e => go(e, id)}
-                                        className={`-ml-px flex items-center gap-3 border-l py-1.5 pl-4 text-sm transition-colors ${active === id ? 'border-cyan text-white' : 'border-transparent text-mute hover:text-soft'}`}>
+                                        className={`-ml-px flex items-center gap-3 border-l py-1.5 pl-4 text-sm transition-colors ${active === id ? 'border-cyan text-fg' : 'border-transparent text-mute hover:text-soft'}`}>
                                         <span className={`mono text-[0.68rem] ${active === id ? 'text-cyan' : 'text-mute/60'}`}>{String(i + 1).padStart(2, '0')}</span>{t(en, fr)}
                                     </a>
                                 </li>
                             ))}
                         </ol>
-                        <Link to="/quiz" className="glass hud mt-8 flex items-center gap-3 rounded-xl p-4 text-sm text-soft transition-colors hover:text-white">
+                        <Link to="/quiz" className="glass hud mt-8 flex items-center gap-3 rounded-xl p-4 text-sm text-soft transition-colors hover:text-fg">
                             <Icon name="trophy" className="h-5 w-5 text-amber" />{t('Test yourself: 10-question quiz', 'Testez-vous : quiz de 10 questions')}
                         </Link>
                     </div>
@@ -207,11 +210,11 @@ export default function Learn() {
                         : <div className="absolute inset-0 grid place-items-center text-sm text-mute">{t('The 3D robot loads when you get here…', 'Le robot 3D se charge quand vous arrivez ici…')}</div>}
                     <Callouts director={director} active={hl >= 0 ? [NAMES[hl], 'RCM'] : ['RCM']} />
                     <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap items-center gap-2">
-                        <span className="mono rounded-full border border-white/10 bg-black/40 px-3 py-1 text-[0.68rem] tracking-[0.18em] text-mute">LIVE · 3D</span>
-                        <StatusPill tel={tel} className="bg-black/40" />
+                        <span className="mono rounded-full border border-fg/10 bg-ink/40 px-3 py-1 text-[0.68rem] tracking-[0.18em] text-mute">LIVE · 3D</span>
+                        <StatusPill tel={tel} className="bg-ink/40" />
                     </div>
                     <div className="absolute bottom-4 right-4 flex gap-2">
-                        <Link to="/lab" className="btn btn-ghost btn-sm bg-black/40"><Icon name="cube" className="h-4 w-4" />{t('Open the 3D lab', 'Ouvrir le labo 3D')}</Link>
+                        <Link to="/lab" className="btn btn-ghost btn-sm bg-ink/40"><Icon name="cube" className="h-4 w-4" />{t('Open the 3D lab', 'Ouvrir le labo 3D')}</Link>
                     </div>
                     <p className="pointer-events-none absolute bottom-5 left-4 text-xs text-mute max-sm:hidden">{t('Drag to orbit the robot', 'Glisser pour tourner autour du robot')}</p>
                 </>, slot)}

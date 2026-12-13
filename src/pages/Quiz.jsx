@@ -8,7 +8,7 @@ const KEYS = ['A', 'B', 'C', 'D'];
 
 function Ring({ score }) {
     const r = 64, c = 2 * Math.PI * r, f = score / Q.length;
-    const col = f >= 0.8 ? '#2ee6a6' : f >= 0.5 ? '#4de8ff' : '#ffc04d';
+    const col = f >= 0.8 ? 'var(--color-teal)' : f >= 0.5 ? 'var(--color-cyan)' : 'var(--color-amber)';
     return (
         <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
             <circle cx="80" cy="80" r={r} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="10" />
@@ -50,7 +50,7 @@ export default function Quiz() {
                     <div className="flex flex-1 gap-1.5">
                         {Q.map((qq, k) => {
                             const a = answers[k];
-                            const c = a === undefined ? (k === i ? 'bg-white/40' : 'bg-white/10') : a === qq.a ? 'bg-teal shadow-[0_0_10px_#2ee6a6]' : 'bg-danger shadow-[0_0_10px_#ff4d5e]';
+                            const c = a === undefined ? (k === i ? 'bg-fg/40' : 'bg-fg/10') : a === qq.a ? 'bg-teal shadow-[0_0_10px_#2ee6a6]' : 'bg-danger shadow-[0_0_10px_#ff4d5e]';
                             return <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${c}`} />;
                         })}
                     </div>
@@ -67,12 +67,12 @@ export default function Quiz() {
                                 return (
                                     <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={answered} onClick={() => choose(k)}
                                         className={`group flex items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-all duration-300
-                                            ${right ? 'border-teal/70 bg-teal/10' : wrong ? 'border-danger/70 bg-danger/10' : answered ? 'border-white/5 opacity-50' : 'border-white/10 bg-white/[0.02] hover:-translate-y-0.5 hover:border-cyan/60 hover:bg-cyan/[0.06]'}`}>
+                                            ${right ? 'border-teal/70 bg-teal/10' : wrong ? 'border-danger/70 bg-danger/10' : answered ? 'border-fg/5 opacity-50' : 'border-fg/10 bg-fg/[0.02] hover:-translate-y-0.5 hover:border-cyan/60 hover:bg-cyan/[0.06]'}`}>
                                         <span className={`mono grid h-8 w-8 flex-none place-items-center rounded-lg text-xs font-semibold
-                                            ${right ? 'bg-teal text-[#02161a]' : wrong ? 'bg-danger text-white' : 'bg-white/[0.06] text-soft group-hover:text-cyan'}`}>
+                                            ${right ? 'bg-teal text-on-accent' : wrong ? 'bg-danger text-fg' : 'bg-fg/[0.06] text-soft group-hover:text-cyan'}`}>
                                             {right ? <Icon name="check" className="h-4 w-4" stroke={2.4} /> : wrong ? <Icon name="x" className="h-4 w-4" stroke={2.4} /> : KEYS[k]}
                                         </span>
-                                        <span className={right || wrong ? 'text-white' : 'text-soft'}>{o[lang]}</span>
+                                        <span className={right || wrong ? 'text-fg' : 'text-soft'}>{o[lang]}</span>
                                     </button>
                                 );
                             })}
@@ -112,9 +112,9 @@ export default function Quiz() {
                             {Q.map((qq, k) => {
                                 const ok = answers[k] === qq.a;
                                 return (
-                                    <li key={k} className="flex gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 text-sm">
+                                    <li key={k} className="flex gap-3 rounded-xl border border-fg/[0.07] bg-fg/[0.02] p-3.5 text-sm">
                                         <span className={`grid h-6 w-6 flex-none place-items-center rounded-md ${ok ? 'bg-teal/15 text-teal' : 'bg-danger/15 text-danger'}`}><Icon name={ok ? 'check' : 'x'} className="h-3.5 w-3.5" stroke={2.4} /></span>
-                                        <div><p className="text-white">{qq.q[lang]}</p><p className="mt-0.5 text-mute">{qq.opts[qq.a][lang]}</p></div>
+                                        <div><p className="text-fg">{qq.q[lang]}</p><p className="mt-0.5 text-mute">{qq.opts[qq.a][lang]}</p></div>
                                     </li>
                                 );
                             })}

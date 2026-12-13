@@ -6,6 +6,7 @@ import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { buildOtelo, animStep, approach } from './otelo.js';
 import * as K from '../lib/kin.js';
+import { useTheme } from '../lib/theme.js';
 
 export function detectLow() {
     if (typeof window === 'undefined') return false;
@@ -32,7 +33,7 @@ const sphA = new THREE.Spherical();
 const sphB = new THREE.Spherical();
 
 /* laser sheet that sweeps the robot during the scan reveal */
-function ScanSheet({ director }) {
+function ScanSheet({ director, light }) {
     const ref = useRef();
     const mat = useMemo(() => new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
@@ -42,6 +43,11 @@ function ScanSheet({ director }) {
             void main(){ float r = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r) * 0.22 + smoothstep(0.03, 0.0, abs(r - 0.92)) * 0.9;
             gl_FragColor = vec4(uColor * 2.0, a * uO); }`
     }), []);
+    useEffect(() => {
+        mat.uniforms.uColor.value.set(light ? '#0891b2' : '#4de8ff');
+        mat.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+        mat.needsUpdate = true;
+    }, [light, mat]);
     useFrame(() => {
         const s = director.scan;
         const on = s > -2.2 && s < 6.6;
@@ -176,20 +182,24 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
         director.model = m;
         return m;
     }, [low, director]);
+    const theme = useTheme();
+    const light = theme === 'light';
+    useEffect(() => { model.setTheme(theme); }, [model, theme]);
     const [floor, setFloor] = useState(FLOORS[director.scene] ?? 0);
     useFrame(() => { const f = FLOORS[director.scene] ?? 0; if (f !== floor) setFloor(f); });
 
     return (
         <>
-            <color attach="background" args={['#04070a']} />
-            <fog attach="fog" args={['#04070a', 16, 40]} />
-            <ambientLight intensity={0.12} />
+            <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />
+            <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 16, 40]} />
+            <ambientLight intensity={light ? 0.55 : 0.12} />
+            <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
             <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
                 shadow-mapSize={[low ? 1024 : 2048, low ? 1024 : 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02}
                 shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
-            <directionalLight position={[-6, 4, -5]} intensity={2.2} color="#38d9ff" />
+            <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
             <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
-            <pointLight position={[0, 0.6, 2.5]} intensity={3} distance={6} color="#4de8ff" />
+            <pointLight position={[0, 0.6, 2.5]} intensity={light ? 0.6 : 3} distance={6} color="#4de8ff" />
             <Environment resolution={256} frames={1} environmentIntensity={0.55}>
                 <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
                 <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
@@ -201,20 +211,34 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
                 onPointerMove={onHover ? (e) => { e.stopPropagation(); onHover(partOf(e.object), e); } : undefined}
                 onPointerOut={onHover ? () => onHover(null) : undefined}
                 onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
-            <ScanSheet director={director} />
+            <ScanSheet director={director} light={light} />
 
             <group position-y={floor}>
                 <mesh rotation-x={-Math.PI / 2} receiveShadow position-y={-0.005}>
                     <circleGeometry args={[40, 64]} />
-                    <meshStandardMaterial color="#05090c" roughness={0.38} metalness={0.6} />
+                    <meshStandardMaterial color={light ? '#dde5eb' : '#05090c'} roughness={light ? 0.7 : 0.38} metalness={light ? 0.05 : 0.6} />
                 </mesh>
                 <Grid infiniteGrid fadeDistance={26} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
-                    cellColor="#0c2f37" sectionColor="#14b8c8" cellThickness={0.6} sectionThickness={1} position-y={0.002} />
+                    cellColor={light ? '#c3d0da' : '#0c2f37'} sectionColor={light ? '#0891b2' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
             </group>
-            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={0.35} color="#7fefff" />
+            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.5 : 0.35} color={light ? '#0891b2' : '#7fefff'} />
 
             <Driver director={director} telemetry={telemetry} model={model} />
         </>
+    );
+}
+
+function Effects({ low }) {
+    const light = useTheme() === 'light';
+    return (
+        <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
+            {!low ? <N8AO halfRes aoRadius={0.6} intensity={light ? 1.2 : 1.6} distanceFalloff={0.6} /> : <></>}
+            <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : (low ? 0.6 : 0.9)} radius={0.7} />
+            <ChromaticAberration offset={new THREE.Vector2(0.0005, 0.0005)} radialModulation modulationOffset={0.4} />
+            <Vignette offset={0.22} darkness={light ? 0.3 : 0.85} />
+            <Noise opacity={light ? 0.015 : 0.03} premultiply />
+            <ToneMapping mode={ToneMappingMode.AGX} />
+        </EffectComposer>
     );
 }
 
@@ -250,14 +274,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
-                    {!low ? <N8AO halfRes aoRadius={0.6} intensity={1.6} distanceFalloff={0.6} /> : <></>}
-                    <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.25} intensity={low ? 0.6 : 0.9} radius={0.7} />
-                    <ChromaticAberration offset={new THREE.Vector2(0.0005, 0.0005)} radialModulation modulationOffset={0.4} />
-                    <Vignette offset={0.22} darkness={0.85} />
-                    <Noise opacity={0.03} premultiply />
-                    <ToneMapping mode={ToneMappingMode.AGX} />
-                </EffectComposer>
+                <Effects low={low} />
             </Canvas>
         </div>
     );

@@ -9,6 +9,9 @@ import Home from './pages/Home.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 const Lab = lazy(() => import('./pages/Lab.jsx'));
+const Mission = lazy(() => import('./pages/Mission.jsx'));
+const Build = lazy(() => import('./pages/Build.jsx'));
+const Singularity = lazy(() => import('./pages/Singularity.jsx'));
 const Learn = lazy(() => import('./pages/Learn.jsx'));
 const Robot = lazy(() => import('./pages/Robot.jsx'));
 const Quiz = lazy(() => import('./pages/Quiz.jsx'));
@@ -45,11 +48,14 @@ export default function App() {
     return (
         <>
             <Nav />
-            <main id="main">
+            <div id="page">
                 <Suspense fallback={<div className="grid min-h-screen place-items-center mono text-xs tracking-[0.3em] text-cyan">LOADING<span className="blink">_</span></div>}>
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/lab" element={<Lab />} />
+                        <Route path="/mission" element={<Mission />} />
+                        <Route path="/build" element={<Build />} />
+                        <Route path="/singularity" element={<Singularity />} />
                         <Route path="/learn" element={<Learn />} />
                         <Route path="/robot" element={<Robot />} />
                         <Route path="/quiz" element={<Quiz />} />
@@ -57,7 +63,7 @@ export default function App() {
                         <Route path="*" element={<NotFound />} />
                     </Routes>
                 </Suspense>
-            </main>
+            </div>
             {!isLab && <Footer />}
         </>
     );

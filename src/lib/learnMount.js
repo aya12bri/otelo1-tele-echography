@@ -37,9 +37,9 @@ const T = {
     time: ['time (s)', 'temps (s)']
 };
 const ALPHAS = [
-    { a: 22.5, name: 'teresa', color: C.violet },
-    { a: 30, name: 'proto', color: C.orange },
-    { a: 42.7, name: 'report', color: C.cyan }
+    { a: 22.5, name: 'teresa', color: 'violet' },
+    { a: 30, name: 'proto', color: 'orange' },
+    { a: 42.7, name: 'report', color: 'cyan' }
 ];
 
 export function mountLearn(root, { lang: lang0 = 'en', onPose, onJoint, onAnim, onNavigate } = {}) {
@@ -219,7 +219,7 @@ export function mountLearn(root, { lang: lang0 = 'en', onPose, onJoint, onAnim, 
         return (condCache[aDeg] = pts.sort((p, q) => p[0] - q[0]));
     }
     function drawCond() {
-        const series = ALPHAS.map(s => ({ pts: condCurve(s.a), color: s.color }));
+        const series = ALPHAS.map(s => ({ pts: condCurve(s.a), color: C[s.color] }));
         const ymax = Math.max(...series.flatMap(s => s.pts.map(p => p[1]))) * 1.12;
         chart($('#plot-cond'), {
             x: [0, 100], y: [0, Math.max(0.35, ymax)], xt: [0, 20, 40, 60, 80, 100], yt: [0, 0.1, 0.2, 0.3, 0.4, 0.5].filter(v => v <= Math.max(0.35, ymax)), yd: 1,
@@ -228,7 +228,7 @@ export function mountLearn(root, { lang: lang0 = 'en', onPose, onJoint, onAnim, 
             labels: [{ x: 99, y: 0.1, text: tr('threshold'), dy: -10, align: 'right' },
                 ...ALPHAS.map(s => ({ x: Math.min(2 * s.a, 99), y: 0, text: `${fmt(s.a, 1)}°`, dx: 4, dy: -12 }))]
         }, lang);
-        $('#legend-cond').innerHTML = ALPHAS.map(s => `<span><i style="background:${s.color}"></i>α = ${fmt(s.a, 1)}° (${tr(s.name)})</span>`).join('');
+        $('#legend-cond').innerHTML = ALPHAS.map(s => `<span><i style="background:${C[s.color]}"></i>α = ${fmt(s.a, 1)}° (${tr(s.name)})</span>`).join('');
         let h = `<thead><tr><th>α</th><th>${tr('rangeCol')}</th><th>${tr('maxCol')}</th></tr></thead><tbody>`;
         ALPHAS.forEach(s => {
             const good = condCurve(s.a).filter(p => p[1] >= 0.1).map(p => p[0]);

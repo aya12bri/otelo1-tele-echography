@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useLang, fmt } from '../lib/i18n.jsx';
 import { statusFor } from '../three/otelo.js';
 
-export const JOINT_COLORS = ['#4de8ff', '#4de8ff', '#4f9dff', '#a78bfa', '#ff9f43', '#2ee6a6'];
+export const JOINT_COLORS = ['var(--color-cyan)', 'var(--color-cyan)', 'var(--color-sky)', 'var(--color-violet)', 'var(--color-orange)', 'var(--color-teal)'];
 const D = 180 / Math.PI;
 
 export function useTelemetry(store) {
@@ -25,7 +25,7 @@ export const STATUS_TEXT = {
     overSpeed: ['Wrist over-speed!', 'Survitesse du poignet !'],
     lifted: ['Probe lifted off the skin', 'Sonde décollée de la peau']
 };
-export const LEVEL_COLOR = { ok: '#2ee6a6', info: '#4de8ff', warn: '#ffc04d', danger: '#ff4d5e' };
+export const LEVEL_COLOR = { ok: 'var(--color-teal)', info: 'var(--color-cyan)', warn: 'var(--color-amber)', danger: 'var(--color-danger)' };
 
 export function StatusPill({ tel, className = '' }) {
     const { lang } = useLang();
@@ -34,7 +34,7 @@ export function StatusPill({ tel, className = '' }) {
     const txt = STATUS_TEXT[s.key][lang === 'fr' ? 1 : 0];
     return (
         <div className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 mono text-[0.72rem] tracking-wide ${className}`}
-            style={{ borderColor: c + '55', background: c + '14', color: c }} role="status" aria-live="polite">
+            style={{ borderColor: `color-mix(in srgb, ${c} 35%, transparent)`, background: `color-mix(in srgb, ${c} 9%, var(--color-ink))`, color: c }} role="status" aria-live="polite">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />
             {txt}
         </div>
@@ -43,8 +43,8 @@ export function StatusPill({ tel, className = '' }) {
 
 /** labels anchored to the 3D model; the frame loop writes their position */
 const CALLOUTS = [
-    ['P1', 'P1', '#4de8ff'], ['P2', 'P2', '#4de8ff'], ['R1', 'R1', '#4f9dff'], ['R2', 'R2', '#a78bfa'],
-    ['R3', 'R3', '#ff9f43'], ['P3', 'P3', '#2ee6a6'], ['RCM', 'RCM', '#ff4d5e']
+    ['P1', 'P1', 'var(--color-cyan)'], ['P2', 'P2', 'var(--color-cyan)'], ['R1', 'R1', 'var(--color-sky)'], ['R2', 'R2', 'var(--color-violet)'],
+    ['R3', 'R3', 'var(--color-orange)'], ['P3', 'P3', 'var(--color-teal)'], ['RCM', 'RCM', 'var(--color-danger)']
 ];
 export function Callouts({ director, active = [], subtitles = {} }) {
     return (
@@ -68,10 +68,10 @@ export function Callouts({ director, active = [], subtitles = {} }) {
 export function TelemetryList({ tel, compact = false }) {
     const { lang, t } = useLang();
     const rows = [
-        ['θ', t('tilt', 'inclinaison'), `${fmt(tel.tilt, 1, lang)}°`, tel.tilt < 10 ? '#ffc04d' : null],
-        ['det J', t('det', 'dét.'), fmt(tel.det, 3, lang), Math.abs(tel.det) < 0.05 ? '#ff4d5e' : null],
+        ['θ', t('tilt', 'inclinaison'), `${fmt(tel.tilt, 1, lang)}°`, tel.tilt < 10 ? 'var(--color-amber)' : null],
+        ['det J', t('det', 'dét.'), fmt(tel.det, 3, lang), Math.abs(tel.det) < 0.05 ? 'var(--color-danger)' : null],
         ['1/κ', t('cond.', 'cond.'), fmt(tel.invk, 3, lang), null],
-        ['ω', t('wrist', 'poignet'), `${fmt(tel.speed, 2, lang)} rad/s`, tel.speed > 3 ? '#ff4d5e' : null]
+        ['ω', t('wrist', 'poignet'), `${fmt(tel.speed, 2, lang)} rad/s`, tel.speed > 3 ? 'var(--color-danger)' : null]
     ];
     return (
         <dl className={`grid ${compact ? 'gap-2' : 'gap-3'}`}>

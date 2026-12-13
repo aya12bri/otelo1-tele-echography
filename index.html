@@ -17,7 +17,9 @@
     <meta property="og:url" content="https://otelo1.ayabriksine.com/">
     <meta name="twitter:card" content="summary_large_image">
     <script>
-        try { var l = localStorage.getItem('otelo-lang') || ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en'); document.documentElement.lang = l; } catch (e) {}
+        try { var l = localStorage.getItem('otelo-lang') || ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en'); document.documentElement.lang = l;
+            var t = localStorage.getItem('otelo-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            if (t === 'light') { document.documentElement.classList.add('light'); document.querySelector('meta[name=theme-color]').setAttribute('content', '#f2f5f8'); } } catch (e) {}
     </script>
 </head>
 <body>

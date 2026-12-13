@@ -1,10 +1,16 @@
 /* Small canvas chart helper (dark HUD theme): axes, grid, lines, markers, direct labels and a hover tooltip. */
 import { fmt } from './i18n.jsx';
 
-export const C = {
+const DARK = {
     text: '#c3cdd8', muted: '#8a98a8', grid: 'rgba(255,255,255,0.07)', axis: 'rgba(255,255,255,0.28)',
     cyan: '#4de8ff', orange: '#ff9f43', violet: '#a78bfa', red: '#ff4d5e', white: '#ffffff', surface: '#0a1016'
 };
+const LIGHT = {
+    text: '#3a4b5c', muted: '#5b6b7b', grid: 'rgba(12,28,44,0.08)', axis: 'rgba(12,28,44,0.35)',
+    cyan: '#0891b2', orange: '#ea580c', violet: '#7c3aed', red: '#e11d48', white: '#0b1824', surface: '#ffffff'
+};
+/** chart colours for the current theme (read at draw time) */
+export const C = new Proxy({}, { get: (_, k) => (document.documentElement.classList.contains('light') ? LIGHT : DARK)[k] });
 
 function setup(cv) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);

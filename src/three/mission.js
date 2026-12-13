@@ -1,0 +1,329 @@
+/* The tele-echography mission world (1 unit = 1 m, y up):
+   an island health post (patient, assistant, OTELO 1), a hospital on the mainland (expert),
+   and the two ways to link them: a geostationary satellite, or a terrestrial network (4G / cable). */
+import * as THREE from 'three';
+import { makePerson, lyingPerson, sit } from './people.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const at = (o, p) => { for (const k in p) o[k].copy(p[k]); return o; };
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o });
+const shadow = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+const boxM = (w, h, d, m) => shadow(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m));
+
+export const ISLAND = V(-12, 1.25, 0);     // health post floor centre
+export const HOSP = V(13, 1.0, 0);         // telemedicine room floor centre
+
+export function buildMission({ low = false, ultrasound } = {}) {
+    const group = new THREE.Group();
+    const anchors = {};
+    const themed = [];   // { mat, dark, light } colour pairs
+
+    const themedMat = (dark, light, o = {}) => { const m = std(dark, o); themed.push({ m, dark, light }); return m; };
+
+    /* ---------- sea ---------- */
+    const nTex = (() => {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d'), img = g.createImageData(256, 256);
+        for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+            const i = (y * 256 + x) * 4;
+            const a = Math.sin(x / 256 * Math.PI * 8 + Math.sin(y / 256 * Math.PI * 6) * 2), b = Math.cos(y / 256 * Math.PI * 10 + Math.sin(x / 256 * Math.PI * 4) * 1.5);
+            img.data[i] = 128 + a * 40; img.data[i + 1] = 128 + b * 40; img.data[i + 2] = 255; img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30);
+        return t;
+    })();
+    const seaMat = new THREE.MeshStandardMaterial({ color: '#0a3447', roughness: 0.25, metalness: 0.2, normalMap: nTex, normalScale: new THREE.Vector2(0.35, 0.35) });
+    themed.push({ m: seaMat, dark: '#0a3447', light: '#4fa7c9' });
+    const sea = new THREE.Mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), seaMat);
+    sea.receiveShadow = true;
+    group.add(sea);
+
+    /* ---------- island ---------- */
+    const island = new THREE.Group(); island.position.set(ISLAND.x, 0, ISLAND.z); group.add(island);
+    const prof = [V(0, 1.2), V(5.4, 1.2), V(6.6, 1.05), V(7.8, 0.6), V(8.8, 0.05), V(9.8, -0.6)].map(v => new THREE.Vector2(v.x, v.y));
+    const sand = shadow(new THREE.Mesh(new THREE.LatheGeometry(prof, low ? 32 : 64), std('#d6bf8a')));
+    island.add(sand);
+    const grass = shadow(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.08, low ? 32 : 64), themedMat('#3f6b3a', '#6aa35a')));
+    grass.position.y = 1.22; island.add(grass);
+    const palm = (x, z, h, lean) => {
+        const p = new THREE.Group(); p.position.set(x, 1.2, z); island.add(p);
+        const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(V(Math.sin(u * 1.4) * lean, u * h, 0)); }
+        p.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.09, 8), std('#7a5b3a'))));
+        const top = pts[8];
+        const leafMat = themedMat('#2f6b35', '#3f9a47', { side: THREE.DoubleSide });
+        for (let k = 0; k < 7; k++) {
+            const leaf = shadow(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.2, 1, 6), leafMat));
+            const pos = leaf.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setZ(i, -((y + 1.1) ** 2) * 0.22); }
+            leaf.geometry.translate(0, 1.1, 0);
+            leaf.geometry.computeVertexNormals();
+            leaf.position.copy(top);
+            leaf.rotation.set(1.1, k / 7 * Math.PI * 2, 0, 'YXZ');
+            p.add(leaf);
+        }
+        p.rotation.y = Math.random() * Math.PI * 2;
+    };
+    palm(4.2, -3.2, 4.2, 0.8); palm(-4.6, -2.6, 3.6, 0.6); palm(-3.8, 3.6, 4.4, 1.0); palm(5.0, 3.0, 3.4, 0.5); palm(0.8, -4.8, 3.9, 0.7);
+
+    /* ---------- health post ---------- */
+    const post = new THREE.Group(); post.position.copy(ISLAND); group.add(post);
+    const wallMat = themedMat('#cfc7b8', '#f1ece2');
+    post.add(at(boxM(5.2, 0.12, 3.8, std('#9c8f7c')), { position: V(0, 0.06, 0) }));
+    post.add(at(boxM(5.2, 2.7, 0.14, wallMat), { position: V(0, 1.35, -1.85) }));
+    post.add(at(boxM(0.14, 2.7, 3.8, wallMat), { position: V(-2.55, 1.35, 0) }));
+    post.add(at(boxM(0.14, 2.7, 3.8, wallMat), { position: V(2.55, 1.35, 0) }));
+    const roof = boxM(5.8, 0.16, 4.4, std('#a5513a'));
+    roof.position.set(0, 2.78, -0.1); roof.rotation.x = 0.06; post.add(roof);
+    const sign = new THREE.Group(); sign.position.set(0, 2.25, -1.76); post.add(sign);
+    sign.add(boxM(0.7, 0.7, 0.04, std('#ffffff')));
+    const cross = std('#16a34a', { emissive: '#16a34a', emissiveIntensity: 0.4 });
+    sign.add(at(boxM(0.46, 0.14, 0.06, cross), { position: V(0, 0, 0.02) }));
+    sign.add(at(boxM(0.14, 0.46, 0.06, cross), { position: V(0, 0, 0.02) }));
+    // exam table
+    const TABLE_TOP = 0.86, TZ = -0.25;
+    const table = new THREE.Group(); table.position.set(-0.1, 0, TZ); post.add(table);
+    table.add(at(boxM(1.95, 0.1, 0.72, std('#2c5f66', { roughness: 0.5 })), { position: V(0, TABLE_TOP - 0.05, 0) }));
+    table.add(at(boxM(1.9, 0.02, 0.6, std('#efefe8')), { position: V(0, TABLE_TOP + 0.005, 0) }));
+    [[-0.85, -0.28], [-0.85, 0.28], [0.85, -0.28], [0.85, 0.28]].forEach(([x, z]) => table.add(at(boxM(0.05, TABLE_TOP - 0.1, 0.05, std('#b9bec4', { metalness: 0.7, roughness: 0.3 })), { position: V(x, (TABLE_TOP - 0.1) / 2, z) })));
+    // patient
+    const patient = lyingPerson({ skin: '#b07656', top: '#b07656', bottom: '#3b4a6b', hair: '#1c140f', sleeves: 'skin' });
+    patient.wrap.position.set(0.82, TABLE_TOP + 0.13, 0); table.add(patient.wrap);
+    patient.torso.material = patient.M.skin;
+    const shirt = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.1, 4, 12), std('#e0a33a')));
+    shirt.scale.set(1.27, 1, 0.83); shirt.position.y = 0.5; patient.spine.add(shirt);
+    // OTELO slot: the robot's RCM sits on the abdomen
+    const robotSlot = new THREE.Group();
+    robotSlot.position.set(-0.32, TABLE_TOP + 0.255, 0); table.add(robotSlot);
+    // assistant (non-specialist) holding the robot
+    const assistant = makePerson({ skin: '#8d5a3f', top: '#1f8a78', bottom: '#1f8a78', hair: '#120c08', cap: '#1f8a78', sleeves: 'short' });
+    assistant.root.position.set(-0.36, 0, TZ - 0.72); post.add(assistant.root);
+    [assistant.armL, assistant.armR].forEach((a, i) => { a.sh.rotation.set(-1.05, 0, (i ? -1 : 1) * 0.28); a.el.rotation.x = -0.75; });
+    assistant.spine.rotation.x = 0.12;
+    assistant.head.rotation.x = 0.35;
+    // ultrasound cart + its screen
+    const cart = new THREE.Group(); cart.position.set(-1.75, 0, -1.05); cart.rotation.y = 0.5; post.add(cart);
+    cart.add(at(boxM(0.55, 0.85, 0.5, std('#e8eaec')), { position: V(0, 0.55, 0) }));
+    cart.add(at(boxM(0.6, 0.06, 0.45, std('#c9ced3')), { position: V(0, 1.0, 0.05) }));
+    const usTex = new THREE.CanvasTexture(ultrasound.canvas); usTex.colorSpace = THREE.SRGBColorSpace;
+    const screenMat = new THREE.MeshBasicMaterial({ map: usTex, toneMapped: false });
+    const cartScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.375), screenMat);
+    cartScreen.position.set(0, 1.35, 0.03); cartScreen.rotation.x = -0.15; cart.add(cartScreen);
+    cart.add(at(boxM(0.56, 0.42, 0.04, std('#2a2d31')), { position: V(0, 1.35, 0.0), rotation: new THREE.Euler(-0.15, 0, 0) }));
+    // satellite dish (VSAT) and a 4G mast on the island
+    const dish = (parent, pos, aim) => {
+        const d = new THREE.Group(); d.position.copy(pos); parent.add(d);
+        d.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.4, 10), std('#9aa3ab', { metalness: 0.6 }))), { position: V(0, 0.7, 0) }));
+        const head = new THREE.Group(); head.position.y = 1.45; d.add(head);
+        const bowl = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 10, 0, Math.PI * 2, 0, 0.55), std('#eef1f3', { side: THREE.DoubleSide, roughness: 0.4 })));
+        bowl.rotation.x = Math.PI; head.add(bowl);
+        const arm = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6), std('#9aa3ab'))); arm.position.y = -0.1; head.add(arm);
+        head.lookAt(aim); head.rotateX(Math.PI / 2);
+        const tip = new THREE.Object3D(); tip.position.y = 0.3; head.add(tip);
+        return tip;
+    };
+    const SAT = V(0, 17, -8);
+    anchors.islandDish = dish(group, V(ISLAND.x + 3.4, 1.25, ISLAND.z - 1.6), SAT);
+    const mast = (x, z, h) => {
+        const m = new THREE.Group(); m.position.set(x, 0, z); group.add(m);
+        const steel = std('#b9c0c7', { metalness: 0.6, roughness: 0.4 });
+        for (let k = 0; k < 3; k++) {
+            const a = k / 3 * Math.PI * 2;
+            const leg = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, h, 6), steel));
+            leg.position.set(Math.cos(a) * 0.25, h / 2, Math.sin(a) * 0.25); m.add(leg);
+        }
+        for (let y = 1; y < h; y += 1.2) m.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.015, 4, 12).rotateX(Math.PI / 2), steel), { position: V(0, y, 0) }));
+        [0, 2.1, 4.2].forEach(a => { const p = boxM(0.12, 0.55, 0.06, std('#e8ecef')); p.position.set(Math.cos(a) * 0.32, h - 0.4, Math.sin(a) * 0.32); p.rotation.y = -a; m.add(p); });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff4d5e', toneMapped: false }));
+        lamp.position.y = h + 0.08; m.add(lamp);
+        const tip = new THREE.Object3D(); tip.position.y = h; m.add(tip);
+        return tip;
+    };
+    anchors.islandMast = mast(ISLAND.x - 4.4, ISLAND.z - 2.2, 7.5);
+
+    /* ---------- satellite (geostationary, drawn much closer than 36 000 km!) ---------- */
+    const sat = new THREE.Group(); sat.position.copy(SAT); group.add(sat);
+    const gold = std('#c8a54a', { metalness: 0.9, roughness: 0.35 });
+    sat.add(boxM(1.1, 1.1, 1.6, gold));
+    const panelMat = std('#1d3a7a', { metalness: 0.4, roughness: 0.3, emissive: '#0d2a66', emissiveIntensity: 0.5 });
+    [-1, 1].forEach(s => {
+        const arm = boxM(1.2, 0.06, 0.06, std('#c0c6cc', { metalness: 0.8 })); arm.position.x = s * 1.15; sat.add(arm);
+        const panel = boxM(2.6, 0.04, 1.2, panelMat); panel.position.x = s * 3.0; sat.add(panel);
+    });
+    const sdish = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 8, 0, Math.PI * 2, 0, 0.6), std('#eef1f3', { side: THREE.DoubleSide })));
+    sdish.position.y = -0.7; sat.add(sdish);
+    anchors.sat = sat;
+
+    /* ---------- mainland + hospital ---------- */
+    const land = shadow(new THREE.Mesh(new THREE.BoxGeometry(26, 2, 22), themedMat('#2b3138', '#c9cdd1')));
+    land.position.set(HOSP.x + 9, 0, -3); group.add(land);
+    const lawn = shadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.06, 20), themedMat('#2f4f33', '#76ab63')));
+    lawn.position.set(HOSP.x - 2.6, 1.03, -3); group.add(lawn);
+    // hospital building with lit windows
+    const winTex = (() => {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+            const on = Math.random() > 0.35;
+            g.fillStyle = on ? `rgba(255,${210 + Math.random() * 40 | 0},150,${0.6 + Math.random() * 0.4})` : 'rgba(40,60,80,0.5)';
+            g.fillRect(x * 32 + 6, y * 32 + 8, 20, 16);
+        }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    const hospMat = new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.7, emissiveMap: winTex, emissive: '#ffffff', emissiveIntensity: 1.2 });
+    const hosp = shadow(new THREE.Mesh(new THREE.BoxGeometry(9, 9, 5), hospMat));
+    hosp.position.set(HOSP.x + 5, 1 + 4.5, -6); group.add(hosp);
+    const wing = shadow(new THREE.Mesh(new THREE.BoxGeometry(6, 5, 5), hospMat));
+    wing.position.set(HOSP.x + 12, 1 + 2.5, -5); group.add(wing);
+    const hsign = new THREE.Group(); hsign.position.set(HOSP.x + 5, 8.2, -3.45); group.add(hsign);
+    const red = std('#e11d48', { emissive: '#e11d48', emissiveIntensity: 1.2 });
+    hsign.add(boxM(1.3, 0.38, 0.1, red)); hsign.add(boxM(0.38, 1.3, 0.1, red));
+    anchors.hospDish = dish(group, V(HOSP.x + 7.5, 10, -6.5), SAT);
+    anchors.landMast = mast(HOSP.x - 3.8, -6.5, 8);
+    // telemedicine room (cut away towards the camera)
+    const room = new THREE.Group(); room.position.copy(HOSP); group.add(room);
+    const roomWall = themedMat('#a9b4bd', '#eef2f5');
+    room.add(at(boxM(4.6, 0.1, 3.6, std('#6b7680')), { position: V(0, 0.05, 0) }));
+    room.add(at(boxM(4.6, 2.8, 0.12, roomWall), { position: V(0, 1.4, -1.8) }));
+    room.add(at(boxM(0.12, 2.8, 3.6, roomWall), { position: V(2.3, 1.4, 0) }));
+    const desk = new THREE.Group(); desk.position.set(0, 0, -1.2); room.add(desk);
+    desk.add(at(boxM(2.0, 0.05, 0.75, std('#3b3f45', { roughness: 0.4 })), { position: V(0, 0.75, 0) }));
+    [[-0.95, -0.3], [-0.95, 0.3], [0.95, -0.3], [0.95, 0.3]].forEach(([x, z]) => desk.add(at(boxM(0.04, 0.73, 0.04, std('#9aa3ab')), { position: V(x, 0.37, z) })));
+    const monitor = (x, tex, w = 0.7) => {
+        const m = new THREE.Group(); m.position.set(x, 0.78, -0.22); desk.add(m);
+        m.add(at(boxM(0.04, 0.32, 0.04, std('#2a2d31')), { position: V(0, 0.16, 0) }));
+        m.add(at(boxM(w + 0.04, w * 0.6 + 0.04, 0.04, std('#1b1d20')), { position: V(0, 0.55, 0) }));
+        const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.6), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+        scr.position.set(0, 0.55, 0.022); m.add(scr);
+        return scr;
+    };
+    const usTex2 = usTex;
+    monitor(-0.42, usTex2, 0.72);
+    // video screen: the patient's room seen by the camera (drawn as a stylised feed)
+    const vid = document.createElement('canvas'); vid.width = 256; vid.height = 160;
+    const vtex = new THREE.CanvasTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace;
+    monitor(0.45, vtex, 0.66);
+    const drawVideo = (t, live) => {
+        const g = vid.getContext('2d');
+        g.fillStyle = live ? '#203039' : '#050505'; g.fillRect(0, 0, 256, 160);
+        if (live) {
+            g.fillStyle = '#e8dcc8'; g.fillRect(0, 100, 256, 60);
+            g.fillStyle = '#2c5f66'; g.fillRect(40, 90, 170, 14);
+            g.fillStyle = '#b07656'; g.beginPath(); g.ellipse(120, 84, 70, 12, 0, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#1f8a78'; g.fillRect(150 + Math.sin(t) * 2, 30, 34, 62);
+            g.fillStyle = '#8d5a3f'; g.beginPath(); g.arc(167, 22, 11, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#a8d9a0'; g.fillRect(112, 52, 34, 18);
+            g.fillStyle = 'rgba(255,255,255,0.75)'; g.font = '11px monospace'; g.fillText('● PATIENT ROOM · LIVE', 8, 16);
+        } else { g.fillStyle = 'rgba(255,255,255,0.5)'; g.font = '12px monospace'; g.fillText('NO VIDEO', 90, 84); }
+        vtex.needsUpdate = true;
+    };
+    // haptic / fictive probe on the desk
+    const chair = new THREE.Group(); chair.position.set(0, 0, -0.1); room.add(chair);
+    chair.add(at(boxM(0.5, 0.08, 0.5, std('#22262b')), { position: V(0, 0.48, 0) }));
+    chair.add(at(boxM(0.5, 0.6, 0.06, std('#22262b')), { position: V(0, 0.85, 0.25) }));
+    chair.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), std('#9aa3ab'))), { position: V(0, 0.22, 0) }));
+    const doctor = sit(makePerson({ skin: '#e2b190', top: '#3d6fb6', bottom: '#2b3440', hair: '#5a3a22', coat: '#f4f6f8', longHair: true }), 0.52);
+    doctor.root.position.x = 0; doctor.root.position.z = -0.1; doctor.root.rotation.y = Math.PI; chair.add(doctor.root);
+    doctor.armR.sh.rotation.set(-1.15, 0, -0.15); doctor.armR.el.rotation.x = -0.55;
+    doctor.armL.sh.rotation.set(-1.0, 0, 0.2); doctor.armL.el.rotation.x = -0.7;
+    const fictive = new THREE.Group(); group.add(fictive);
+    const fp = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 10), std('#4f545c')));
+    fp.position.y = 0.08; fictive.add(fp);
+    const fpTip = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: '#4de8ff', toneMapped: false }));
+    fictive.add(fpTip);
+    const fpBase = boxM(0.2, 0.04, 0.16, std('#2a2d31'));
+    room.add(fpBase); fpBase.position.set(-0.15, 0.8, -0.82);
+
+    /* ---------- links: paths, glow lines and packets ---------- */
+    const wp = o => { o.updateWorldMatrix(true, false); return o.getWorldPosition(new THREE.Vector3()); };
+    group.updateMatrixWorld(true);
+    const satPos = SAT.clone().add(V(0, -0.7, 0));
+    const P = {
+        sat: [new THREE.CatmullRomCurve3([wp(anchors.islandDish), satPos]), new THREE.CatmullRomCurve3([satPos, wp(anchors.hospDish)])],
+        ground: [new THREE.CatmullRomCurve3([wp(anchors.islandMast), V(-6, 6.5, -3.5), V(2, 6.2, -4.5), wp(anchors.landMast)])]
+    };
+    const REV = {};
+    Object.keys(P).forEach(k => { REV[k] = P[k].map(c => new THREE.CatmullRomCurve3(c.points.slice().reverse())).reverse(); });
+    const lineMat = c => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.8, toneMapped: false });
+    const lines = {
+        sat: P.sat.map(c => new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(60)), lineMat('#4de8ff'))),
+        ground: P.ground.map(c => new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(80)), lineMat('#2ee6a6')))
+    };
+    [...lines.sat, ...lines.ground].forEach(l => group.add(l));
+    // a beam cone from the dishes up to the satellite
+    const N = low ? 24 : 48;
+    const pkGeo = new THREE.SphereGeometry(0.16, 10, 8);
+    const pkFwd = new THREE.InstancedMesh(pkGeo, new THREE.MeshBasicMaterial({ color: '#4de8ff', toneMapped: false }), N);
+    const pkBack = new THREE.InstancedMesh(pkGeo, new THREE.MeshBasicMaterial({ color: '#ff9f43', toneMapped: false }), N);
+    group.add(pkFwd, pkBack);
+    const dummy = new THREE.Object3D();
+    const along = (curves, u, out) => {   // u in [0,1] across several curves
+        const n = curves.length, k = Math.min(n - 1, Math.floor(u * n));
+        return curves[k].getPoint(Math.min(1, u * n - k), out);
+    };
+
+    /* ---------- anchors for HTML labels ---------- */
+    anchors.patient = new THREE.Object3D(); anchors.patient.position.set(0.4, TABLE_TOP + 0.35, 0); table.add(anchors.patient);
+    anchors.assistant = new THREE.Object3D(); anchors.assistant.position.set(0, 1.6, 0); assistant.root.add(anchors.assistant);
+    anchors.robot = new THREE.Object3D(); anchors.robot.position.set(0, 0.45, 0); robotSlot.add(anchors.robot);
+    anchors.doctor = new THREE.Object3D(); anchors.doctor.position.set(0.4, 1.75, 0.4); room.add(anchors.doctor);
+    anchors.screens = new THREE.Object3D(); anchors.screens.position.set(0, 1.75, -1.4); room.add(anchors.screens);
+    anchors.hospital = new THREE.Object3D(); anchors.hospital.position.set(HOSP.x + 5, 11, -6); group.add(anchors.hospital);
+    anchors.island = new THREE.Object3D(); anchors.island.position.set(ISLAND.x, 4.2, ISLAND.z - 1); group.add(anchors.island);
+    anchors.satLabel = new THREE.Object3D(); anchors.satLabel.position.set(0, 2, 0); sat.add(anchors.satLabel);
+    anchors.groundLabel = new THREE.Object3D(); anchors.groundLabel.position.set(-2, 7.3, -4); group.add(anchors.groundLabel);
+
+    /* ---------- per-frame update ---------- */
+    const handPos = new THREE.Vector3();
+    function update(t, s) {
+        // s: { net: 'sat'|'ground', linkOn, travel (s), gesture: {theta, phi}, showPackets }
+        nTex.offset.set(t * 0.004, t * 0.006);
+        sat.position.y = SAT.y + Math.sin(t * 0.6) * 0.15;
+        sat.rotation.y = Math.sin(t * 0.2) * 0.1;
+        const satOn = s.net === 'sat', on = s.linkOn;
+        lines.sat.forEach(l => { l.visible = satOn || !on; l.material.opacity = on && satOn ? 0.85 : 0.12; });
+        lines.ground.forEach(l => { l.visible = !satOn || !on; l.material.opacity = on && !satOn ? 0.85 : 0.12; });
+        const curves = satOn ? P.sat : P.ground;
+        const rev = REV[satOn ? 'sat' : 'ground'];
+        const n = s.showPackets ? N : 0;
+        const travel = s.travel;
+        for (let i = 0; i < N; i++) {
+            const u = ((t / travel) + i / N) % 1;
+            if (i < n && on) {
+                // gestures: hospital -> island ; images: island -> hospital
+                along(rev, u, dummy.position); dummy.scale.setScalar(i % 3 ? 0.6 : 1); dummy.updateMatrix(); pkFwd.setMatrixAt(i, dummy.matrix);
+                along(curves, (u + 0.5 / N) % 1, dummy.position); dummy.scale.setScalar(i % 2 ? 0.8 : 1.15); dummy.updateMatrix(); pkBack.setMatrixAt(i, dummy.matrix);
+            } else {
+                dummy.scale.setScalar(0); dummy.updateMatrix(); pkFwd.setMatrixAt(i, dummy.matrix); pkBack.setMatrixAt(i, dummy.matrix);
+            }
+        }
+        pkFwd.instanceMatrix.needsUpdate = true; pkBack.instanceMatrix.needsUpdate = true;
+        // doctor's hand holds the fictive probe; it follows the gesture with no delay
+        const g = s.gesture;
+        doctor.armR.sh.rotation.x = -1.15 + Math.sin(g.phi) * g.theta * 0.25;
+        doctor.armR.sh.rotation.z = -0.15 + Math.cos(g.phi) * g.theta * 0.25;
+        doctor.armR.hand.getWorldPosition(handPos);
+        fictive.position.copy(handPos).add(V(0, -0.06, 0));
+        fictive.rotation.set(0, 0, 0);
+        fictive.rotateY(g.phi); fictive.rotateX(g.theta * 0.8);
+        // breathing patient, idle assistant
+        patient.spine.scale.z = 1 + Math.sin(t * 1.4) * 0.015;
+        assistant.head.rotation.y = Math.sin(t * 0.3) * 0.15;
+        doctor.head.rotation.x = 0.15 + Math.sin(t * 0.4) * 0.04;
+        drawVideo(t, on);
+        usTex.needsUpdate = true;
+    }
+
+    function setTheme(th) {
+        const light = th === 'light';
+        themed.forEach(({ m, dark, light: l }) => m.color.set(light ? l : dark));
+        hospMat.emissiveIntensity = light ? 0.15 : 1.2;
+        lines.sat.forEach(l => l.material.color.set(light ? '#0891b2' : '#4de8ff'));
+        lines.ground.forEach(l => l.material.color.set(light ? '#059669' : '#2ee6a6'));
+        pkFwd.material.color.set(light ? '#0891b2' : '#4de8ff');
+        pkBack.material.color.set(light ? '#ea580c' : '#ff9f43');
+    }
+
+    return { group, anchors, robotSlot, update, setTheme };
+}

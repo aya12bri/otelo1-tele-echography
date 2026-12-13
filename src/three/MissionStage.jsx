@@ -1,0 +1,164 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, OrbitControls, Stars, PerformanceMonitor } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import * as THREE from 'three';
+import { buildMission } from './mission.js';
+import { buildOtelo, animStep } from './otelo.js';
+import { detectLow } from './Stage.jsx';
+import * as K from '../lib/kin.js';
+import { useTheme } from '../lib/theme.js';
+
+export const MSHOTS = {
+    overview: { pos: [0, 15, 33], target: [0.5, 2.5, -2] },
+    island:   { pos: [-10.4, 3.25, 3.7], target: [-12.3, 2.0, -0.45] },
+    robot:    { pos: [-11.45, 2.95, 1.05], target: [-12.42, 2.4, -0.3] },
+    link:     { pos: [-3, 12.5, 27], target: [1, 9, -4] },
+    doctor:   { pos: [11.3, 2.75, 1.3], target: [13.3, 1.85, -0.9] },
+    screens:  { pos: [12.2, 2.5, 0.75], target: [13.05, 2.05, -1.4] },
+    final:    { pos: [-12, 14, 28], target: [-1, 1.5, -3] }
+};
+
+/** one-way delay (s) of each network, and how long a packet takes on screen (slowed down) */
+export const NETS = {
+    sat: { oneWay: 0.5, travel: 2.6 },
+    ground: { oneWay: 0.02, travel: 0.9 }
+};
+
+const tmpV = new THREE.Vector3();
+
+function World({ sim, ultrasound, low, onFrame }) {
+    const { camera, controls, size } = useThree();
+    const theme = useTheme();
+    const world = useMemo(() => buildMission({ low, ultrasound }), [low, ultrasound]);
+    const robot = useMemo(() => {
+        const m = buildOtelo({ low: true });
+        m.setScene('none');
+        m.show({ axes: false, beam: true, cone: false, frames: false, patient: false, housing: true, rcm: false });
+        m.group.scale.setScalar(0.1);
+        return m;
+    }, []);
+    useEffect(() => { world.robotSlot.add(robot.group); return () => world.robotSlot.remove(robot.group); }, [world, robot]);
+    useEffect(() => { world.setTheme(theme); robot.setTheme(theme); }, [theme, world, robot]);
+    useEffect(() => {
+        if (!controls) return;
+        const stop = () => { sim.flying = false; };
+        controls.addEventListener('start', stop);
+        return () => controls.removeEventListener('start', stop);
+    }, [controls, sim]);
+
+    useEffect(() => {
+        // a wider lens on portrait screens, so both shores fit
+        camera.fov = size.width < size.height ? 62 : 40;
+        camera.updateProjectionMatrix();
+    }, [camera, size.width, size.height]);
+    const st = useRef({ tgt: new THREE.Vector3(...MSHOTS.overview.target) });
+    useFrame((state, dtRaw) => {
+        const dt = Math.min(dtRaw, 0.05), t = state.clock.elapsedTime;
+        const net = NETS[sim.net];
+        const lat = sim.linkOn ? net.oneWay : 0;
+        // the expert's gesture now; the robot does it one network delay later; the image comes back one more delay later
+        const gq = animStep('exam', t, robot.state.q);
+        const rq = animStep('exam', Math.max(0, t - lat), robot.state.q);
+        const iq = animStep('exam', Math.max(0, t - 2 * lat), robot.state.q);
+        const gesture = K.probeDirection(gq, K.ALPHA);
+        robot.group.visible = sim.robotOn;
+        if (sim.robotOn) {
+            robot.setQ(sim.exam ? rq : [0, 0, 0, Math.PI, 0, 0]);
+            const rt = t - (sim.revealT0 ?? -10);
+            robot.setScan(rt < 2.2 ? 3.15 - rt * 0.42 : -1e6);
+            robot.tick(t);
+        }
+        world.update(t, { net: sim.net, linkOn: sim.linkOn, travel: net.travel, gesture, showPackets: sim.linkOn });
+        ultrasound.draw(t, K.probeDirection(iq, K.ALPHA), sim.linkOn && sim.exam, sim.net === 'sat' ? 'OTELO 1 · SATELLITE' : 'OTELO 1 · 4G / FIBRE');
+        // camera flight: an eased arc from where the camera was to the step's shot
+        const shot = MSHOTS[sim.shot] || MSHOTS.overview;
+        const f = st.current;
+        const tgt = controls ? controls.target : f.tgt;
+        if (f.shot !== sim.shot || f.portrait !== (size.width < size.height)) {
+            f.shot = sim.shot; f.portrait = size.width < size.height; f.p = 0;
+            f.fromP = camera.position.clone(); f.fromT = tgt.clone();
+            f.toP = new THREE.Vector3().fromArray(shot.pos); f.toT = new THREE.Vector3().fromArray(shot.target);
+            if (f.portrait) {
+                // narrow screens: wide shots back off more and aim lower so the scene sits above the text panel
+                const wide = f.toP.distanceTo(f.toT) > 10;
+                f.toP.sub(f.toT).multiplyScalar(wide ? 1.55 : 1.15).add(f.toT);
+                if (wide) { f.toT.y -= 6; f.toP.y -= 2; }
+            }
+            const d = f.fromP.distanceTo(f.toP);
+            f.dur = THREE.MathUtils.clamp(d / 9, 1.2, 3.2);
+            f.arc = Math.min(10, d * 0.28);
+        }
+        if (sim.flying && f.p < 1) {
+            f.p = Math.min(1, f.p + Math.min(dtRaw, 0.1) / f.dur);
+            const e = f.p < 0.5 ? 4 * f.p ** 3 : 1 - (-2 * f.p + 2) ** 3 / 2;
+            camera.position.lerpVectors(f.fromP, f.toP, e);
+            camera.position.y += Math.sin(Math.PI * e) * f.arc;
+            tgt.lerpVectors(f.fromT, f.toT, e);
+            if (!controls) camera.lookAt(tgt);
+        }
+        // HTML labels
+        for (const [name, el] of sim.labels) {
+            const a = world.anchors[name];
+            if (!a || !sim.labelsOn.includes(name)) { el.style.opacity = '0'; continue; }
+            a.getWorldPosition(tmpV).project(camera);
+            const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05;
+            el.style.opacity = vis ? '1' : '0';
+            el.style.transform = `translate3d(${((tmpV.x + 1) / 2 * size.width).toFixed(1)}px, ${((1 - tmpV.y) / 2 * size.height).toFixed(1)}px, 0)`;
+        }
+        onFrame && onFrame(t, lat);
+    });
+
+    const light = theme === 'light';
+    return (
+        <>
+            <color attach="background" args={[light ? '#cfe3ef' : '#03060a']} />
+            <fog attach="fog" args={[light ? '#cfe3ef' : '#03060a', 45, 160]} />
+            {!light && <Stars radius={90} depth={40} count={low ? 1500 : 3500} factor={3} saturation={0} fade speed={0.4} />}
+            <hemisphereLight args={[light ? '#ffffff' : '#7aa7d8', light ? '#8a9a7a' : '#0b1420', light ? 1.1 : 0.35]} />
+            <directionalLight position={light ? [-18, 28, 16] : [-14, 20, 10]} intensity={light ? 3.0 : 1.1} color={light ? '#fff4e2' : '#a9c8ff'} castShadow={!low}
+                shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+                shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-camera-near={1} shadow-camera-far={90} />
+            {!light && <pointLight position={[-12, 3.6, 0.6]} intensity={6} distance={7} color="#ffe2b8" />}
+            {!light && <pointLight position={[13, 3.4, 0.2]} intensity={6} distance={7} color="#dbe9ff" />}
+            <Environment resolution={128} frames={1} environmentIntensity={light ? 0.7 : 0.35}>
+                <Lightformer form="rect" intensity={2} position={[0, 10, 0]} rotation-x={Math.PI / 2} scale={[20, 8, 1]} />
+                <Lightformer form="rect" intensity={1.5} color="#bfefff" position={[-10, 4, 6]} rotation-y={Math.PI / 2} scale={[10, 4, 1]} />
+            </Environment>
+            <primitive object={world.group} />
+        </>
+    );
+}
+
+export default function MissionStage({ sim, ultrasound, className = '', onFrame }) {
+    const [low] = useState(detectLow);
+    const [dpr, setDpr] = useState(low ? 1.2 : 1.6);
+    const wrap = useRef();
+    const [active, setActive] = useState(true);
+    const light = useTheme() === 'light';
+    useEffect(() => {
+        const io = new IntersectionObserver(e => setActive(e[0].isIntersecting && !document.hidden));
+        io.observe(wrap.current);
+        return () => io.disconnect();
+    }, []);
+    const s0 = MSHOTS.overview;
+    return (
+        <div ref={wrap} className={className}>
+            <Canvas shadows={!low} dpr={dpr} frameloop={active ? 'always' : 'never'}
+                gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+                camera={{ fov: 40, near: 0.05, far: 300, position: s0.pos }}
+                onCreated={({ gl, camera }) => { gl.localClippingEnabled = true; camera.lookAt(...s0.target); }}>
+                <PerformanceMonitor onDecline={() => setDpr(1)} />
+                <World sim={sim} ultrasound={ultrasound} low={low} onFrame={onFrame} />
+                <OrbitControls makeDefault target={s0.target} enableDamping dampingFactor={0.08} minDistance={1.2} maxDistance={160} maxPolarAngle={Math.PI * 0.49} />
+                <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
+                    {!low ? <N8AO halfRes aoRadius={0.8} intensity={1.4} distanceFalloff={0.8} /> : <></>}
+                    <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.8} intensity={light ? 0.3 : 0.9} radius={0.65} />
+                    <Vignette offset={0.25} darkness={light ? 0.3 : 0.75} />
+                    <ToneMapping mode={ToneMappingMode.AGX} />
+                </EffectComposer>
+            </Canvas>
+        </div>
+    );
+}
