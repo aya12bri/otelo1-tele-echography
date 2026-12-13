@@ -4,6 +4,7 @@ import BuildStage from '../three/BuildStage.jsx';
 import { BUILD_STEPS } from '../data/build.js';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
+import { Heading, Reveal, Card } from '../components/fx.jsx';
 
 const LAST = BUILD_STEPS.length - 1;
 
@@ -121,9 +122,9 @@ export default function Build() {
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
                 <div className="relative mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('From the real robot to the 3D model', 'Du vrai robot au modèle 3D')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('How this CAD model was created', 'Comment ce modèle CAO a été créé')}</h2>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('How this CAD model was created', 'Comment ce modèle CAO a été créé')}</Heading>
                     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('The model on this site is not a scan. It was rebuilt part by part from photos of the real OTELO 1 and from its kinematic model, then checked against the photos.', 'Le modèle de ce site n’est pas un scan. Il a été reconstruit pièce par pièce à partir de photos du vrai OTELO 1 et de son modèle cinématique, puis vérifié avec les photos.')}</p>
-                    <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    <Reveal as="ol" className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         {[
                             ['camera', 'Photograph and measure', 'Photographier et mesurer', 'Photos of the robot from every side give the shapes; known sizes (ring, rods, probe) give the scale.', 'Des photos sous tous les angles donnent les formes ; des tailles connues (anneau, tiges, sonde) donnent l’échelle.'],
                             ['angle', 'Place the joint frames', 'Placer les repères', 'Each joint gets a frame from the MDH table, with the fixed angle α = 42.7° between the wrist axes.', 'Chaque articulation reçoit un repère issu de la table MDH, avec l’angle fixe α = 42,7° entre les axes du poignet.'],
@@ -131,13 +132,13 @@ export default function Build() {
                             ['move', 'Attach to its joint', 'Attacher à son articulation', 'A part is attached to the frame of the joint that carries it, so moving a joint moves exactly the right parts.', 'Une pièce est attachée au repère de l’articulation qui la porte : bouger une articulation bouge exactement les bonnes pièces.'],
                             ['eye', 'Compare and correct', 'Comparer et corriger', 'Renders are compared with the photos; sizes and colours are corrected until they match.', 'Les rendus sont comparés aux photos ; tailles et couleurs sont corrigées jusqu’à correspondre.']
                         ].map(([ic, en, fr, den, dfr], i) => (
-                            <li key={en} className="glass hud rounded-2xl p-6">
+                            <Card as="li" key={en} className="hud rounded-2xl p-6">
                                 <div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span><span className="mono text-xs text-mute">0{i + 1}</span></div>
                                 <h3 className="mt-5 font-semibold">{t(en, fr)}</h3>
                                 <p className="mt-2 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
-                            </li>
+                            </Card>
                         ))}
-                    </ol>
+                    </Reveal>
                     <p className="mt-6 text-sm text-mute">{t('The inside of the housing (motors, screws, board) is not visible on the photos: it is shown in a simplified, illustrative way.', 'L’intérieur du boîtier (moteurs, vis, carte) n’est pas visible sur les photos : il est montré de façon simplifiée et illustrative.')}</p>
                 </div>
             </section>
@@ -146,7 +147,7 @@ export default function Build() {
             <section className="border-t border-line py-24">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-violet">{t('Anatomy', 'Anatomie')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Six motors, one chain', 'Six moteurs, une chaîne')}</h2>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Six motors, one chain', 'Six moteurs, une chaîne')}</Heading>
                     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('From the frame to the probe, each joint carries the next one: two slides to choose the point, a spherical wrist to orient the probe, and a last slide to press it.', 'Du châssis à la sonde, chaque articulation porte la suivante : deux glissières pour choisir le point, un poignet sphérique pour orienter la sonde, et une dernière glissière pour l’appuyer.')}</p>
                     <div className="mt-10 overflow-x-auto rounded-2xl border border-line">
                         <table className="w-full min-w-[640px] text-left text-sm">
@@ -166,19 +167,19 @@ export default function Build() {
                             </tbody>
                         </table>
                     </div>
-                    <div className="mt-8 grid gap-4 md:grid-cols-3">
+                    <Reveal className="mt-8 grid gap-4 md:grid-cols-3">
                         {[
                             ['/lab', 'cube', 'Move each joint in the 3D lab', 'Bouger chaque articulation dans le labo 3D'],
                             ['/robot', 'camera', 'Compare with the real photos', 'Comparer avec les vraies photos'],
                             ['/singularity', 'alert', 'Why R1 and R3 can line up', 'Pourquoi R1 et R3 peuvent s’aligner']
                         ].map(([to, ic, en, fr]) => (
-                            <Link key={to} to={to} className="glass hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
+                            <Card as={Link} key={to} to={to} className="hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
                                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
                                 <span className="flex-1 font-medium">{t(en, fr)}</span>
                                 <Icon name="arrow" className="h-4 w-4 text-mute transition-transform group-hover:translate-x-1" />
-                            </Link>
+                            </Card>
                         ))}
-                    </div>
+                    </Reveal>
                 </div>
             </section>
         </main>

@@ -15,6 +15,8 @@ An interactive bilingual (English / French) website about **OTELO 1**, a 6-DOF t
 | `/robot` | The real robot: annotated photos linked to the 3D joints |
 | `/quiz` | 10 questions, each with an explanation |
 
+Motion: GSAP + ScrollTrigger for the scroll story and reveals, Lenis for smooth scrolling, and a few [React Bits](https://github.com/DavidHDev/react-bits) components in `src/components/bits/` (SplitText, AnimatedContent, SpotlightCard, ShinyText, Magnet; MIT + Commons Clause, licence kept in that folder), wrapped for the site in `src/components/fx.jsx`.
+
 The whole site has a light / dark theme (toggle in the header, follows the system by default) and English / French.
 
 URL parameters for the lab: `?pose=rest|perp|report|max`, `?scene=studio|clinic|bench`, `?anim=exam|pivot|cross`, `?tab=joints|doctor|scene`, `?joint=0..5`.

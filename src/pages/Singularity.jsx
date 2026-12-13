@@ -8,6 +8,7 @@ import { useTheme } from '../lib/theme.js';
 import { chart, hover, C } from '../lib/charts.js';
 import * as K from '../lib/kin.js';
 import Icon from '../components/Icon.jsx';
+import { Heading, Reveal, Card } from '../components/fx.jsx';
 
 const D = Math.PI / 180;
 const REF = K.wristRate(90 * D);
@@ -119,23 +120,23 @@ export default function Singularity() {
                 <div className="relative mx-auto grid max-w-[1280px] gap-12 px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center">
                     <div>
                         <p className="kicker text-amber">{t('In plain words', 'En mots simples')}</p>
-                        <h2 className="mt-4 font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Think of a desk lamp pointing straight down', 'Pensez à une lampe de bureau dirigée vers le bas')}</h2>
+                        <Heading className="mt-4 font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Think of a desk lamp pointing straight down', 'Pensez à une lampe de bureau dirigée vers le bas')}</Heading>
                         <p className="mt-5 text-lg leading-relaxed text-soft">{t('Turning its base or twisting its head gives the same result: one way of moving is lost. OTELO 1 has the same problem when the probe is perpendicular to the skin. The R1 axis and the probe axis (R3) are then aligned, so only their sum q₃ + q₅ matters.', 'Tourner son pied ou tourner sa tête donne le même résultat : une façon de bouger est perdue. OTELO 1 a le même problème quand la sonde est perpendiculaire à la peau. L’axe de R1 et l’axe de la sonde (R3) sont alors alignés, et seule leur somme q₃ + q₅ compte.')}</p>
                         <p className="mt-4 text-lg leading-relaxed text-soft">{t('The catch: perpendicular is the position sonographers use the most.', 'Le piège : la position perpendiculaire est celle que les échographistes utilisent le plus.')}</p>
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <Reveal className="grid gap-4 sm:grid-cols-2">
                         {[
                             ['danger', 'Central singularity', 'Singularité centrale', 'q₄ = ±180°', 'Probe perpendicular to the skin. R1 and R3 are aligned and one rotation is lost. Right in the most used position.', 'Sonde perpendiculaire à la peau. R1 et R3 sont alignés et une rotation est perdue. En plein dans la position la plus utilisée.', 0.5],
                             ['amber', 'Peripheral singularity', 'Singularité périphérique', 'q₄ = 0', 'Maximum tilt 2α = 85.4°. The three wrist axes are in one plane, at the edge of the workspace. Rarely used (tilts are usually below 25°, up to 60°).', 'Inclinaison maximale 2α = 85,4°. Les trois axes du poignet sont dans un même plan, au bord de l’espace de travail. Peu utilisée (inclinaisons habituellement sous 25°, jusqu’à 60°).', 180]
                         ].map(([c, en, fr, eq, den, dfr, v]) => (
-                            <div key={en} className="glass hud flex flex-col rounded-2xl p-6">
+                            <Card key={en} className="hud flex flex-col rounded-2xl p-6">
                                 <span className={`mono text-xs ${c === 'danger' ? 'text-danger' : 'text-amber'}`}>{eq}</span>
                                 <h3 className="mt-2 text-lg font-semibold">{t(en, fr)}</h3>
                                 <p className="mt-2 flex-1 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
                                 <button className="chip mt-5 self-start" onClick={() => { setDist(v); scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name="cube" className="h-4 w-4" />{t('Show in 3D', 'Voir en 3D')}</button>
-                            </div>
+                            </Card>
                         ))}
-                    </div>
+                    </Reveal>
                 </div>
             </section>
 
@@ -143,15 +144,15 @@ export default function Singularity() {
             <section className="border-t border-line py-24">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('Same gesture, very different motor speeds', 'Même geste, vitesses moteurs très différentes')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('About 65 times faster at 1° from the vertical', 'Environ 65 fois plus vite à 1° de la verticale')}</h2>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('About 65 times faster at 1° from the vertical', 'Environ 65 fois plus vite à 1° de la verticale')}</Heading>
                     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('The expert turns the probe at a calm 0.1 rad/s. Solving q̇ = J⁻¹ẋ gives the speed the three wrist motors need: 0.18 rad/s at q₄ = 90°, but 11.95 rad/s at 1° from the singularity.', 'L’expert tourne la sonde à 0,1 rad/s, un geste calme. En résolvant q̇ = J⁻¹ẋ, on obtient la vitesse nécessaire aux trois moteurs du poignet : 0,18 rad/s en q₄ = 90°, mais 11,95 rad/s à 1° de la singularité.')}</p>
-                    <div className="glass hud relative mt-10 rounded-2xl p-5 md:p-7">
+                    <Card className="hud relative mt-10 rounded-2xl p-5 md:p-7">
                         <div className="relative">
                             <canvas ref={rateCv} width="900" height="380" className="w-full" role="img" aria-label={t('Wrist rate against the distance to the singularity', 'Vitesse du poignet selon la distance à la singularité')} />
                             <div ref={tip} hidden className="chart-tip" />
                         </div>
                         <p className="mt-3 text-sm text-mute">{t('The dot follows the slider at the top of the page. Hover the curve to read the values.', 'Le point suit le curseur en haut de la page. Survolez la courbe pour lire les valeurs.')}</p>
-                    </div>
+                    </Card>
                 </div>
             </section>
 
@@ -159,35 +160,35 @@ export default function Singularity() {
             <section className="border-t border-line py-24">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-danger">{t('Why it matters', 'Pourquoi c’est important')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('A jerk the expert cannot correct in time', 'Un à-coup que l’expert ne peut pas corriger à temps')}</h2>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('A jerk the expert cannot correct in time', 'Un à-coup que l’expert ne peut pas corriger à temps')}</Heading>
                     <p className="mt-4 max-w-3xl text-lg leading-relaxed text-soft">{t('Near the vertical, a small hand motion can cause a fast, jerky rotation of the wrist: the image becomes unstable, the patient may feel discomfort, and the motor limits can be exceeded. With a satellite link the expert sees it about one second later, so the robot itself must handle the singularity.', 'Près de la verticale, un petit mouvement de la main peut provoquer une rotation rapide et saccadée du poignet : l’image devient instable, le patient peut être gêné et les limites des moteurs peuvent être dépassées. Avec une liaison satellite, l’expert le voit environ une seconde plus tard : c’est donc le robot lui-même qui doit gérer la singularité.')}</p>
-                    <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Reveal as="ol" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {[
                             ['Limit the speed', 'Limiter la vitesse', 'Cap the joint rates of the wrist motors.', 'Plafonner les vitesses articulaires des moteurs du poignet.'],
                             ['Use only one motor', 'N’utiliser qu’un moteur', 'Near q₄ = ±180°, use R1 or R3 alone (they are redundant there) and accept a small orientation error: echography is non-invasive.', 'Près de q₄ = ±180°, n’utiliser que R1 ou R3 (redondants à cet endroit) et accepter une petite erreur d’orientation : l’échographie est non invasive.'],
                             ['Step aside', 'S’écarter', 'Turn the probe by less than 5° in the image plane to stay away from the singular point.', 'Tourner la sonde de moins de 5° dans le plan de coupe pour rester loin du point singulier.'],
                             ['Change the mechanics', 'Changer la mécanique', 'Redesign the robot so the singularity leaves the useful workspace, as was done for OTELO 2.', 'Repenser le robot pour sortir la singularité de l’espace utile, comme pour OTELO 2.']
                         ].map(([en, fr, den, dfr], i) => (
-                            <li key={en} className="glass hud rounded-2xl p-6">
+                            <Card as="li" key={en} className="hud rounded-2xl p-6">
                                 <span className="mono grid h-9 w-9 place-items-center rounded-lg bg-danger/10 text-sm text-danger">{i + 1}</span>
                                 <h3 className="mt-4 font-semibold">{t(en, fr)}</h3>
                                 <p className="mt-2 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
-                            </li>
+                            </Card>
                         ))}
-                    </ol>
-                    <div className="mt-8 grid gap-4 md:grid-cols-3">
+                    </Reveal>
+                    <Reveal className="mt-8 grid gap-4 md:grid-cols-3">
                         {[
                             ['/lab?anim=cross', 'cube', 'Watch it in the 3D lab', 'La voir dans le labo 3D'],
                             ['/learn?level=eng#singularity', 'book', 'The maths: det J and 1/κ', 'Les maths : det J et 1/κ'],
                             ['/mission', 'island', 'Why the delay matters', 'Pourquoi le retard compte']
                         ].map(([to, ic, en, fr]) => (
-                            <Link key={to} to={to} className="glass hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
+                            <Card as={Link} key={to} to={to} className="hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
                                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
                                 <span className="flex-1 font-medium">{t(en, fr)}</span>
                                 <Icon name="arrow" className="h-4 w-4 text-mute transition-transform group-hover:translate-x-1" />
-                            </Link>
+                            </Card>
                         ))}
-                    </div>
+                    </Reveal>
                 </div>
             </section>
         </main>

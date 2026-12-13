@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { PHOTOS } from '../data/photos.js';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
+import { Heading, Reveal, Card } from '../components/fx.jsx';
 
 const MAP = [
     [['Slides inside the housing (lead screw, guide shafts, sensor)', 'Glissières dans le boîtier (vis, arbres, capteur)'], 'P1, P2', ['Place the contact point on the skin (5 cm each)', 'Placent le point de contact sur la peau (5 cm chacune)'], 'q₁, q₂ · σ = 1', 0],
@@ -116,7 +117,7 @@ export default function Robot() {
             <section id="map" className="scroll-mt-24 border-t border-fg/5 bg-fg/[0.015] py-20">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('Cross-reference', 'Correspondance')}</p>
-                    <h2 className="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-tight">{t('From the photo to the 3D model and the maths', 'De la photo au modèle 3D et aux maths')}</h2>
+                    <Heading className="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-tight">{t('From the photo to the 3D model and the maths', 'De la photo au modèle 3D et aux maths')}</Heading>
                     <div className="mt-8 overflow-x-auto rounded-2xl border border-fg/10">
                         <table className="w-full min-w-[720px] border-collapse text-sm">
                             <thead>

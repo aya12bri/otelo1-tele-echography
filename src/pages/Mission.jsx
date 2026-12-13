@@ -4,6 +4,7 @@ import MissionStage, { NETS } from '../three/MissionStage.jsx';
 import { createUltrasound } from '../three/ultrasound.js';
 import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
+import { Heading, Reveal, Card } from '../components/fx.jsx';
 
 const STEPS = [
     {
@@ -193,22 +194,22 @@ export default function Mission() {
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
                 <div className="relative mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-teal">{t('Who it is for', 'Pour qui')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Made for places where an expert cannot be', 'Pensé pour les lieux où un expert ne peut pas être')}</h2>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Made for places where an expert cannot be', 'Pensé pour les lieux où un expert ne peut pas être')}</Heading>
                     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{t('Tele-echography brings a specialist’s hand where there is none, with cheap local equipment: a light robot, an ordinary ultrasound scanner, a camera and a network link.', 'La télé-échographie amène la main d’un spécialiste là où il n’y en a pas, avec un matériel local peu coûteux : un robot léger, un échographe ordinaire, une caméra et une liaison réseau.')}</p>
-                    <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Reveal className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {[
                             ['island', 'teal', 'Islands and isolated villages', 'Îles et villages isolés', 'No sonographer on site; the nearest hospital is hours away by boat or plane.', 'Pas d’échographiste sur place ; l’hôpital le plus proche est à des heures en bateau ou en avion.'],
                             ['satellite', 'cyan', 'Ships, mountains, deserts', 'Navires, montagnes, déserts', 'Only a satellite link is available, so the system must tolerate a long delay.', 'Seule une liaison satellite est disponible : le système doit tolérer un long retard.'],
                             ['hospital', 'sky', 'Small health centres', 'Petits centres de santé', 'A nurse or general practitioner does the set-up; the expert reads the images remotely.', 'Une infirmière ou un généraliste fait l’installation ; l’expert lit les images à distance.'],
                             ['sparkle', 'violet', 'Space', 'Espace', 'The family started with TERESA, a tele-echography robot designed for astronauts.', 'La famille a commencé avec TERESA, un robot de télé-échographie conçu pour les astronautes.']
                         ].map(([ic, c, en, fr, den, dfr]) => (
-                            <div key={en} className="glass hud rounded-2xl p-6">
+                            <Card key={en} className="hud rounded-2xl p-6">
                                 <span className="grid h-11 w-11 place-items-center rounded-xl" style={tint(c)}><Icon name={ic} /></span>
                                 <h3 className="mt-5 text-lg font-semibold">{t(en, fr)}</h3>
                                 <p className="mt-2 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
-                            </div>
+                            </Card>
                         ))}
-                    </div>
+                    </Reveal>
                 </div>
             </section>
 
@@ -216,8 +217,8 @@ export default function Mission() {
             <section className="border-t border-line py-24">
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('Two ways to connect', 'Deux façons de se connecter')}</p>
-                    <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Satellite where nothing else reaches, the ground network where it does', 'Le satellite quand rien d’autre n’arrive, le réseau terrestre quand il est là')}</h2>
-                    <div className="mt-12 grid gap-4 lg:grid-cols-2">
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Satellite where nothing else reaches, the ground network where it does', 'Le satellite quand rien d’autre n’arrive, le réseau terrestre quand il est là')}</Heading>
+                    <Reveal className="mt-12 grid gap-4 lg:grid-cols-2">
                         {[
                             { k: 'sat', ic: 'satellite', c: 'cyan', title: ['Satellite (Inmarsat, VSAT)', 'Satellite (Inmarsat, VSAT)'], rows: [['Works', 'Fonctionne', 'anywhere on Earth, even at sea', 'partout sur Terre, même en mer'], ['Round trip', 'Aller-retour', '≈ 1 s (36 000 km up and down)', '≈ 1 s (36 000 km aller et retour)'], ['Bandwidth', 'Débit', 'low: 256 – 384 kbit/s for OTELO 2', 'faible : 256 – 384 kbit/s pour OTELO 2'], ['Consequence', 'Conséquence', 'the robot must handle fast motions (singularities) locally', 'le robot doit gérer seul les mouvements rapides (singularités)']] },
                             { k: 'ground', ic: 'signal', c: 'teal', title: ['Terrestrial (4G, ADSL, fibre, ISDN)', 'Terrestre (4G, ADSL, fibre, RNIS)'], rows: [['Works', 'Fonctionne', 'where the area is covered', 'là où la zone est couverte'], ['Round trip', 'Aller-retour', '7 – 11 ms measured for OTELO 2 (Bourges – Montpellier)', '7 – 11 ms mesurés pour OTELO 2 (Bourges – Montpellier)'], ['Bandwidth', 'Débit', 'high: smooth video and images', 'élevé : vidéo et images fluides'], ['Consequence', 'Conséquence', 'the expert feels the robot as almost immediate', 'l’expert ressent le robot comme presque immédiat']] }
@@ -237,7 +238,7 @@ export default function Mission() {
                                 </dl>
                             </div>
                         ))}
-                    </div>
+                    </Reveal>
                     <div className="mt-6 glass rounded-2xl p-6 text-sm leading-relaxed text-soft">
                         <b className="text-fg">{t('Why the delay matters. ', 'Pourquoi le retard compte. ')}</b>
                         {t('The expert only sees the effect of a gesture after a full round trip. With one second of delay, a fast, jerky motion of the wrist (near a singularity) would be over before the expert could react, so the robot itself must limit it. ', 'L’expert ne voit l’effet d’un geste qu’après un aller-retour complet. Avec une seconde de retard, un mouvement rapide et saccadé du poignet (près d’une singularité) serait fini avant que l’expert ne réagisse : c’est donc le robot qui doit le limiter. ')}
@@ -251,7 +252,7 @@ export default function Mission() {
                 <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-6 lg:grid-cols-2">
                     <div>
                         <p className="kicker text-amber">{t('Low cost, high impact', 'Peu coûteux, grand impact')}</p>
-                        <h2 className="mt-4 font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Move the gesture, not the people', 'Déplacer le geste, pas les personnes')}</h2>
+                        <Heading className="mt-4 font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Move the gesture, not the people', 'Déplacer le geste, pas les personnes')}</Heading>
                         <p className="mt-4 text-lg leading-relaxed text-soft">{t('Without tele-echography, either the specialist travels or the patient is evacuated. With it, only data travels.', 'Sans télé-échographie, soit le spécialiste se déplace, soit le patient est évacué. Avec elle, seules les données voyagent.')}</p>
                         <ul className="mt-6 space-y-3 text-soft">
                             {[
@@ -262,7 +263,7 @@ export default function Mission() {
                             ].map(([en, fr]) => <li key={en} className="flex gap-3"><Icon name="check" className="mt-0.5 h-5 w-5 flex-none text-teal" stroke={2.2} />{t(en, fr)}</li>)}
                         </ul>
                     </div>
-                    <div className="glass hud rounded-3xl p-7">
+                    <Card className="hud rounded-3xl p-7">
                         <p className="mono text-[0.7rem] uppercase tracking-[0.18em] text-mute">{t('The loop', 'La boucle')}</p>
                         <ol className="mt-5 space-y-4">
                             {[
@@ -283,7 +284,7 @@ export default function Mission() {
                             <Link to="/lab?scene=clinic&anim=exam" className="btn btn-ghost btn-sm"><Icon name="cube" className="h-4 w-4" />{t('Drive the robot yourself', 'Pilotez le robot vous-même')}</Link>
                             <Link to="/build" className="btn btn-ghost btn-sm"><Icon name="wrench" className="h-4 w-4" />{t('How it is built', 'Comment il est conçu')}</Link>
                         </div>
-                    </div>
+                    </Card>
                 </div>
             </section>
         </main>

@@ -8,6 +8,7 @@ import { createDirector, createTelemetry, SHOTS } from '../three/director.js';
 import { PRESETS } from '../three/otelo.js';
 import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
+import { Card as SpotCard, Magnetic, Shine } from '../components/fx.jsx';
 import { Callouts, StatusPill, useTelemetry, jointValue, JOINT_COLORS } from '../components/hud.jsx';
 import { lenis } from '../App.jsx';
 
@@ -184,7 +185,7 @@ export default function Home() {
                     <div data-hero-text className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-ink via-ink/85 to-transparent md:hidden" />
                         <div className={`relative max-w-2xl transition-all duration-[1400ms] ease-out-expo ${booted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-                            <p className="kicker">{t('Tele-echography robot · 6 DOF', 'Robot de télé-échographie · 6 DDL')}</p>
+                            <p className="kicker"><Shine key={lang}>{t('Tele-echography robot · 6 DOF', 'Robot de télé-échographie · 6 DDL')}</Shine></p>
                             <h1 className="mt-6 text-[clamp(2.5rem,5.6vw,5rem)] font-semibold leading-[0.98] text-balance">
                                 {t('The expert is far away.', 'L’expert est loin.')}<br />
                                 <span className="text-gradient">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
@@ -194,8 +195,8 @@ export default function Home() {
                                    'OTELO 1 tient une sonde d’échographie sur le patient et reproduit en temps réel les gestes d’un échographiste situé à des centaines de kilomètres. Faites défiler pour le décortiquer.')}
                             </p>
                             <div className="mt-9 flex flex-wrap gap-3">
-                                <button className="btn btn-primary" onClick={() => go('why')}>{t('Start the story', 'Commencer l’histoire')}<Icon name="down" className="h-4 w-4" /></button>
-                                <Link to="/lab" className="btn btn-ghost"><Icon name="cube" className="h-4 w-4" />{t('Launch 3D Lab', 'Ouvrir le labo 3D')}</Link>
+                                <Magnetic><button className="btn btn-primary" onClick={() => go('why')}>{t('Start the story', 'Commencer l’histoire')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
+                                <Magnetic strength={5}><Link to="/mission" className="btn btn-ghost"><Icon name="island" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link></Magnetic>
                             </div>
                         </div>
                     </div>
@@ -334,7 +335,10 @@ export default function Home() {
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('Now take the controls.', 'À vous les commandes.')}</h2>
                         </div>
                         <div data-reveal className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                            <Card cta={t('Launch', 'Lancer')} to="/lab" icon="cube" title={t('3D Lab', 'Labo 3D')} text={t('Drive all six joints, play the doctor, watch the kinematics update live.', 'Pilotez les six articulations, jouez le médecin, suivez la cinématique en direct.')} accent />
+                            <Card cta={t('Watch', 'Regarder')} to="/mission" icon="island" title={t('Mission', 'Mission')} text={t('A doctor examines a patient on a remote island, by satellite or 4G, in a live 3D simulation.', 'Un médecin examine un patient sur une île isolée, par satellite ou 4G, dans une simulation 3D.')} accent />
+                            <Card cta={t('Open', 'Ouvrir')} to="/build" icon="wrench" title={t('Build & inside', 'Conception')} text={t('The CAD model assembled part by part, exploded view and what is inside.', 'Le modèle CAO assemblé pièce par pièce, vue éclatée et intérieur.')} />
+                            <Card cta={t('Open', 'Ouvrir')} to="/singularity" icon="alert" title={t('Singularity', 'Singularité')} text={t('Bring the probe to the vertical and watch the wrist speed explode.', 'Amenez la sonde à la verticale et regardez la vitesse du poignet exploser.')} />
+                            <Card cta={t('Launch', 'Lancer')} to="/lab" icon="cube" title={t('3D Lab', 'Labo 3D')} text={t('Drive all six joints, play the doctor, watch the kinematics update live.', 'Pilotez les six articulations, jouez le médecin, suivez la cinématique en direct.')} />
                             <Card cta={t('Open', 'Ouvrir')} to="/learn" icon="book" title={t('Learn', 'Comprendre')} text={t('From plain words to DH parameters, Jacobian and singularities, with live charts.', 'Des mots simples aux paramètres DH, Jacobienne et singularités, avec graphiques live.')} />
                             <Card cta={t('Open', 'Ouvrir')} to="/robot" icon="camera" title={t('Real robot', 'Robot réel')} text={t('Annotated photos of the real OTELO 1 from the lab, linked to the 3D parts.', 'Photos annotées du vrai OTELO 1 au labo, reliées aux pièces 3D.')} />
                             <Card cta={t('Open', 'Ouvrir')} to="/quiz" icon="trophy" title={t('Quiz', 'Quiz')} text={t('Ten questions to check you could explain OTELO 1 to anyone.', 'Dix questions pour vérifier que vous pourriez expliquer OTELO 1 à tous.')} />
@@ -423,12 +427,12 @@ function Pipeline({ t }) {
 
 function Card({ to, icon, title, text, accent, cta }) {
     return (
-        <div><Link to={to} className={`group relative block h-full overflow-hidden rounded-3xl p-7 transition-[transform,background-color,border-color] duration-500 hover:-translate-y-1 ${accent ? 'bg-gradient-to-br from-cyan/20 to-teal/5 border border-cyan/30' : 'glass'}`}>
+        <SpotCard as={Link} to={to} color={accent ? 'var(--color-teal)' : 'var(--color-cyan)'}
+            className={`group block h-full rounded-3xl p-7 transition-transform duration-500 hover:-translate-y-1 ${accent ? '!bg-gradient-to-br from-cyan/20 to-teal/5 border border-cyan/30' : ''}`}>
             <span className="grid h-12 w-12 place-items-center rounded-2xl border border-fg/10 bg-fg/5 text-cyan transition-transform duration-500 group-hover:scale-110"><Icon name={icon} /></span>
             <h3 className="mt-6 text-2xl font-semibold">{title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-mute">{text}</p>
             <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-cyan">{cta}<Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-            <span className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-cyan/10 blur-3xl transition-opacity duration-500 opacity-0 group-hover:opacity-100" />
-        </Link></div>
+        </SpotCard>
     );
 }
