@@ -284,7 +284,7 @@ function DataPanel({ tel, telemetry, t, lang }) {
                 </div>
             )}
             <p className="text-xs leading-relaxed text-mute">
-                {t('det J = 0 means a singularity: the wrist loses a direction. ω above 3 rad/s is flagged as an over-speed.', 'det J = 0 signifie une singularité : le poignet perd une direction. ω au-dessus de 3 rad/s est signalé comme survitesse.')}
+                {t('det J = 0: stuck. ω > 3: too fast.', 'det J = 0 : bloqué. ω > 3 : trop rapide.')}
                 {' '}<Link to="/learn#singularities" className="text-cyan hover:underline">{t('Why?', 'Pourquoi ?')}</Link>
             </p>
         </div>
@@ -360,8 +360,7 @@ function DoctorTab({ director, tel, t, lang }) {
     };
     return (
         <div className="space-y-5">
-            <p className="text-sm leading-relaxed text-soft">{t('You are the expert. Drag the dot to aim the probe (seen from above): the robot solves its inverse kinematics live. Red rings are where the wrist struggles.',
-                'Vous êtes l’expert. Faites glisser le point pour orienter la sonde (vue de dessus) : le robot résout sa cinématique inverse en direct. Les zones rouges sont celles où le poignet peine.')}</p>
+            <p className="text-sm leading-relaxed text-soft">{t('Drag the dot to aim the probe.', 'Glissez le point pour orienter la sonde.')}</p>
             <canvas ref={pad} className="mx-auto block aspect-square w-full max-w-[260px] cursor-grab touch-none rounded-full shadow-[0_0_60px_-20px_#4de8ff]"
                 onPointerDown={e => { drag.current = true; e.currentTarget.setPointerCapture(e.pointerId); fromEvent(e); }}
                 onPointerMove={e => drag.current && fromEvent(e)}

@@ -90,8 +90,7 @@ export default function Robot() {
                         {t('The real robot, ', 'Le vrai robot, ')}<span className="text-gradient">{t('part by part', 'pièce par pièce')}</span>
                     </h1>
                     <p className="mt-6 max-w-2xl text-lg leading-relaxed text-soft">
-                        {t('Photos we took in class. ', 'Photos prises en cours. ')}<b className="text-fg">{t('Hover or tap a number', 'Survolez ou touchez un numéro')}</b>
-                        {t(' to find a part, and follow “See it move in 3D” to watch the same part in the 3D model, which was rebuilt from these photos.', ' pour trouver une pièce, et suivez « Voir bouger en 3D » pour voir la même pièce dans le modèle 3D, reconstruit à partir de ces photos.')}
+                        {t('Tap a number to name a part.', 'Touchez un numéro pour nommer une pièce.')}
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
                         <Link to="/lab" className="btn btn-primary"><Icon name="cube" className="h-4 w-4" />{t('Open the 3D lab', 'Ouvrir le labo 3D')}</Link>
@@ -141,8 +140,7 @@ export default function Robot() {
                         </table>
                     </div>
                     <p className="mt-6 max-w-3xl text-sm leading-relaxed text-mute">
-                        {t('Photos taken during the Medical Robotics course at Polytech Orléans. Faces of other students are blurred. Part names are our reading of the hardware; the joint values and angles come from the group report.',
-                            'Photos prises pendant le cours de Robotique médicale à Polytech Orléans. Les visages des autres étudiants sont floutés. Les noms des pièces sont notre lecture du matériel ; les valeurs articulaires et les angles viennent du rapport de groupe.')}
+                        {t('Photos from class. Other faces blurred.', 'Photos du cours. Autres visages floutés.')}
                     </p>
                 </div>
             </section>

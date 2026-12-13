@@ -104,15 +104,12 @@ export default function Home() {
     useEffect(() => { ScrollTrigger.refresh(); }, [mobile, lang]);
     useEffect(() => { document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh()); }, []);
 
-    /* boot sequence then the scan reveal */
+    /* text shows at once; the scan plays when the 3D is ready */
+    useEffect(() => { const id = setTimeout(() => setBooted(true), 60); return () => clearTimeout(id); }, []);
     useEffect(() => {
         if (!ready) return;
-        const id = setTimeout(() => {
-            setBooted(true);
-            director.scan = 6.4;
-            director.scanTarget = -2.6;
-        }, 900);
-        return () => clearTimeout(id);
+        director.scan = 6.4;
+        director.scanTarget = -2.6;
     }, [ready, director]);
 
     const go = (id) => {
@@ -147,22 +144,8 @@ export default function Home() {
                 <div className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${nearSing && chapter === 'sing' ? 'bg-danger/[0.06]' : ''}`} />
             </div>
 
-            {/* boot screen */}
-            <div className={`fixed inset-0 z-[60] grid place-items-center bg-ink transition-opacity duration-1000 ${booted ? 'pointer-events-none opacity-0' : 'opacity-100'}`} aria-hidden={booted}>
-                <div className="w-[min(420px,86vw)] mono text-xs leading-7 text-soft">
-                    <p><span className="text-cyan">›</span> OTELO-1 kinematics · modified DH <span className="text-teal">OK</span></p>
-                    <p><span className="text-cyan">›</span> {t('building 3D model', 'construction du modèle 3D')} <span className={ready ? 'text-teal' : 'blink'}>{ready ? 'OK' : '…'}</span></p>
-                    <p><span className="text-cyan">›</span> {t('opening teleoperation link', 'ouverture du lien de téléopération')} <span className="blink">_</span></p>
-                    <div className="mt-4 h-px w-full overflow-hidden bg-line"><div className={`h-full bg-cyan shadow-[0_0_12px_#4de8ff] transition-[width] duration-[1200ms] ${ready ? 'w-full' : 'w-1/3'}`} /></div>
-                </div>
-            </div>
-
             {/* fixed HUD frame (desktop) */}
             <div data-hud className="pointer-events-none fixed inset-0 z-20 hidden lg:block" aria-hidden="true">
-                <div className="absolute left-8 top-24 mono text-[0.65rem] leading-5 tracking-[0.18em] text-mute">
-                    <p>SYS · OTELO-1 · P P R R R P</p>
-                    <p className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-teal shadow-[0_0_8px_#2ee6a6]" />{t('LINK · SIMULATED', 'LIEN · SIMULÉ')}</p>
-                </div>
                 <div className="absolute bottom-9 left-8 flex items-center gap-4">
                     <span className="mono text-[0.7rem] tracking-[0.2em] text-cyan">{String(chapterIdx + 1).padStart(2, '0')}<span className="text-mute"> / {String(chapterList.length).padStart(2, '0')}</span></span>
                     <span className="h-px w-24 bg-line"><span className="block h-px bg-cyan transition-all duration-700" style={{ width: `${(chapterIdx + 1) / chapterList.length * 100}%` }} /></span>
@@ -192,10 +175,7 @@ export default function Home() {
                                 {t('The expert is far away.', 'L’expert est loin.')}<br />
                                 <span className="text-gradient">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
                             </h1>
-                            <p className="mt-7 max-w-xl text-lg leading-relaxed text-soft">
-                                {t('OTELO 1 holds an ultrasound probe on the patient and copies, in real time, the gestures of a sonographer hundreds of kilometres away. Scroll to take it apart.',
-                                   'OTELO 1 tient une sonde d’échographie sur le patient et reproduit en temps réel les gestes d’un échographiste situé à des centaines de kilomètres. Faites défiler pour le décortiquer.')}
-                            </p>
+                            <p className="mt-6 max-w-md text-lg text-soft">{t('A robot that copies a distant doctor’s hand, live.', 'Un robot qui copie la main d’un médecin à distance, en direct.')}</p>
                             <div className="mt-9 flex flex-wrap gap-3">
                                 <Magnetic><button className="btn btn-primary" onClick={() => go('why')}>{t('Start the story', 'Commencer l’histoire')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
                                 <Magnetic strength={5}><Link to="/mission" className="btn btn-ghost"><Icon name="island" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link></Magnetic>
@@ -211,9 +191,7 @@ export default function Home() {
                 {/* WHY */}
                 <Chapter id="why" name="why" side="right" index="01" kicker={t('The need', 'Le besoin')}
                     title={<>{t('Ultrasound is easy to carry.', 'L’échographe se transporte.')} <span className="text-gradient">{t('The expertise is not.', 'Pas l’expertise.')}</span></>}>
-                    <p>{t('An ultrasound scan is safe, cheap and portable, but its quality depends on the hand that moves the probe. In remote regions, on ships or in disaster areas, that expert hand is missing.',
-                          'L’échographie est sûre, peu coûteuse et portable, mais sa qualité dépend de la main qui guide la sonde. Dans les régions isolées, sur un navire ou en zone sinistrée, cette main experte manque.')}</p>
-                    <p>{t('Tele-echography keeps the expert at the hospital and puts a robot on the patient instead.', 'La télé-échographie laisse l’expert à l’hôpital et place un robot sur le patient.')}</p>
+                    <p>{t('No expert on site? The robot brings their hand.', 'Pas d’expert sur place ? Le robot apporte sa main.')}</p>
                     <div className="mt-8 grid grid-cols-3 gap-3">
                         <Stat big="6" label={t('motors copy the gesture', 'moteurs copient le geste')} />
                         <Stat big="85°" label={t('maximum probe tilt', 'inclinaison max de la sonde')} />
@@ -224,8 +202,7 @@ export default function Home() {
                 {/* HOW */}
                 <Chapter name="how" side="left" index="02" kicker={t('Teleoperation', 'Téléopération')}
                     title={<>{t('One gesture,', 'Un geste,')} <span className="text-gradient">{t('sent across the network.', 'envoyé à travers le réseau.')}</span></>}>
-                    <p>{t('An assistant with no ultrasound training places OTELO 1 on the patient’s belly and holds its handles. The expert moves a dummy probe; the robot reproduces the movement with the real one, and the images travel back.',
-                          'Un assistant sans formation en échographie pose OTELO 1 sur le ventre du patient et le tient par ses poignées. L’expert bouge une sonde fictive ; le robot reproduit le mouvement avec la vraie, et les images reviennent.')}</p>
+                    <p>{t('The expert moves a fake probe. The robot copies it.', 'L’expert bouge une fausse sonde. Le robot copie.')}</p>
                     <Pipeline t={t} />
                 </Chapter>
 
@@ -238,40 +215,32 @@ export default function Home() {
                         </div>
                     </div>
                     <Joint name="slides" tag="P1 · P2" color="var(--color-cyan)" title={t('Two slides choose where.', 'Deux glissières choisissent où.')}
-                        text={t('Hidden under the housing, two perpendicular slides move the whole wrist by ±25 mm along x and y. They place the contact point on the skin.',
-                                'Cachées sous le boîtier, deux glissières perpendiculaires déplacent tout le poignet de ±25 mm selon x et y. Elles placent le point de contact sur la peau.')} meta={t('prismatic · ±25 mm', 'prismatique · ±25 mm')} />
+                        text={t('Place the probe on the skin.', 'Placent la sonde sur la peau.')} />
                     <Joint name="r1" tag="R1" color="var(--color-sky)" title={t('R1 picks the direction.', 'R1 choisit la direction.')}
-                        text={t('The first rotation turns the whole wrist about the vertical axis: it decides towards which side the probe will lean.',
-                                'La première rotation fait tourner tout le poignet autour de l’axe vertical : elle décide de quel côté la sonde va pencher.')} meta={t('revolute · vertical axis', 'rotoïde · axe vertical')} />
+                        text={t('Chooses the side the probe leans to.', 'Choisit de quel côté penche la sonde.')} />
                     <Joint name="r2" tag="R2" color="var(--color-violet)" title={t('R2 sets the tilt.', 'R2 règle l’inclinaison.')}
-                        text={t('The big pink cylinder. On its own it fixes how much the probe tilts, from 0 to 85.4°. The green cone shows everything the probe can reach.',
-                                'Le gros cylindre rose. À lui seul, il fixe l’inclinaison de la sonde, de 0 à 85,4°. Le cône vert montre tout ce que la sonde peut atteindre.')} meta="cos θ = cos²α − sin²α · cos q₄" />
+                        text={t('Tilts the probe, 0 to 85°.', 'Incline la sonde, de 0 à 85°.')} />
                     <Joint name="r3" tag="R3" color="var(--color-orange)" title={t('R3 turns the image.', 'R3 tourne l’image.')}
-                        text={t('The brass holder spins the probe about its own axis. Sonographers do this constantly to see an organ lengthwise, then crosswise: watch the blue ultrasound fan rotate.',
-                                'Le support en laiton fait tourner la sonde sur elle-même. Les échographistes le font sans arrêt pour voir un organe en long puis en travers : regardez l’éventail bleu tourner.')} meta={t('revolute · probe axis', 'rotoïde · axe de la sonde')} />
+                        text={t('Spins the probe to turn the image.', 'Fait tourner la sonde et l’image.')} />
                     <Joint name="p3" tag="P3" color="var(--color-teal)" title={t('P3 presses.', 'P3 appuie.')}
-                        text={t('The last slide pushes the probe along its axis to keep good contact with the skin, through a force sensor ring.',
-                                'La dernière glissière pousse la sonde le long de son axe pour garder un bon contact avec la peau, à travers un capteur d’effort.')} meta={t('prismatic · −10 → +20 mm', 'prismatique · −10 → +20 mm')} />
+                        text={t('Pushes the probe onto the skin.', 'Appuie la sonde sur la peau.')} />
                 </section>
 
                 {/* RCM */}
                 <Chapter name="rcm" side="left" index="04" kicker={t('The clever trick', 'L’astuce')}
                     title={<>{t('Three axes.', 'Trois axes.')} <span className="text-gradient">{t('One point on the skin.', 'Un point sur la peau.')}</span></>}>
-                    <p>{t('The axes of R1, R2 and R3 all cross at the contact point: the remote centre of motion. The probe pivots around it without sliding on the skin, exactly like a sonographer’s wrist.',
-                          'Les axes de R1, R2 et R3 se croisent tous au point de contact : le centre de rotation déporté. La sonde pivote autour sans glisser sur la peau, exactement comme le poignet d’un échographiste.')}</p>
+                    <p>{t('The probe pivots on the skin without sliding.', 'La sonde pivote sur la peau sans glisser.')}</p>
                     <div className="mt-6 flex flex-wrap gap-2">
                         {[['R1', 'var(--color-sky)'], ['R2', 'var(--color-violet)'], ['R3', 'var(--color-orange)'], ['RCM', 'var(--color-danger)']].map(([n, c]) => (
                             <span key={n} className="chip"><span className="h-2 w-2 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />{n}</span>
                         ))}
                     </div>
-                    <p className="mt-6 text-sm">{t('Watch the red point: the wrist circles, the contact never moves.', 'Regardez le point rouge : le poignet tourne, le contact ne bouge pas.')}</p>
                 </Chapter>
 
                 {/* ALPHA */}
                 <Chapter name="alpha" side="right" index="05" kicker={t('Design · X-ray view', 'Conception · vue rayons X')}
                     title={<><span className="text-gradient">α = {fmt(alphaDeg, 1, lang)}°</span><br />{t('The angle cast in metal.', 'L’angle coulé dans le métal.')}</>}>
-                    <p>{t('The wrist links are bent at a fixed angle α. It is not a motor: it is the shape of the parts, and it decides the reachable cone, up to 2α of tilt. The report chose 42.7° after a dexterity optimisation.',
-                          'Les bras du poignet sont coudés d’un angle fixe α. Ce n’est pas un moteur : c’est la forme des pièces, et elle fixe le cône atteignable, jusqu’à 2α d’inclinaison. Le rapport a retenu 42,7° après une optimisation de la dextérité.')}</p>
+                    <p>{t('A fixed bend in the parts. It sets the max tilt.', 'Un coude fixe dans les pièces. Il fixe l’inclinaison max.')}</p>
                     <div className="mt-6 glass hud rounded-2xl p-5">
                         <div className="flex items-baseline justify-between mono text-xs">
                             <span className="text-mute">{t('TRY IT · α', 'ESSAYEZ · α')}</span>
@@ -286,8 +255,7 @@ export default function Home() {
                 {/* SINGULARITY */}
                 <Chapter name="sing" side="left" index="06" kicker={t('The weak spot', 'Le point faible')} warn
                     title={<>{t('Straight down is', 'Bien droit, c’est')} <span className="text-gradient-warn">{t('the hardest pose.', 'la pose la plus dure.')}</span></>}>
-                    <p>{t('When the probe is perpendicular to the skin, R1 and R3 line up and do the same rotation: one degree of freedom is lost. Crossing that point, a calm gesture asks the wrist motors to spin up to 65× faster.',
-                          'Quand la sonde est perpendiculaire à la peau, R1 et R3 s’alignent et font la même rotation : un degré de liberté est perdu. En passant ce point, un geste calme demande aux moteurs du poignet de tourner jusqu’à 65× plus vite.')}</p>
+                    <p>{t('Probe vertical: the wrist motors spin up to 65× faster.', 'Sonde verticale : les moteurs du poignet tournent jusqu’à 65× plus vite.')}</p>
                     <div className={`mt-6 rounded-2xl border p-5 transition-colors duration-500 ${nearSing ? 'border-danger/50 bg-danger/10' : 'border-line glass'}`}>
                         <div className="grid grid-cols-2 gap-4">
                             <Gauge label={t('tilt θ', 'inclinaison θ')} value={`${fmt(tel.tilt, 1, lang)}°`} warn={nearSing} />
@@ -298,26 +266,21 @@ export default function Home() {
                             <button className="btn btn-ghost btn-sm" onClick={() => director.play('cross', { dur: 6 })}><Icon name="reset" className="h-4 w-4" />{t('Replay', 'Rejouer')}</button>
                         </div>
                     </div>
-                    <p className="mt-6 text-sm">{t('With about a second of network delay, the expert cannot react in time: the robot has to handle it locally.', 'Avec environ une seconde de retard réseau, l’expert ne peut pas réagir à temps : le robot doit le gérer localement.')}</p>
                 </Chapter>
 
                 {/* SPECS */}
                 <section data-chapter="specs" className="relative py-32">
                     <div className="mx-auto max-w-[1400px] px-5 md:px-8">
                         <div data-reveal className="mx-auto max-w-3xl text-center">
-                            <p className="kicker">07 · {t('Spec sheet', 'Fiche technique')}</p>
-                            <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('The numbers', 'Les chiffres')} <span className="text-gradient">{t('behind the motion.', 'derrière le mouvement.')}</span></h2>
+                            <p className="kicker">07 · {t('Numbers', 'Chiffres')}</p>
+                            <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('In four numbers.', 'En quatre chiffres.')}</h2>
                         </div>
                         <div data-reveal className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
                             {[
-                                [t('Architecture', 'Architecture'), 'P P R R R P', t('3 slides, 3 rotations', '3 glissières, 3 rotations')],
-                                [t('Degrees of freedom', 'Degrés de liberté'), '6', t('position + orientation + push', 'position + orientation + appui')],
-                                [t('Positioning', 'Positionnement'), '±25 mm', t('per axis, P1 and P2', 'par axe, P1 et P2')],
-                                [t('Maximum tilt', 'Inclinaison max'), '85.4°', '= 2α'],
-                                [t('Wrist angle', 'Angle du poignet'), 'α = 42.7°', t('optimised for dexterity', 'optimisé pour la dextérité')],
-                                [t('Probe stroke', 'Course de la sonde'), '−10 → +20 mm', 'P3'],
-                                [t('Model', 'Modèle'), 'MDH', 'Khalil–Kleinfinger'],
-                                ['det J', 'sin²α·sin q₄·(cos²α − sin²α·cos q₄)', t('zero at the singularities', 'nul aux singularités')]
+                                [t('Motors', 'Moteurs'), '6', 'P P R R R P'],
+                                [t('Reach', 'Course'), '±25 mm', 'x · y'],
+                                [t('Max tilt', 'Inclinaison max'), '85.4°', 'α = 42.7°'],
+                                [t('Push', 'Appui'), '30 mm', '−10 → +20 mm']
                             ].map(([k, v, s]) => (
                                 <div key={k} className="bg-ink/80 p-7 backdrop-blur-xl transition-colors hover:bg-ink/60">
                                     <p className="mono text-[0.66rem] uppercase tracking-[0.18em] text-mute">{k}</p>
@@ -333,17 +296,14 @@ export default function Home() {
                 <section data-chapter="explore" className="relative pb-32 pt-10">
                     <div className="mx-auto max-w-[1400px] px-5 md:px-8">
                         <div data-reveal className="max-w-2xl">
-                            <p className="kicker">{t('Go further', 'Aller plus loin')}</p>
+                            <p className="kicker">{t('Explore', 'Explorer')}</p>
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('Now take the controls.', 'À vous les commandes.')}</h2>
                         </div>
                         <div data-reveal className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                            <Card cta={t('Watch', 'Regarder')} to="/mission" icon="island" title={t('Mission', 'Mission')} text={t('A doctor examines a patient on a remote island, by satellite or 4G, in a live 3D simulation.', 'Un médecin examine un patient sur une île isolée, par satellite ou 4G, dans une simulation 3D.')} accent />
-                            <Card cta={t('Open', 'Ouvrir')} to="/build" icon="wrench" title={t('Build & inside', 'Conception')} text={t('The CAD model assembled part by part, exploded view and what is inside.', 'Le modèle CAO assemblé pièce par pièce, vue éclatée et intérieur.')} />
-                            <Card cta={t('Open', 'Ouvrir')} to="/singularity" icon="alert" title={t('Singularity', 'Singularité')} text={t('Bring the probe to the vertical and watch the wrist speed explode.', 'Amenez la sonde à la verticale et regardez la vitesse du poignet exploser.')} />
-                            <Card cta={t('Launch', 'Lancer')} to="/lab" icon="cube" title={t('3D Lab', 'Labo 3D')} text={t('Drive all six joints, play the doctor, watch the kinematics update live.', 'Pilotez les six articulations, jouez le médecin, suivez la cinématique en direct.')} />
-                            <Card cta={t('Open', 'Ouvrir')} to="/learn" icon="book" title={t('Learn', 'Comprendre')} text={t('From plain words to DH parameters, Jacobian and singularities, with live charts.', 'Des mots simples aux paramètres DH, Jacobienne et singularités, avec graphiques live.')} />
-                            <Card cta={t('Open', 'Ouvrir')} to="/robot" icon="camera" title={t('Real robot', 'Robot réel')} text={t('Annotated photos of the real OTELO 1 from the lab, linked to the 3D parts.', 'Photos annotées du vrai OTELO 1 au labo, reliées aux pièces 3D.')} />
-                            <Card cta={t('Open', 'Ouvrir')} to="/quiz" icon="trophy" title={t('Quiz', 'Quiz')} text={t('Ten questions to check you could explain OTELO 1 to anyone.', 'Dix questions pour vérifier que vous pourriez expliquer OTELO 1 à tous.')} />
+                            <Card cta={t('Watch', 'Regarder')} to="/mission" icon="island" title={t('Simulation', 'Simulation')} text={t('A remote exam, in 3D.', 'Un examen à distance, en 3D.')} accent />
+                            <Card cta={t('Open', 'Ouvrir')} to="/build" icon="wrench" title={t('The robot', 'Le robot')} text={t('Parts, inside, real photos.', 'Pièces, intérieur, vraies photos.')} />
+                            <Card cta={t('Play', 'Jouer')} to="/lab" icon="cube" title={t('Try it', 'Essayer')} text={t('Drive the six motors.', 'Pilotez les six moteurs.')} />
+                            <Card cta={t('Open', 'Ouvrir')} to="/learn" icon="book" title={t('Learn', 'Comprendre')} text={t('The full explanation + quiz.', 'L’explication complète + quiz.')} />
                         </div>
                     </div>
                 </section>
@@ -367,7 +327,7 @@ function Chapter({ id, name, side, index, kicker, title, children, warn }) {
     );
 }
 
-function Joint({ name, tag, color, title, text, meta }) {
+function Joint({ name, tag, color, title, text }) {
     return (
         <section data-chapter={name} className="relative flex min-h-[100svh] items-end py-12 md:min-h-[90svh] md:items-center md:py-16">
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
@@ -377,7 +337,6 @@ function Joint({ name, tag, color, title, text, meta }) {
                     </span>
                     <h3 className="mt-5 text-3xl font-semibold leading-tight md:text-4xl">{title}</h3>
                     <p className="mt-4 leading-relaxed text-soft">{text}</p>
-                    <p className="mt-5 border-t border-line pt-4 mono text-xs text-mute">{meta}</p>
                 </div>
             </div>
         </section>
@@ -404,9 +363,9 @@ function Gauge({ label, value, unit, warn }) {
 
 function Pipeline({ t }) {
     const nodes = [
-        ['user', t('Expert station', 'Poste expert'), t('dummy probe + position sensor', 'sonde fictive + capteur de position')],
-        ['satellite', t('Network', 'Réseau'), t('satellite / 4G · video + commands', 'satellite / 4G · vidéo + consignes')],
-        ['robot', 'OTELO 1', t('6 motors reproduce the gesture', '6 moteurs reproduisent le geste')]
+        ['user', t('Expert station', 'Poste expert'), t('fake probe', 'fausse sonde')],
+        ['satellite', t('Network', 'Réseau'), t('satellite / 4G', 'satellite / 4G')],
+        ['robot', 'OTELO 1', t('6 motors copy', '6 moteurs copient')]
     ];
     return (
         <div className="mt-8 glass hud rounded-2xl p-5">
@@ -422,7 +381,6 @@ function Pipeline({ t }) {
                     </div>
                 ))}
             </div>
-            <p className="mt-4 border-t border-line pt-3 mono text-[0.68rem] text-mute">{t('images and contact force flow back to the expert', 'images et effort de contact reviennent vers l’expert')} ↺</p>
         </div>
     );
 }

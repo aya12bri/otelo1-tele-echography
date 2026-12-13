@@ -4,8 +4,8 @@ export const PHOTOS = [
         id: 'front', src: '/img/photo-front', w: 1100, h: 1467,
         title: { en: 'The whole robot, held by its handles', fr: 'Le robot entier, tenu par ses poignées' },
         text: {
-            en: 'This is how the assistant holds OTELO 1 on the patient: one hand on each rod, the white ring resting on the skin. Everything that moves is under the green housing.',
-            fr: 'C’est ainsi que l’assistant tient OTELO 1 sur le patient : une main sur chaque tige, l’anneau blanc posé sur la peau. Tout ce qui bouge est sous le boîtier vert.'
+            en: 'Held by its handles, ring on the skin.',
+            fr: 'Tenu par ses poignées, anneau sur la peau.'
         },
         spots: [
             { x: 55, y: 37, en: ['Housing', 'Pale green box that contains the two slides P1 and P2 (positioning module), close to the base to reduce inertia.'], fr: ['Boîtier', 'Boîte vert pâle qui contient les deux glissières P1 et P2 (module de positionnement), près de la base pour réduire l’inertie.'] },
@@ -24,8 +24,8 @@ export const PHOTOS = [
         id: 'side', src: '/img/photo-side', w: 1200, h: 887,
         title: { en: 'Side view on the lab table', fr: 'Vue de côté sur la table du labo' },
         text: {
-            en: 'Seen from the side, the spherical wrist is easy to read: R1 vertical under the housing, R2 tilted, and the probe holder pointing down to the centre of the white ring, where all three axes meet.',
-            fr: 'Vu de côté, le poignet sphérique se lit facilement : R1 vertical sous le boîtier, R2 incliné, et le support de sonde qui vise le centre de l’anneau blanc, où les trois axes se rejoignent.'
+            en: 'The wrist, seen from the side.',
+            fr: 'Le poignet, vu de côté.'
         },
         spots: [
             { x: 61, y: 28, en: ['Label', '“ROBOT • OTELO Robot with its cable”: the original lab label.'], fr: ['Étiquette', '« ROBOT • OTELO Robot with its cable » : l’étiquette d’origine du labo.'] },
@@ -40,8 +40,8 @@ export const PHOTOS = [
         id: 'inside', src: '/img/photo-inside', w: 973, h: 1000,
         title: { en: 'Inside the housing (cover removed)', fr: 'Dans le boîtier (capot retiré)' },
         text: {
-            en: 'With the housing turned over, you see the positioning module: guide shafts, a lead screw, a linear position sensor and the wiring. These are the prismatic joints P1 and P2.',
-            fr: 'Boîtier retourné, on voit le module de positionnement : arbres de guidage, vis, capteur de position linéaire et câblage. Ce sont les articulations prismatiques P1 et P2.'
+            en: 'Under the housing: the two slides.',
+            fr: 'Sous le boîtier : les deux glissières.'
         },
         spots: [
             { x: 24, y: 35, en: ['Position sensor', 'Cylindrical Sensorex sensor along a slide: it measures the position of the carriage.'], fr: ['Capteur de position', 'Capteur cylindrique Sensorex le long d’une glissière : il mesure la position du chariot.'] },
@@ -56,8 +56,8 @@ export const PHOTOS = [
         id: 'motor', src: '/img/photo-motor', w: 1100, h: 1467,
         title: { en: 'Close-up of the wrist', fr: 'Gros plan sur le poignet' },
         text: {
-            en: 'Under the big R2 cylinder, a Harmonic Drive Systems motor (made in Japan) is mounted parallel to the probe axis. Harmonic gearing gives almost no backlash, which matters for precise probe orientation.',
-            fr: 'Sous le gros cylindre R2, un moteur Harmonic Drive Systems (fabriqué au Japon) est monté parallèlement à l’axe de la sonde. Un réducteur harmonique n’a presque pas de jeu, ce qui compte pour orienter précisément la sonde.'
+            en: 'The motors of R2 and R3.',
+            fr: 'Les moteurs de R2 et R3.'
         },
         spots: [
             { x: 47, y: 24, j: 3, en: ['R2 motor', 'The large brushed-aluminium cylinder.'], fr: ['Moteur R2', 'Le grand cylindre en aluminium brossé.'] },
@@ -70,8 +70,8 @@ export const PHOTOS = [
         id: 'label', src: '/img/photo-label', w: 1100, h: 1467,
         title: { en: 'Top of the housing', fr: 'Dessus du boîtier' },
         text: {
-            en: 'The cable gland, the original label and the wires running from the base plate to the motors.',
-            fr: 'Le presse-étoupe, l’étiquette d’origine et les fils qui vont de la plaque de base aux moteurs.'
+            en: 'Cable, label and wires.',
+            fr: 'Câble, étiquette et fils.'
         },
         spots: [
             { x: 48, y: 43, en: ['Label', 'Original label of the lab.'], fr: ['Étiquette', 'Étiquette d’origine du labo.'] },

@@ -1,9 +1,8 @@
 import { Link, useLocation } from 'react-router';
 import Icon from './Icon.jsx';
-import { PAGES } from '../data/pages.js';
+import { PAGES, GROUPS } from '../data/pages.js';
 import { useLang } from '../lib/i18n.jsx';
 import Logo from './Logo.jsx';
-import { LINKS } from './Nav.jsx';
 
 export default function Footer() {
     const { t } = useLang();
@@ -32,14 +31,13 @@ export default function Footer() {
                         <span className="font-display text-lg font-semibold">OTELO<span className="ml-1 text-cyan">1</span></span>
                     </div>
                     <p className="mt-5 max-w-md text-sm leading-relaxed text-mute">
-                        {t('An interactive guide to OTELO 1, a 6-motor tele-echography robot. Student project, Medical Robotics, M2 MARS / EMINENT, Polytech Orléans, Université d’Orléans.',
-                           'Un guide interactif d’OTELO 1, un robot de télé-échographie à 6 moteurs. Projet étudiant, robotique médicale, M2 MARS / EMINENT, Polytech Orléans, Université d’Orléans.')}
+                        {t('Student project · Polytech Orléans', 'Projet étudiant · Polytech Orléans')}
                     </p>
                 </div>
                 <div>
                     <p className="kicker text-mute before:hidden">{t('Explore', 'Explorer')}</p>
                     <ul className="mt-5 space-y-3 text-sm">
-                        {LINKS.map(l => <li key={l.to}><Link className="text-soft hover:text-cyan" to={l.to}>{t(l.en, l.fr)}</Link></li>)}
+                        {GROUPS.map(l => <li key={l.to}><Link className="text-soft hover:text-cyan" to={l.to}>{t(l.en, l.fr)}</Link></li>)}
                     </ul>
                 </div>
                 <div>
@@ -53,7 +51,7 @@ export default function Footer() {
             </div>
             <div className="mx-auto flex max-w-[1400px] flex-col justify-between gap-2 border-t border-line px-5 py-6 text-xs text-mute md:flex-row md:px-8">
                 <span>© {new Date().getFullYear()} Aya Briksine {t('and the OTELO 1 student team', 'et l’équipe étudiante OTELO 1')}</span>
-                <span className="mono">React · Three.js · R3F · GSAP · {t('kinematics computed live', 'cinématique calculée en direct')}</span>
+                
             </div>
         </footer>
     );
