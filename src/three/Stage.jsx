@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMonitor } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, Noise, ToneMapping, N8AO, ChromaticAberration } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { buildOtelo, animStep, approach } from './otelo.js';
@@ -195,7 +195,7 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
             <ambientLight intensity={light ? 0.55 : 0.12} />
             <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
             <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
-                shadow-mapSize={[low ? 1024 : 2048, low ? 1024 : 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02}
+                shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02}
                 shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
             <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
             <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
@@ -229,14 +229,12 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
 }
 
 export function Effects({ low }) {
+    // kept light on purpose: one bloom pass + vignette + tone mapping, no ambient occlusion or MSAA
     const light = useTheme() === 'light';
     return (
-        <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
-            {!low ? <N8AO halfRes aoRadius={0.6} intensity={light ? 1.2 : 1.6} distanceFalloff={0.6} /> : <></>}
-            <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : (low ? 0.6 : 0.9)} radius={0.7} />
-            <ChromaticAberration offset={new THREE.Vector2(0.0005, 0.0005)} radialModulation modulationOffset={0.4} />
-            <Vignette offset={0.22} darkness={light ? 0.3 : 0.85} />
-            <Noise opacity={light ? 0.015 : 0.03} premultiply />
+        <EffectComposer multisampling={0} disableNormalPass>
+            {!low ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
+            <Vignette offset={0.22} darkness={light ? 0.3 : 0.8} />
             <ToneMapping mode={ToneMappingMode.AGX} />
         </EffectComposer>
     );
@@ -244,7 +242,7 @@ export function Effects({ low }) {
 
 export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover }) {
     const [low] = useState(detectLow);
-    const [dpr, setDpr] = useState(low ? 1.25 : 1.75);
+    const [dpr, setDpr] = useState(low ? 1.1 : 1.5);
     const wrap = useRef();
     const [active, setActive] = useState(true);
     useEffect(() => {

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import Stage from '../three/Stage.jsx';
+const Stage = lazy(() => import('../three/Stage.jsx'));
 import { createDirector, createTelemetry, SHOTS } from '../three/director.js';
 import { PRESETS } from '../three/otelo.js';
 import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
@@ -131,8 +131,10 @@ export default function Home() {
         <div ref={root}>
             {/* 3D stage, fixed behind the story */}
             <div className="fixed inset-0 z-0">
-                <Stage director={director} telemetry={telemetry} className="h-full w-full" onReady={() => setReady(true)}
-                    eventSource={typeof document !== 'undefined' ? document.getElementById('root') : undefined} />
+                <Suspense fallback={null}>
+                    <Stage director={director} telemetry={telemetry} className="h-full w-full" onReady={() => setReady(true)}
+                        eventSource={typeof document !== 'undefined' ? document.getElementById('root') : undefined} />
+                </Suspense>
                 <Callouts director={director} active={CHAPTERS[chapter].callouts || []} subtitles={{
                     P1: t('slide x', 'glissière x'), P2: t('slide y', 'glissière y'), R1: t('direction', 'direction'),
                     R2: t('tilt', 'inclinaison'), R3: t('image plane', 'plan de coupe'), P3: t('push', 'appui'), RCM: t('fixed point', 'point fixe')

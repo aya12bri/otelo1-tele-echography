@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Stars, PerformanceMonitor } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { buildMission } from './mission.js';
@@ -118,7 +118,7 @@ function World({ sim, ultrasound, low, onFrame }) {
             {!light && <Stars radius={90} depth={40} count={low ? 1500 : 3500} factor={3} saturation={0} fade speed={0.4} />}
             <hemisphereLight args={[light ? '#ffffff' : '#7aa7d8', light ? '#8a9a7a' : '#0b1420', light ? 1.1 : 0.35]} />
             <directionalLight position={light ? [-18, 28, 16] : [-14, 20, 10]} intensity={light ? 3.0 : 1.1} color={light ? '#fff4e2' : '#a9c8ff'} castShadow={!low}
-                shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+                shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.03}
                 shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={22} shadow-camera-bottom={-22} shadow-camera-near={1} shadow-camera-far={90} />
             {!light && <pointLight position={[-12, 3.6, 0.6]} intensity={6} distance={7} color="#ffe2b8" />}
             {!light && <pointLight position={[13, 3.4, 0.2]} intensity={6} distance={7} color="#dbe9ff" />}
@@ -133,7 +133,7 @@ function World({ sim, ultrasound, low, onFrame }) {
 
 export default function MissionStage({ sim, ultrasound, className = '', onFrame }) {
     const [low] = useState(detectLow);
-    const [dpr, setDpr] = useState(low ? 1.2 : 1.6);
+    const [dpr, setDpr] = useState(low ? 1.1 : 1.4);
     const wrap = useRef();
     const [active, setActive] = useState(true);
     const light = useTheme() === 'light';
@@ -152,8 +152,7 @@ export default function MissionStage({ sim, ultrasound, className = '', onFrame 
                 <PerformanceMonitor onDecline={() => setDpr(1)} />
                 <World sim={sim} ultrasound={ultrasound} low={low} onFrame={onFrame} />
                 <OrbitControls makeDefault target={s0.target} enableDamping dampingFactor={0.08} minDistance={1.2} maxDistance={160} maxPolarAngle={Math.PI * 0.49} />
-                <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
-                    {!low ? <N8AO halfRes aoRadius={0.8} intensity={1.4} distanceFalloff={0.8} /> : <></>}
+                <EffectComposer multisampling={0} disableNormalPass>
                     <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.8} intensity={light ? 0.3 : 0.9} radius={0.65} />
                     <Vignette offset={0.25} darkness={light ? 0.3 : 0.75} />
                     <ToneMapping mode={ToneMappingMode.AGX} />
