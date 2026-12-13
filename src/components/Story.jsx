@@ -157,11 +157,11 @@ function Moment({ ch, first, intro, panel }) {
     return (
         <section id={ch.id} data-chapter={ch.id} className={`relative flex ${first ? 'min-h-[110svh] items-center pt-24' : 'min-h-[120svh] items-end pb-[14vh] md:pb-[18vh]'}`}>
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
-                <div data-reveal className={`max-w-md rounded-3xl glass-strong p-6 md:max-w-lg ${panel ? 'md:p-8' : 'md:rounded-none md:border-0 md:!bg-transparent md:p-0 md:!shadow-none md:backdrop-blur-none'} ${ch.right ? 'md:ml-auto' : ''}`}>
+                <div data-reveal className={`box max-w-md p-6 md:max-w-lg md:p-8 ${ch.right ? 'md:ml-auto' : ''}`}>
                     {intro}
                     {ch.kicker && <p className="text-[0.95rem] font-medium text-cyan">{ch.kicker}</p>}
                     {first
-                        ? <h1 className="mt-3 text-[clamp(2.3rem,4.6vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.01em]">{ch.title}</h1>
+                        ? <h1 className="mt-3 text-[clamp(2.1rem,3.8vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.01em]">{ch.title}</h1>
                         : <h2 className="mt-2 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-semibold leading-tight">{ch.title}</h2>}
                     {ch.text && <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-soft">{ch.text}</p>}
                     {ch.extra}
@@ -176,7 +176,7 @@ export function NextPage({ to, label, title }) {
     return (
         <section className="relative pb-32 pt-10">
             <div className="mx-auto max-w-[1400px] px-5 md:px-8">
-                <Link to={to} className="group glass-strong flex max-w-xl items-center gap-5 rounded-3xl p-6 transition-colors hover:border-cyan/50">
+                <Link to={to} className="group box flex max-w-xl items-center gap-5 p-6 transition-colors hover:border-cyan">
                     <span className="flex-1">
                         <span className="block text-sm text-soft">{label}</span>
                         <span className="mt-1 block text-2xl font-semibold">{title}</span>

@@ -41,7 +41,7 @@ function PhotoCard({ p, i, onZoom }) {
                     </button>
                 ))}
             </div>
-            <div className={flip ? 'lg:order-1' : ''}>
+            <div className={`box p-7 md:p-8 ${flip ? 'lg:order-1' : ''}`}>
                 <p className="kicker text-cyan">{t('Photo', 'Photo')} {i + 1} / {PHOTOS.length}</p>
                 <h2 className="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-tight tracking-tight">{p.title[lang]}</h2>
                 <p className="mt-4 leading-relaxed text-soft">{p.text[lang]}</p>
@@ -85,6 +85,7 @@ export default function Robot() {
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
                 <div className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[800px] rounded-full bg-teal/10 blur-[120px]" />
                 <div className="relative mx-auto max-w-[1280px] px-6">
+                    <div className="box p-7 md:p-10">
                     <p className="kicker text-teal">{t('Polytech Orléans robotics lab', 'Labo de robotique de Polytech Orléans')}</p>
                     <h1 className="mt-5 max-w-4xl font-display text-[clamp(2.4rem,6vw,4.6rem)] font-semibold leading-[1.02] tracking-tight">
                         {t('The real robot, ', 'Le vrai robot, ')}<span className="text-gradient">{t('part by part', 'pièce par pièce')}</span>
@@ -107,6 +108,7 @@ export default function Robot() {
                         ))}
                     </div>
                 </div>
+                </div>
             </header>
 
             <section className="mx-auto max-w-[1280px] space-y-28 px-6 py-20 max-sm:space-y-20">
@@ -117,7 +119,7 @@ export default function Robot() {
                 <div className="mx-auto max-w-[1280px] px-6">
                     <p className="kicker text-cyan">{t('Cross-reference', 'Correspondance')}</p>
                     <Heading className="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-tight">{t('From the photo to the 3D model and the maths', 'De la photo au modèle 3D et aux maths')}</Heading>
-                    <div className="mt-8 overflow-x-auto rounded-2xl border border-fg/10">
+                    <div className="box mt-8 overflow-x-auto">
                         <table className="w-full min-w-[720px] border-collapse text-sm">
                             <thead>
                                 <tr className="bg-fg/[0.03] text-left">

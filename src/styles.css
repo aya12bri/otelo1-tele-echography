@@ -210,3 +210,13 @@ html.light .hud::before, html.light .hud::after { display: none; }
 html.light .glass-strong { background: rgb(255 255 255 / 0.92); border-color: rgb(15 34 51 / 0.07); box-shadow: 0 18px 40px -26px rgb(15 34 51 / 0.35); }
 html.light .callout .dot { box-shadow: 0 0 0 4px rgb(31 111 209 / 0.15); }
 html.light ::selection { background: rgb(31 111 209 / 0.2); }
+
+/* Atlas-style boxes: every block of text sits in a clean card */
+.box { border-radius: 1.5rem; background: color-mix(in srgb, var(--color-ink) 86%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.box-row { border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent); background: color-mix(in srgb, var(--color-fg) 3%, transparent); transition: border-color .2s, transform .2s, box-shadow .2s; }
+.box-row:hover { border-color: var(--color-cyan); }
+html.light .box { background: rgb(255 255 255 / 0.94); border-color: rgb(31 111 209 / 0.2); box-shadow: 0 1px 2px rgb(15 34 51 / 0.05), 0 22px 48px -30px rgb(31 111 209 / 0.45); }
+html.light .box-row { background: #fff; border-color: rgb(31 111 209 / 0.22); box-shadow: 0 1px 2px rgb(15 34 51 / 0.04); }
+html.light .box-row:hover { border-color: #1f6fd1; box-shadow: 0 10px 24px -16px rgb(31 111 209 / 0.6); }
+/* soft blue-grey page with a fine dot grid (shows behind the 3D) */
+html.light body { background: radial-gradient(ellipse 80% 60% at 70% 30%, #ffffff 0%, transparent 70%), radial-gradient(circle, rgb(31 111 209 / 0.12) 1px, transparent 1.2px) 0 0 / 22px 22px, linear-gradient(180deg, #eef2f8, #e6ebf3); background-attachment: fixed; }

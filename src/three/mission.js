@@ -33,38 +33,101 @@ export function buildMission({ low = false, ultrasound } = {}) {
         const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30);
         return t;
     })();
-    const seaMat = new THREE.MeshStandardMaterial({ color: '#0a3447', roughness: 0.25, metalness: 0.2, normalMap: nTex, normalScale: new THREE.Vector2(0.35, 0.35) });
-    themed.push({ m: seaMat, dark: '#0a3447', light: '#4fa7c9' });
+    const seaMat = new THREE.MeshPhysicalMaterial({ color: '#0a3447', roughness: 0.08, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.12, normalMap: nTex, normalScale: new THREE.Vector2(0.5, 0.5) });
+    themed.push({ m: seaMat, dark: '#0a3447', light: '#1f6f93' });
     const sea = new THREE.Mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), seaMat);
     sea.receiveShadow = true;
     group.add(sea);
+    // shallow turquoise water: a soft radial gradient laid on the sea
+    const glowTex = (inner, outer) => {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+        r.addColorStop(0, inner); r.addColorStop(0.55, inner); r.addColorStop(1, outer);
+        g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    };
+    const lagoonMat = new THREE.MeshStandardMaterial({ map: glowTex('rgba(80,214,206,0.85)', 'rgba(80,214,206,0)'), transparent: true, depthWrite: false, roughness: 0.1, normalMap: nTex, normalScale: new THREE.Vector2(0.3, 0.3) });
+    const lagoon = new THREE.Mesh(new THREE.CircleGeometry(16, 64).rotateX(-Math.PI / 2), lagoonMat);
+    lagoon.position.set(ISLAND.x, 0.02, ISLAND.z); lagoon.renderOrder = 1; group.add(lagoon);
+    // white foam where waves break on the sand
+    const foamMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false });
+    const foam = new THREE.Mesh(new THREE.RingGeometry(8.75, 9.15, 96).rotateX(-Math.PI / 2), foamMat);
+    foam.position.set(ISLAND.x, 0.06, ISLAND.z); foam.renderOrder = 2; group.add(foam);
+    const foam2 = new THREE.Mesh(new THREE.RingGeometry(9.4, 9.55, 96).rotateX(-Math.PI / 2), foamMat.clone());
+    foam2.material.opacity = 0.35; foam2.position.copy(foam.position); foam2.renderOrder = 2; group.add(foam2);
 
+    const noiseTex = (base, spots, n = 2600) => {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < n; i++) { g.fillStyle = spots[i % spots.length]; g.globalAlpha = 0.25 + Math.random() * 0.35; g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t;
+    };
     /* ---------- island ---------- */
     const island = new THREE.Group(); island.position.set(ISLAND.x, 0, ISLAND.z); group.add(island);
     const prof = [V(0, 1.2), V(5.4, 1.2), V(6.6, 1.05), V(7.8, 0.6), V(8.8, 0.05), V(9.8, -0.6)].map(v => new THREE.Vector2(v.x, v.y));
-    const sand = shadow(new THREE.Mesh(new THREE.LatheGeometry(prof, low ? 32 : 64), std('#d6bf8a')));
+    const sand = shadow(new THREE.Mesh(new THREE.LatheGeometry(prof, low ? 32 : 64), std('#ffffff', { map: noiseTex('#e2cc97', ['#c9b07a', '#efdcb0', '#b89d68'], 4000), roughness: 1 })));
     island.add(sand);
-    const grass = shadow(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.08, low ? 32 : 64), themedMat('#3f6b3a', '#6aa35a')));
+    const grass = shadow(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.08, low ? 32 : 64), themedMat('#3f6b3a', '#ffffff', { map: noiseTex('#6ea65a', ['#4f8a42', '#86b86a', '#3e7536', '#a3c77d']) })));
     grass.position.y = 1.22; island.add(grass);
+    const frondTex = (() => {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+        const g = c.getContext('2d');
+        g.strokeStyle = '#fff'; g.lineCap = 'round';
+        for (let y = 20; y < 500; y += 9) {          // leaflets on both sides of the rib
+            const u = y / 512, len = 58 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05));
+            g.lineWidth = 5 - u * 2;
+            g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 - len * 0.6, y + 6, 64 - len, y + 22); g.stroke();
+            g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 + len * 0.6, y + 6, 64 + len, y + 22); g.stroke();
+        }
+        g.lineWidth = 4; g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 512); g.stroke();
+        const t = new THREE.CanvasTexture(c); return t;
+    })();
+    const barkTex = (() => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+        const g = c.getContext('2d'); g.fillStyle = '#8a6a48'; g.fillRect(0, 0, 64, 256);
+        for (let y = 0; y < 256; y += 10) { g.fillStyle = `rgba(60,40,22,${0.35 + Math.random() * 0.3})`; g.fillRect(0, y, 64, 3); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t;
+    })();
+    const leafMat = themedMat('#2f6b35', '#4a9a3e', { side: THREE.DoubleSide, alphaMap: frondTex, alphaTest: 0.45, roughness: 0.65 });
+    const trunkMat = std('#ffffff', { map: barkTex, roughness: 0.95 });
+    const nutMat = std('#5b4a22', { roughness: 0.7 });
     const palm = (x, z, h, lean) => {
         const p = new THREE.Group(); p.position.set(x, 1.2, z); island.add(p);
         const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(V(Math.sin(u * 1.4) * lean, u * h, 0)); }
-        p.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.09, 8), std('#7a5b3a'))));
+        const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.12, 10);
+        const pos0 = tube.attributes.position, uv0 = tube.attributes.uv;   // taper towards the top
+        const curve = new THREE.CatmullRomCurve3(pts), cp = new THREE.Vector3();
+        for (let i = 0; i < pos0.count; i++) { const u = uv0.getX(i); curve.getPoint(u, cp); const k = 1 - u * 0.45; pos0.setXYZ(i, cp.x + (pos0.getX(i) - cp.x) * k, cp.y + (pos0.getY(i) - cp.y) * k, cp.z + (pos0.getZ(i) - cp.z) * k); }
+        tube.computeVertexNormals();
+        p.add(shadow(new THREE.Mesh(tube, trunkMat)));
         const top = pts[8];
-        const leafMat = themedMat('#2f6b35', '#3f9a47', { side: THREE.DoubleSide });
-        for (let k = 0; k < 7; k++) {
-            const leaf = shadow(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.2, 1, 6), leafMat));
+        const n = 11;
+        for (let k = 0; k < n; k++) {
+            const len = 2.3 + Math.random() * 0.6;
+            const leaf = shadow(new THREE.Mesh(new THREE.PlaneGeometry(1.1, len, 2, 10), leafMat));
             const pos = leaf.geometry.attributes.position;
-            for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setZ(i, -((y + 1.1) ** 2) * 0.22); }
-            leaf.geometry.translate(0, 1.1, 0);
+            for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), xx = pos.getX(i), v = (y + len / 2) / len; pos.setZ(i, -(v * v) * len * 0.45 + Math.abs(xx) * 0.25); }
+            leaf.geometry.translate(0, len / 2, 0);
             leaf.geometry.computeVertexNormals();
             leaf.position.copy(top);
-            leaf.rotation.set(1.1, k / 7 * Math.PI * 2, 0, 'YXZ');
+            leaf.rotation.set(0.75 + (k % 2) * 0.35 + Math.random() * 0.15, k / n * Math.PI * 2 + Math.random() * 0.2, 0, 'YXZ');
             p.add(leaf);
+        }
+        for (let k = 0; k < 3; k++) {
+            const nut = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), nutMat));
+            nut.position.copy(top).add(V(Math.cos(k * 2.1) * 0.14, -0.12, Math.sin(k * 2.1) * 0.14)); p.add(nut);
         }
         p.rotation.y = Math.random() * Math.PI * 2;
     };
-    palm(4.2, -3.2, 4.2, 0.8); palm(-4.6, -2.6, 3.6, 0.6); palm(-3.8, 3.6, 4.4, 1.0); palm(5.0, 3.0, 3.4, 0.5); palm(0.8, -4.8, 3.9, 0.7);
+    // rocks on the shore
+    const rockMat = std('#8d8a83', { roughness: 0.95, flatShading: true });
+    for (let k = 0; k < 9; k++) {
+        const a = k / 9 * Math.PI * 2 + 0.3, r = 7.4 + (k % 3) * 0.5;
+        const rk = shadow(new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (k % 4) * 0.15, 0), rockMat));
+        rk.position.set(Math.cos(a) * r, 0.55 - (r - 7.4) * 0.6, Math.sin(a) * r); rk.rotation.set(k, k * 2, 0); rk.scale.y = 0.6;
+        island.add(rk);
+    }
+    palm(4.2, -3.2, 4.2, 0.8); palm(-4.6, -2.6, 3.6, 0.6); palm(-3.8, 3.6, 4.4, 1.0); palm(5.0, 3.0, 3.4, 0.5); palm(0.8, -4.8, 3.9, 0.7); palm(-1.6, -4.4, 3.2, 0.4); palm(5.4, -0.6, 3.0, 0.6);
 
     /* ---------- health post ---------- */
     const post = new THREE.Group(); post.position.copy(ISLAND); group.add(post);
@@ -156,9 +219,9 @@ export function buildMission({ low = false, ultrasound } = {}) {
     anchors.sat = sat;
 
     /* ---------- mainland + hospital ---------- */
-    const land = shadow(new THREE.Mesh(new THREE.BoxGeometry(26, 2, 22), themedMat('#2b3138', '#c9cdd1')));
+    const land = shadow(new THREE.Mesh(new THREE.BoxGeometry(26, 2, 22), themedMat('#2b3138', '#d9dbd6')));
     land.position.set(HOSP.x + 9, 0, -3); group.add(land);
-    const lawn = shadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.06, 20), themedMat('#2f4f33', '#76ab63')));
+    const lawn = shadow(new THREE.Mesh(new THREE.BoxGeometry(5, 0.06, 20), themedMat('#2f4f33', '#ffffff', { map: noiseTex('#6ea65a', ['#4f8a42', '#86b86a', '#3e7536', '#a3c77d']) })));
     lawn.position.set(HOSP.x - 2.6, 1.03, -3); group.add(lawn);
     // hospital building with lit windows
     const winTex = (() => {
@@ -172,11 +235,58 @@ export function buildMission({ low = false, ultrasound } = {}) {
         }
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })();
-    const hospMat = new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.7, emissiveMap: winTex, emissive: '#ffffff', emissiveIntensity: 1.2 });
+    const facade = (() => {   // daytime look: white panels, blue glass, window frames
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#f3f4f2'; g.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 8; y++) {
+            g.fillStyle = '#d9dcd8'; g.fillRect(0, y * 32 + 28, 256, 3);
+            for (let x = 0; x < 8; x++) {
+                const gr = g.createLinearGradient(0, y * 32 + 8, 0, y * 32 + 24);
+                gr.addColorStop(0, '#8fb4cc'); gr.addColorStop(1, '#4f7790');
+                g.fillStyle = '#6b7178'; g.fillRect(x * 32 + 5, y * 32 + 7, 22, 18);
+                g.fillStyle = gr; g.fillRect(x * 32 + 6, y * 32 + 8, 20, 16);
+                g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x * 32 + 6, y * 32 + 8, 8, 16);
+                g.fillStyle = '#6b7178'; g.fillRect(x * 32 + 15, y * 32 + 8, 1.5, 16);
+            }
+        }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    const hospMat = new THREE.MeshStandardMaterial({ color: '#dfe3e6', map: facade, roughness: 0.55, metalness: 0.05, emissiveMap: winTex, emissive: '#ffffff', emissiveIntensity: 1.2 });
+    const roofMat = std('#b9bdc0', { roughness: 0.9 });
     const hosp = shadow(new THREE.Mesh(new THREE.BoxGeometry(9, 9, 5), hospMat));
     hosp.position.set(HOSP.x + 5, 1 + 4.5, -6); group.add(hosp);
     const wing = shadow(new THREE.Mesh(new THREE.BoxGeometry(6, 5, 5), hospMat));
     wing.position.set(HOSP.x + 12, 1 + 2.5, -5); group.add(wing);
+    // roof parapets + plant boxes, entrance canopy
+    [[hosp, 9, 5], [wing, 6, 5]].forEach(([b, w, d]) => {
+        const top = boxM(w + 0.2, 0.35, d + 0.2, roofMat); top.position.copy(b.position); top.position.y += b.geometry.parameters.height / 2 + 0.17; group.add(top);
+        const hv = boxM(1.4, 0.7, 1.0, std('#9aa1a7', { metalness: 0.4, roughness: 0.5 })); hv.position.copy(top.position).add(V(-w / 4, 0.5, 0)); group.add(hv);
+    });
+    const canopy = boxM(4, 0.2, 1.6, std('#ffffff', { roughness: 0.4 })); canopy.position.set(HOSP.x + 5, 3.6, -2.7); group.add(canopy);
+    [-1.8, 1.8].forEach(x => group.add(at(boxM(0.12, 2.6, 0.12, std('#c0c6cc', { metalness: 0.7, roughness: 0.3 })), { position: V(HOSP.x + 5 + x, 2.3, -2.05) })));
+    // coastline in front of the mainland: sloping beach, foam, shallow water
+    const beach = shadow(new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.25, 22), std('#ffffff', { map: noiseTex('#e2cc97', ['#c9b07a', '#efdcb0', '#b89d68'], 4000), roughness: 1 })));
+    beach.position.set(HOSP.x - 5.85, 0.3, -3); beach.rotation.z = 0.33; group.add(beach);
+    const sfoam = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 22).rotateX(-Math.PI / 2), foamMat); sfoam.position.set(HOSP.x - 7.2, 0.06, -3); sfoam.renderOrder = 2; group.add(sfoam);
+    const shallow = new THREE.Mesh(new THREE.PlaneGeometry(6, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: (() => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 0);
+        gr.addColorStop(0, 'rgba(80,214,206,0)'); gr.addColorStop(1, 'rgba(80,214,206,0.8)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 4);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, depthWrite: false, roughness: 0.1 }));
+    shallow.position.set(HOSP.x - 9.7, 0.02, -3); shallow.renderOrder = 1; group.add(shallow);
+    // street trees on the mainland
+    const leafy = themedMat('#2f5a31', '#5e9a4b', { roughness: 0.85, flatShading: true });
+    const tree = (x, z, sc = 1) => {
+        const t = new THREE.Group(); t.position.set(x, 1, z); t.scale.setScalar(sc); group.add(t);
+        t.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 1.6, 8), std('#6b5136'))), { position: V(0, 0.8, 0) }));
+        [[0, 2.1, 0, 0.95], [0.45, 1.8, 0.2, 0.7], [-0.4, 1.85, -0.15, 0.72], [0.05, 2.6, 0.1, 0.6]].forEach(([a, b, c, r]) => {
+            const g = new THREE.IcosahedronGeometry(r, 1); const ps = g.attributes.position;
+            for (let i = 0; i < ps.count; i++) { const k = 1 + (Math.sin(ps.getX(i) * 9 + ps.getY(i) * 7) * 0.08); ps.setXYZ(i, ps.getX(i) * k, ps.getY(i) * k, ps.getZ(i) * k); }
+            g.computeVertexNormals();
+            t.add(at(shadow(new THREE.Mesh(g, leafy)), { position: V(a, b, c) }));
+        });
+    };
+    [[HOSP.x - 2.4, -12.5, 1.1], [HOSP.x - 2.6, 4.5, 0.9], [HOSP.x + 0.8, -11, 1.2], [HOSP.x + 17, 3.5, 1.1], [HOSP.x + 19, -1, 1], [HOSP.x + 9.5, 4.8, 0.9]].forEach(a => tree(...a));
     const hsign = new THREE.Group(); hsign.position.set(HOSP.x + 5, 8.2, -3.45); group.add(hsign);
     const red = std('#e11d48', { emissive: '#e11d48', emissiveIntensity: 1.2 });
     hsign.add(boxM(1.3, 0.38, 0.1, red)); hsign.add(boxM(0.38, 1.3, 0.1, red));
@@ -280,6 +390,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
     function update(t, s) {
         // s: { net: 'sat'|'ground', linkOn, travel (s), gesture: {theta, phi}, showPackets }
         nTex.offset.set(t * 0.004, t * 0.006);
+        foam.scale.setScalar(1 + Math.sin(t * 0.9) * 0.008); foamMat.opacity = 0.55 + Math.sin(t * 0.9) * 0.15;
         sat.position.y = SAT.y + Math.sin(t * 0.6) * 0.15;
         sat.rotation.y = Math.sin(t * 0.2) * 0.1;
         const satOn = s.net === 'sat', on = s.linkOn;
@@ -319,7 +430,8 @@ export function buildMission({ low = false, ultrasound } = {}) {
     function setTheme(th) {
         const light = th === 'light';
         themed.forEach(({ m, dark, light: l }) => m.color.set(light ? l : dark));
-        hospMat.emissiveIntensity = light ? 0.15 : 1.2;
+        hospMat.emissiveIntensity = light ? 0 : 1.2;
+        hospMat.map = light ? facade : null; hospMat.needsUpdate = true;
         lines.sat.forEach(l => l.material.color.set(light ? '#0891b2' : '#4de8ff'));
         lines.ground.forEach(l => l.material.color.set(light ? '#059669' : '#2ee6a6'));
         pkFwd.material.color.set(light ? '#0891b2' : '#4de8ff');

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, Stars, PerformanceMonitor } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, Stars, PerformanceMonitor, Sky } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
@@ -139,7 +139,8 @@ function World({ sim, ultrasound, low, onFrame }) {
     return (
         <>
             <color attach="background" args={[light ? '#cfe3ef' : '#03060a']} />
-            <fog attach="fog" args={[light ? '#cfe3ef' : '#03060a', 45, 160]} />
+            <fog attach="fog" args={[light ? '#cfe1ec' : '#03060a', 55, 190]} />
+            {light && <Sky distance={280} sunPosition={[-18, 28, 16]} turbidity={5} rayleigh={0.9} mieCoefficient={0.004} mieDirectionalG={0.82} />}
             {!light && <Stars radius={90} depth={40} count={low ? 1500 : 3500} factor={3} saturation={0} fade speed={0.4} />}
             <hemisphereLight args={[light ? '#ffffff' : '#7aa7d8', light ? '#8a9a7a' : '#0b1420', light ? 1.1 : 0.35]} />
             <directionalLight position={light ? [-18, 28, 16] : [-14, 20, 10]} intensity={light ? 3.0 : 1.1} color={light ? '#fff4e2' : '#a9c8ff'} castShadow={!low}
