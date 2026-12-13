@@ -274,7 +274,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         const [a, top] = prof(Math.max(-760, Math.min(520, x)));
         const r = y / (a * 1.25), ridge = Math.exp(-r * r * 1.5), along = Math.exp(-((x / 1150) ** 4));
         const d = Math.hypot(x, y), calm = 1 - Math.exp(-((d / 260) ** 2));
-        return BOTTOM + (top - BOTTOM) * ridge * (0.3 + 0.7 * along) + calm * 22 * Math.sin(x * 0.0045 + 0.6) * Math.cos(y * 0.006);
+        return Math.max(BOTTOM + 6, BOTTOM + (top - BOTTOM) * ridge * (0.3 + 0.7 * along) + calm * ridge * 22 * Math.sin(x * 0.0045 + 0.6) * Math.cos(y * 0.006));
     };
     const skinGeo = new THREE.PlaneGeometry(3400, 2200, low ? 60 : 96, low ? 40 : 62);
     { const P = skinGeo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, skinZ(P.getX(i), P.getY(i))); skinGeo.computeVertexNormals(); }
@@ -285,7 +285,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uOpacity; varying vec3 vP;
             void main() {
                 float d = length(vP.xy * vec2(0.62, 1.0));
-                float fade = smoothstep(1250.0, 180.0, d);
+                float fade = smoothstep(1000.0, 150.0, d) * smoothstep(1700.0, 1350.0, abs(vP.x)) * smoothstep(1100.0, 850.0, abs(vP.y));
                 float h = clamp((vP.z + 232.0) / 232.0, 0.0, 1.0);
                 float pulse = exp(-pow((d - mod(uTime * 240.0, 1500.0)) / 50.0, 2.0)) * 0.7;
                 float glow = exp(-pow(d / 140.0, 2.0)) * 0.9;

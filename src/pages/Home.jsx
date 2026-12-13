@@ -84,7 +84,7 @@ export default function Home() {
         gsap.utils.toArray('[data-chapter]').forEach(el => {
             const name = el.dataset.chapter;
             ScrollTrigger.create({
-                trigger: el, start: 'top 55%', end: 'bottom 55%',
+                trigger: el, start: 'top 35%', end: 'bottom 35%',
                 onEnter: () => applyRef.current(name),
                 onEnterBack: () => applyRef.current(name)
             });
@@ -202,7 +202,7 @@ export default function Home() {
                 <section id="anatomy" className="relative">
                     <div className="mx-auto max-w-[1400px] px-5 pt-24 md:px-8">
                         <div data-reveal className="max-w-xl md:ml-auto">
-                            <p className="kicker">03 · {t('Anatomy', 'Anatomie')}</p>
+                            <p className="kicker">{t('Anatomy', 'Anatomie')}</p>
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('Six motors.', 'Six moteurs.')} <span className="text-gradient">{t('One job each.', 'Un rôle chacun.')}</span></h2>
                         </div>
                     </div>
@@ -264,7 +264,7 @@ export default function Home() {
                 <section data-chapter="specs" className="relative py-32">
                     <div className="mx-auto max-w-[1400px] px-5 md:px-8">
                         <div data-reveal className="mx-auto max-w-3xl text-center">
-                            <p className="kicker">07 · {t('Numbers', 'Chiffres')}</p>
+                            <p className="kicker">{t('Numbers', 'Chiffres')}</p>
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('In four numbers.', 'En quatre chiffres.')}</h2>
                         </div>
                         <div data-reveal className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
@@ -320,7 +320,7 @@ function Chapter({ id, name, side, index, kicker, title, children, warn }) {
         <section id={id} data-chapter={name} className="relative flex min-h-[110svh] items-end py-16 md:items-center md:py-24">
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
                 <div data-reveal className={`max-w-xl ${side === 'right' ? 'md:ml-auto' : ''} rounded-3xl md:rounded-none glass-strong md:bg-transparent md:border-0 md:backdrop-blur-none p-6 md:p-0`}>
-                    <p className={`kicker ${warn ? 'text-amber' : ''}`}>{index} · {kicker}</p>
+                    <p className={`kicker ${warn ? 'text-amber' : ''}`}>{kicker}</p>
                     <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{title}</h2>
                     <div className="prose-otelo mt-6 text-[1.05rem]">{children}</div>
                 </div>
