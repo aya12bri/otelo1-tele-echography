@@ -9,7 +9,7 @@ export const getTheme = () => theme;
 export function setTheme(t) {
     theme = t;
     document.documentElement.classList.toggle('light', t === 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f2f5f8' : '#04070a');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#efe6d6' : '#04070a');
     try { localStorage.setItem('otelo-theme', t); } catch (e) { /* private mode */ }
     subs.forEach(f => f());
 }

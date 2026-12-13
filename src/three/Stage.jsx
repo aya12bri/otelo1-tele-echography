@@ -190,14 +190,14 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
 
     return (
         <>
-            <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />
-            <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 16, 40]} />
+            <color attach="background" args={[light ? '#eadfcb' : '#04070a']} />
+            <fog attach="fog" args={[light ? '#eadfcb' : '#04070a', 16, 40]} />
             <ambientLight intensity={light ? 0.55 : 0.12} />
-            <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
+            <hemisphereLight args={['#fff6e6', '#c9b38f', light ? 0.7 : 0]} />
             <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
                 shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02}
                 shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
-            <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
+            <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#ffe2b0' : '#38d9ff'} />
             <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
             <pointLight position={[0, 0.6, 2.5]} intensity={light ? 0.6 : 3} distance={6} color="#4de8ff" />
             <Environment resolution={256} frames={1} environmentIntensity={0.55}>
@@ -216,12 +216,12 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
             <group position-y={floor}>
                 <mesh rotation-x={-Math.PI / 2} receiveShadow position-y={-0.005}>
                     <circleGeometry args={[40, 64]} />
-                    <meshStandardMaterial color={light ? '#dde5eb' : '#05090c'} roughness={light ? 0.7 : 0.38} metalness={light ? 0.05 : 0.6} />
+                    <meshStandardMaterial color={light ? '#e2d4bc' : '#05090c'} roughness={light ? 0.7 : 0.38} metalness={light ? 0.05 : 0.6} />
                 </mesh>
                 <Grid infiniteGrid fadeDistance={26} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
-                    cellColor={light ? '#c3d0da' : '#0c2f37'} sectionColor={light ? '#0891b2' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
+                    cellColor={light ? '#d2c1a2' : '#0c2f37'} sectionColor={light ? '#b08d5a' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
             </group>
-            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.5 : 0.35} color={light ? '#0891b2' : '#7fefff'} />
+            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.45 : 0.35} color={light ? '#c2410c' : '#7fefff'} />
 
             <Driver director={director} telemetry={telemetry} model={model} />
         </>

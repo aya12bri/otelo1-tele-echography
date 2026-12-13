@@ -166,7 +166,9 @@ export default function Home() {
                             <p className="mono text-[0.7rem] font-medium uppercase tracking-[0.3em] text-cyan md:text-[0.78rem] md:tracking-[0.42em]">{t('Tele-echography robot', 'Robot de télé-échographie')}</p>
                             <h1 className="mt-7 text-[clamp(2.6rem,5.4vw,5.2rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
                                 <span className="md:whitespace-nowrap">{t('The expert is far away.', 'L’expert est loin.')}</span><br />
-                                <span className="hero-accent md:whitespace-nowrap">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
+                                <span className="hero-accent hand-ink md:whitespace-nowrap">{t('Their hands are here.', 'Ses mains sont ici.')}
+                                    <svg className="squiggle" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13 C 40 5, 70 17, 110 10 S 180 4, 220 11 S 275 15, 297 7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
+                                </span>
                             </h1>
                             <p className="mt-7 max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.3rem)] leading-relaxed text-soft">{t('From afar, the sonographer guides the probe. OTELO 1 copies every gesture in real time, on the patient.', 'À distance, l’échographiste guide la sonde. OTELO 1 reproduit ses gestes en temps réel au contact du patient.')}</p>
                             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">

@@ -739,11 +739,11 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         const light = th === 'light';
         const blend = light ? THREE.NormalBlending : THREE.AdditiveBlending;
         holoMat.uniforms.uColor.value.set(light ? '#0e7490' : holoColor);
-        holoSkin.uniforms.uColor.value.set(light ? '#0369a1' : '#2fd6ff');
+        holoSkin.uniforms.uColor.value.set(light ? '#8a6a3a' : '#2fd6ff');
         holoSkin.uniforms.uOpacity.value = light ? 0.06 : 0.05;
         holoEdgeMat.color.set(light ? '#0e7490' : holoColor);
         holoEdgeMat.opacity = light ? 0.55 : 0.35;
-        wire.material.uniforms.uColor.value.set(light ? '#0369a1' : '#2fd6ff');
+        wire.material.uniforms.uColor.value.set(light ? '#8a6a3a' : '#2fd6ff');
         wire.material.uniforms.uOpacity.value = light ? 0.35 : 0.42;
         beam.material.color.set(light ? '#0284c7' : '#38bdf8');
         beam.material.opacity = light ? 0.22 : 0.32;
