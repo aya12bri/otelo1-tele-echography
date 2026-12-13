@@ -13,12 +13,27 @@ const isLight = () => document.documentElement.classList.contains('light');
 const fgA = a => (isLight() ? `rgba(11,24,36,${a})` : `rgba(255,255,255,${a})`);
 const NAMES = ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'];
 const ROLES = [
-    ['slide x · contact point', 'glissière x · point de contact'],
-    ['slide y · contact point', 'glissière y · point de contact'],
-    ['direction of the lean', 'direction de l’inclinaison'],
-    ['amount of tilt', 'quantité d’inclinaison'],
-    ['image plane rotation', 'rotation du plan de coupe'],
-    ['push on the skin', 'appui sur la peau']
+    ['left / right', 'gauche / droite'],
+    ['forward / back', 'avant / arrière'],
+    ['direction of the tilt', 'direction de l’inclinaison'],
+    ['how much it tilts', 'combien elle penche'],
+    ['spins the probe on itself', 'fait tourner la sonde sur elle-même'],
+    ['presses on the skin', 'appuie sur la peau']
+];
+const GROUPS = [
+    ['3 slides: the probe moves', '3 translations : la sonde se déplace', 'move', [0, 1, 5]],
+    ['3 rotations: the probe turns', '3 rotations : la sonde tourne', 'rotate', [2, 3, 4]]
+];
+const DEMOS = {
+    exam: ['Exam', 'Examen', 'play', 'The probe sweeps the belly, as in a real exam.', 'La sonde balaie le ventre, comme pendant un vrai examen.'],
+    pivot: ['Fixed point', 'Point fixe', 'rotate', 'The probe tilts around one point of the skin: it never slides.', 'La sonde penche autour d’un seul point de la peau : elle ne glisse jamais.'],
+    cross: ['Singularity', 'Singularité', 'alert', 'The probe passes vertical: R1 must spin very fast. That is the singularity.', 'La sonde passe à la verticale : R1 doit tourner très vite. C’est la singularité.']
+};
+const LAYERS = [
+    ['axes', 'Motor axes', 'Axes des moteurs', 'coloured arrows on each motor', 'flèches de couleur sur chaque moteur'],
+    ['beam', 'Ultrasound beam', 'Faisceau d’ultrasons', 'what the probe “sees”', 'ce que la sonde « voit »'],
+    ['cone', 'Reachable zone', 'Zone atteignable', 'every direction the probe can aim', 'toutes les directions possibles'],
+    ['housing', 'Housing', 'Boîtier', 'the box that hides P1 and P2', 'la boîte qui cache P1 et P2']
 ];
 const TIPS = {
     0: ['P1 · slide along x (±25 mm)', 'P1 · glissière selon x (±25 mm)'],
@@ -30,7 +45,7 @@ const TIPS = {
     housing: ['Housing · contains the P1/P2 slides', 'Boîtier · contient les glissières P1/P2'],
     rcm: ['RCM · the point the probe pivots about', 'RCM · le point autour duquel la sonde pivote']
 };
-const VIEWS = [['lab', '3/4', '3/4'], ['top', 'Top', 'Dessus'], ['side', 'Side', 'Côté'], ['wrist', 'Wrist', 'Poignet'], ['probe', 'Probe', 'Sonde'], ['rcm', 'RCM', 'RCM']];
+const VIEWS = [['lab', '3/4', '3/4'], ['top', 'Top', 'Dessus'], ['side', 'Side', 'Côté'], ['wrist', 'Wrist', 'Poignet'], ['probe', 'Probe', 'Sonde']];
 
 const toDisp = (q, j) => (K.SIGMA[j] ? q[j] : (((q[j] / D) + 540) % 360) - 180);
 const fromDisp = (v, j) => (K.SIGMA[j] ? v : v * D);
@@ -43,7 +58,7 @@ export default function Lab() {
         const preset = PRESETS[params.get('pose')] || PRESETS.report;
         const scene = ['studio', 'clinic', 'bench', 'ward'].includes(params.get('scene')) ? params.get('scene') : 'ward';
         const d = createDirector({
-            shot: SHOTS.lab, scene, q: preset.slice(), anim: null, telRate: 0.05,
+            shot: scene === 'ward' ? SHOTS.room : SHOTS.lab, shotOffset: [innerWidth >= 1024 ? 0.12 : 0, 0], scene, q: preset.slice(), anim: null, telRate: 0.05,
             show: { axes: true, beam: true, cone: false, frames: false, patient: true, housing: true, rcm: true }
         });
         const a = params.get('anim');
@@ -85,7 +100,7 @@ export default function Lab() {
     const wiggle = (j) => { director.play('wiggle', { joint: j, from: director.q.slice() }); highlight(j, 3400); };
     const preset = (name) => director.goto(PRESETS[name]);
     const toggleShow = (k) => { const s = { ...director.show, [k]: !director.show[k] }; director.show = s; setShow(s); };
-    const pickScene = (s) => { director.scene = s; setScene(s); };
+    const pickScene = (s) => { director.scene = s; setScene(s); director.fly(s === 'ward' ? 'room' : 'lab'); };
     const toggleXray = () => { director.xray = !director.xray; setXray(director.xray); };
     const setAlpha = (v) => { setAlphaDeg(v); director.alpha = v * D; };
     const play = (a) => (director.anim === a ? director.stop() : director.play(a, a === 'cross' ? { dur: 7 } : {}));
@@ -108,7 +123,7 @@ export default function Lab() {
                 </div>
             )}
 
-            <div className="pointer-events-none absolute left-1/2 top-20 z-20 -translate-x-1/2 max-lg:hidden">
+            <div className={`pointer-events-none absolute left-1/2 top-20 z-20 -translate-x-1/2 transition-[left] duration-500 max-lg:hidden ${panelOpen ? 'lg:left-[calc(50%+187px)]' : ''}`}>
                 <StatusPill tel={tel} className="glass-strong" />
             </div>
 
@@ -117,39 +132,47 @@ export default function Lab() {
                 lg:bottom-4 lg:left-4 lg:top-20 lg:w-[350px] lg:rounded-2xl
                 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[52%] max-lg:rounded-t-3xl ${panelOpen ? '' : 'lg:-translate-x-[110%]'}`} aria-label={t('Controls', 'Commandes')}>
                 <div className="flex items-center gap-1 border-b border-line p-2" role="tablist">
-                    {[['joints', 'sliders', t('Joints', 'Axes')], ['doctor', 'hand', t('Doctor', 'Médecin')], ['scene', 'layers', t('Scene', 'Scène')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
+                    {[['joints', 'sliders', t('Motors', 'Moteurs')], ['doctor', 'hand', t('Steer', 'Piloter')], ['scene', 'eye', t('Display', 'Affichage')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
                         <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
+                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[0.82rem] font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
                             <Icon name={icon} className="h-4 w-4" />{label}
                         </button>
                     ))}
-                    <button className="ml-1 hidden h-8 w-8 place-items-center rounded-lg text-mute hover:text-fg lg:grid" onClick={() => setPanelOpen(false)} aria-label={t('Hide panel', 'Masquer le panneau')}><Icon name="arrowL" className="h-4 w-4" /></button>
+                    <button className="ml-1 hidden h-8 w-8 place-items-center rounded-lg text-mute hover:text-fg lg:grid" onClick={() => { setPanelOpen(false); director.shotOffset = [0, 0]; }} aria-label={t('Hide panel', 'Masquer le panneau')}><Icon name="arrowL" className="h-4 w-4" /></button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4" data-lenis-prevent>
                     {tab === 'joints' && (
-                        <div className="space-y-3">
-                            {NAMES.map((n, j) => {
-                                const [lo, hi, step] = LIMITS[j];
-                                const v = toDisp(tel.q, j);
-                                return (
-                                    <div key={n} className={`rounded-xl p-2.5 transition-colors ${hl === j ? 'bg-fg/[0.06] ring-1 ring-inset ring-fg/10' : ''}`}>
-                                        <div className="mb-2 flex items-center justify-between gap-2">
-                                            <button className="group flex items-center gap-2 text-left" onClick={() => wiggle(j)} title={t('Show me', 'Montre-moi')}>
-                                                <span className="mono text-xs font-semibold" style={{ color: JOINT_COLORS[j] }}>{n}</span>
-                                                <span className="text-xs text-mute group-hover:text-soft">{ROLES[j][L]}</span>
-                                            </button>
-                                            <span className="mono num text-xs text-fg">{fmt(v, 1, lang)}{K.SIGMA[j] ? ' mm' : '°'}</span>
-                                        </div>
-                                        <input type="range" className="range" min={lo} max={hi} step={step} value={v}
-                                            style={{ '--p': `${(v - lo) / (hi - lo) * 100}%` }}
-                                            onChange={e => setJoint(j, +e.target.value)} aria-label={`${n} · ${ROLES[j][L]}`} />
-                                    </div>
-                                );
-                            })}
-                            <div className="pt-2">
-                                <p className="mb-2 mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Poses', 'Poses')}</p>
+                        <div className="space-y-5">
+                            <p className="text-sm leading-relaxed text-soft">{t('OTELO 1 has 6 motors. Drag a slider, or click a name to see that motor move.', 'OTELO 1 a 6 moteurs. Glissez un curseur, ou cliquez un nom pour voir ce moteur bouger.')}</p>
+                            {GROUPS.map(([gen, gfr, gic, js]) => (
+                                <div key={gen}>
+                                    <p className="mb-1.5 flex items-center gap-2 text-[0.82rem] font-semibold"><Icon name={gic} className="h-4 w-4 text-cyan" />{L ? gfr : gen}</p>
+                                    {js.map(j => {
+                                        const n = NAMES[j];
+                                        const [lo, hi, step] = LIMITS[j];
+                                        const v = toDisp(tel.q, j);
+                                        return (
+                                            <div key={n} className={`rounded-xl px-2.5 py-2 transition-colors ${hl === j ? 'bg-fg/[0.06] ring-1 ring-inset ring-fg/10' : ''}`}>
+                                                <div className="mb-1.5 flex items-center justify-between gap-2">
+                                                    <button className="group flex items-center gap-2 text-left" onClick={() => wiggle(j)} title={t('Show me', 'Montre-moi')}>
+                                                        <span className="grid h-6 min-w-8 place-items-center rounded-md px-1 text-xs font-semibold" style={{ color: JOINT_COLORS[j], background: `color-mix(in srgb, ${JOINT_COLORS[j]} 14%, transparent)` }}>{n}</span>
+                                                        <span className="text-[0.85rem] text-fg">{ROLES[j][L]}</span>
+                                                        <Icon name="play" className="h-3 w-3 text-mute opacity-0 transition-opacity group-hover:opacity-100" />
+                                                    </button>
+                                                    <span className="num text-xs text-soft">{fmt(v, 1, lang)}{K.SIGMA[j] ? ' mm' : '°'}</span>
+                                                </div>
+                                                <input type="range" className="range" min={lo} max={hi} step={step} value={v}
+                                                    style={{ '--p': `${(v - lo) / (hi - lo) * 100}%` }}
+                                                    onChange={e => setJoint(j, +e.target.value)} aria-label={`${n} · ${ROLES[j][L]}`} />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                            <div>
+                                <p className="mb-2 text-[0.82rem] font-semibold">{t('Ready-made positions', 'Positions prêtes')}</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {[['rest', t('Rest', 'Repos')], ['perp', t('Vertical', 'Verticale')], ['report', t('Report pose', 'Pose du rapport')], ['max', t('Max tilt', 'Incl. max')]].map(([k, l]) => (
+                                    {[['rest', t('Rest', 'Repos')], ['perp', t('Probe vertical', 'Sonde verticale')], ['report', t('Typical exam', 'Examen type')], ['max', t('Max tilt', 'Inclinaison max')]].map(([k, l]) => (
                                         <button key={k} className="chip" onClick={() => preset(k)}>{l}</button>
                                     ))}
                                 </div>
@@ -160,34 +183,45 @@ export default function Lab() {
                     {tab === 'scene' && (
                         <div className="space-y-6">
                             <div>
-                                <p className="mb-2 mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Environment', 'Environnement')}</p>
+                                <p className="mb-2 text-[0.82rem] font-semibold">{t('Where is the robot?', 'Où est le robot ?')}</p>
                                 <div className="grid grid-cols-2 gap-2">
-                                    {[['ward', t('Exam room', 'Salle d’examen')], ['studio', t('Hologram', 'Hologramme')], ['clinic', t('Simple clinic', 'Clinique simple')], ['bench', t('Lab bench', 'Paillasse')]].map(([k, l]) => (
-                                        <button key={k} className={`chip justify-center px-2 ${scene === k ? 'on' : ''}`} onClick={() => pickScene(k)}>{l}</button>
+                                    {[['ward', 'hospital', t('Exam room', 'Salle d’examen'), t('realistic', 'réaliste')], ['studio', 'cube', t('Hologram', 'Hologramme'), t('to see the parts', 'pour voir les pièces')]].map(([k, ic, l, sub]) => (
+                                        <button key={k} onClick={() => pickScene(k)} aria-pressed={scene === k}
+                                            className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${scene === k ? 'border-cyan bg-cyan/10' : 'border-line hover:border-fg/30'}`}>
+                                            <Icon name={ic} className={`h-4 w-4 ${scene === k ? 'text-cyan' : 'text-soft'}`} />
+                                            <span className="text-sm font-semibold">{l}</span>
+                                            <span className="text-xs text-mute">{sub}</span>
+                                        </button>
                                     ))}
                                 </div>
                             </div>
                             <div>
-                                <p className="mb-2 mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Overlays', 'Calques')}</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {[['axes', t('Joint axes', 'Axes')], ['beam', t('Ultrasound', 'Ultrasons')], ['cone', t('Reach cone', 'Cône atteignable')], ['frames', t('DH frames', 'Repères DH')], ['housing', t('Housing', 'Boîtier')], ['patient', t('Patient', 'Patient')]].map(([k, l]) => (
-                                        <button key={k} className={`chip ${show[k] ? 'on' : ''}`} aria-pressed={show[k]} onClick={() => toggleShow(k)}>{l}</button>
+                                <p className="mb-1 text-[0.82rem] font-semibold">{t('Show or hide', 'Afficher ou cacher')}</p>
+                                <div className="divide-y divide-line">
+                                    {[...LAYERS, ...(scene === 'ward' ? [] : [['patient', 'Patient', 'Patient', 'the belly under the probe', 'le ventre sous la sonde']])].map(([k, en, fr, den, dfr]) => (
+                                        <Toggle key={k} on={!!show[k]} onClick={() => toggleShow(k)} label={L ? fr : en} desc={L ? dfr : den} />
                                     ))}
-                                    <button className={`chip col-span-2 justify-center ${xray ? 'on' : ''}`} aria-pressed={xray} onClick={toggleXray}><Icon name="xray" className="h-4 w-4" />{t('X-ray view', 'Vue rayons X')}</button>
+                                    <Toggle on={xray} onClick={toggleXray} label={t('See through', 'Voir à travers')} desc={t('makes the housing transparent', 'rend le boîtier transparent')} />
                                 </div>
                             </div>
-                            <div>
-                                <div className="mb-2 flex items-baseline justify-between">
-                                    <p className="mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Wrist angle α', 'Angle du poignet α')}</p>
-                                    <span className="mono num text-xs text-cyan">{fmt(alphaDeg, 1, lang)}° · max {fmt(2 * alphaDeg, 1, lang)}°</span>
+                            <details className="group rounded-xl border border-line p-3">
+                                <summary className="cursor-pointer list-none text-[0.82rem] font-semibold text-soft group-open:text-fg">{t('For engineers', 'Pour les ingénieurs')} <span className="text-mute">+</span></summary>
+                                <div className="mt-3 space-y-4">
+                                    <Toggle on={!!show.frames} onClick={() => toggleShow('frames')} label={t('DH frames', 'Repères DH')} desc={t('one x-y-z frame per joint', 'un repère x-y-z par articulation')} />
+                                    <div>
+                                        <div className="mb-2 flex items-baseline justify-between">
+                                            <p className="text-xs text-soft">{t('Wrist angle α', 'Angle du poignet α')}</p>
+                                            <span className="num text-xs text-cyan">{fmt(alphaDeg, 1, lang)}° · max {fmt(2 * alphaDeg, 1, lang)}°</span>
+                                        </div>
+                                        <input type="range" className="range" min="20" max="44" step="0.1" value={alphaDeg} style={{ '--p': `${(alphaDeg - 20) / 24 * 100}%` }} onChange={e => setAlpha(+e.target.value)} aria-label="α" />
+                                        <button className="chip mt-3" onClick={() => setAlpha(42.7)}>{t('Back to 42.7°', 'Revenir à 42,7°')}</button>
+                                    </div>
                                 </div>
-                                <input type="range" className="range" min="20" max="44" step="0.1" value={alphaDeg} style={{ '--p': `${(alphaDeg - 20) / 24 * 100}%` }} onChange={e => setAlpha(+e.target.value)} aria-label="α" />
-                                <button className="chip mt-3" onClick={() => setAlpha(42.7)}>{t('Back to 42.7°', 'Revenir à 42,7°')}</button>
-                            </div>
+                            </details>
                             <div className="sm:hidden">
-                                <p className="mb-2 mono text-[0.65rem] uppercase tracking-[0.18em] text-mute">{t('Camera', 'Caméra')}</p>
+                                <p className="mb-2 text-[0.82rem] font-semibold">{t('Camera', 'Caméra')}</p>
                                 <div className="grid grid-cols-3 gap-2">
-                                    {VIEWS.map(([k, en, fr]) => <button key={k} className="chip justify-center" onClick={() => director.fly(k)}>{L ? fr : en}</button>)}
+                                    {VIEWS.map(([k, en, fr]) => <button key={k} className="chip justify-center" onClick={() => director.fly(k === 'lab' && scene === 'ward' ? 'room' : k)}>{L ? fr : en}</button>)}
                                 </div>
                             </div>
                         </div>
@@ -196,24 +230,45 @@ export default function Lab() {
                 </div>
             </aside>
             {!panelOpen && (
-                <button className="absolute left-4 top-20 z-30 btn btn-ghost btn-sm max-lg:hidden" onClick={() => setPanelOpen(true)}><Icon name="sliders" className="h-4 w-4" />{t('Controls', 'Commandes')}</button>
+                <button className="absolute left-4 top-20 z-30 btn btn-ghost btn-sm max-lg:hidden" onClick={() => { setPanelOpen(true); director.shotOffset = [innerWidth >= 1024 ? 0.12 : 0, 0]; }}><Icon name="sliders" className="h-4 w-4" />{t('Controls', 'Commandes')}</button>
             )}
 
-            {/* ---------- animation / camera bar ---------- */}
-            <div className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full glass-strong p-1.5 lg:bottom-4 max-lg:top-[calc(52%-3.6rem)]">
-                {[['exam', 'play', t('Exam', 'Examen')], ['pivot', 'rotate', t('Pivot', 'Pivot')], ['cross', 'alert', t('Singularity', 'Singularité')]].map(([a, icon, l]) => (
-                    <button key={a} onClick={() => play(a)} className={`chip border-0 max-sm:px-3 ${tel.anim === a ? 'on' : ''}`}>
-                        <Icon name={tel.anim === a ? 'stop' : icon} className="h-3.5 w-3.5" />{l}
-                    </button>
-                ))}
-                <span className="mx-1 h-5 w-px bg-line max-sm:hidden" />
-                <div className="flex items-center gap-1 max-sm:hidden">
-                    {VIEWS.map(([k, en, fr]) => (
-                        <button key={k} className="chip border-0 px-2.5" onClick={() => director.fly(k)}>{L ? fr : en}</button>
+            {/* ---------- demos + camera, with a line saying what is happening ---------- */}
+            <div className={`absolute left-1/2 z-30 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-500 lg:bottom-4 max-lg:top-[calc(52%-3.6rem)] ${panelOpen ? 'lg:left-[calc(50%+187px)]' : ''}`}>
+                <p key={tel.anim || 'none'} className="glass-strong rounded-full px-4 py-1.5 text-center text-[0.82rem] text-soft max-lg:hidden" style={{ animation: 'fadeUp .4s var(--ease-out-expo) both' }}>
+                    {tel.anim && DEMOS[tel.anim] ? <><strong className="text-fg">{DEMOS[tel.anim][L]} : </strong>{DEMOS[tel.anim][3 + L]}</> : t('Start a demo, or move the motors on the left. Drag the 3D to turn it.', 'Lancez une démo, ou bougez les moteurs à gauche. Glissez la 3D pour la tourner.')}
+                </p>
+                <div className="flex items-center gap-1.5 rounded-full glass-strong p-1.5">
+                    <span className="px-2 text-xs font-semibold text-mute max-sm:hidden">{t('Demos', 'Démos')}</span>
+                    {Object.entries(DEMOS).map(([a, [en, fr, icon]]) => (
+                        <button key={a} onClick={() => play(a)} className={`chip border-0 max-sm:px-3 ${tel.anim === a ? 'on' : ''}`}>
+                            <Icon name={tel.anim === a ? 'stop' : icon} className="h-3.5 w-3.5" />{L ? fr : en}
+                        </button>
                     ))}
+                    <span className="mx-1 h-5 w-px bg-line max-sm:hidden" />
+                    <span className="flex items-center gap-1 px-1 text-xs font-semibold text-mute max-sm:hidden"><Icon name="camera" className="h-3.5 w-3.5" />{t('View', 'Vue')}</span>
+                    <div className="flex items-center gap-1 max-sm:hidden">
+                        {VIEWS.map(([k, en, fr]) => (
+                            <button key={k} className="chip border-0 px-2.5" onClick={() => director.fly(k === 'lab' && scene === 'ward' ? 'room' : k)}>{L ? fr : en}</button>
+                        ))}
+                    </div>
                 </div>
             </div>
         </div>
+    );
+}
+
+function Toggle({ on, onClick, label, desc }) {
+    return (
+        <button onClick={onClick} aria-pressed={on} className="flex w-full items-center gap-3 py-2.5 text-left">
+            <span className="flex-1">
+                <span className="block text-sm font-medium">{label}</span>
+                {desc && <span className="block text-xs text-mute">{desc}</span>}
+            </span>
+            <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-cyan' : 'bg-fg/20'}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[1.1rem]' : 'left-0.5'}`} />
+            </span>
+        </button>
     );
 }
 
@@ -352,7 +407,7 @@ function DoctorTab({ director, tel, t, lang }) {
     };
     return (
         <div className="space-y-5">
-            <p className="text-sm leading-relaxed text-soft">{t('Drag the dot to aim the probe.', 'Glissez le point pour orienter la sonde.')}</p>
+            <p className="text-sm leading-relaxed text-soft">{t('Do what the expert does: drag the white dot to aim the probe. The centre = probe vertical, the edge = maximum tilt. Red = zone where the robot struggles.', 'Faites comme l’expert : glissez le point blanc pour orienter la sonde. Au centre = sonde verticale, au bord = inclinaison max. Rouge = zone où le robot a du mal.')}</p>
             <canvas ref={pad} className="mx-auto block aspect-square w-full max-w-[260px] cursor-grab touch-none rounded-full shadow-[0_0_60px_-20px_#4de8ff]"
                 onPointerDown={e => { drag.current = true; e.currentTarget.setPointerCapture(e.pointerId); fromEvent(e); }}
                 onPointerMove={e => drag.current && fromEvent(e)}

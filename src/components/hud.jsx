@@ -15,14 +15,14 @@ export function jointValue(q, j, lang) {
 }
 
 export const STATUS_TEXT = {
-    nominal: ['Nominal', 'Nominal'],
+    nominal: ['Ready: move a motor or start a demo', 'Prêt : bougez un moteur ou lancez une démo'],
     exam: ['Exam in progress: the robot copies the expert', 'Examen en cours : le robot copie l’expert'],
-    pivot: ['Pivoting about the contact point (RCM)', 'Pivot autour du point de contact (RCM)'],
-    crossing: ['Crossing the vertical…', 'Passage par la verticale…'],
-    central: ['Central singularity: R1 and R3 aligned', 'Singularité centrale : R1 et R3 alignés'],
-    nearCentral: ['Near the central singularity', 'Proche de la singularité centrale'],
-    peripheral: ['Peripheral singularity: maximum tilt', 'Singularité périphérique : inclinaison max'],
-    overSpeed: ['Wrist over-speed!', 'Survitesse du poignet !'],
+    pivot: ['The probe pivots on one point of the skin', 'La sonde pivote sur un seul point de la peau'],
+    crossing: ['The probe passes through vertical…', 'La sonde passe à la verticale…'],
+    central: ['Blocked: probe vertical, R1 and R3 do the same thing', 'Bloqué : sonde verticale, R1 et R3 font la même chose'],
+    nearCentral: ['Careful: the probe is almost vertical', 'Attention : la sonde est presque verticale'],
+    peripheral: ['Limit: the probe cannot tilt more', 'Limite : la sonde ne peut pas pencher plus'],
+    overSpeed: ['Too fast: the wrist has to spin very quickly', 'Trop rapide : le poignet doit tourner très vite'],
     lifted: ['Probe lifted off the skin', 'Sonde décollée de la peau']
 };
 export const LEVEL_COLOR = { ok: 'var(--color-teal)', info: 'var(--color-cyan)', warn: 'var(--color-amber)', danger: 'var(--color-danger)' };
@@ -33,7 +33,7 @@ export function StatusPill({ tel, className = '' }) {
     const c = LEVEL_COLOR[s.level];
     const txt = STATUS_TEXT[s.key][lang === 'fr' ? 1 : 0];
     return (
-        <div className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 mono text-[0.72rem] tracking-wide ${className}`}
+        <div className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-[0.8rem] font-medium ${className}`}
             style={{ borderColor: `color-mix(in srgb, ${c} 35%, transparent)`, background: `color-mix(in srgb, ${c} 9%, var(--color-ink))`, color: c }} role="status" aria-live="polite">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />
             {txt}
