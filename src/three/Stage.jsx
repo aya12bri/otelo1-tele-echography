@@ -200,7 +200,10 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
     const [floor, setFloor] = useState(FLOORS[director.scene] ?? 0);
     const [scn, setScn] = useState(director.scene);
     useFrame(() => { const f = FLOORS[director.scene] ?? 0; if (f !== floor) setFloor(f); if (director.scene !== scn) setScn(director.scene); });
-    const ward = useMemo(() => (scn === 'ward' ? buildWard() : null), [scn]);
+    // the exam room is built once, then kept (pages can switch scenes back and forth)
+    const wardCache = useRef(null);
+    if (scn === 'ward' && !wardCache.current) wardCache.current = buildWard();
+    const ward = scn === 'ward' ? wardCache.current : null;
     useFrame((st) => ward && ward.tick(st.clock.elapsedTime));
 
     return (

@@ -1,235 +1,274 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { lenis } from '../App.jsx';
+import { createDirector, createTelemetry } from '../three/director.js';
+import { SHOTS, SHOW } from '../components/Story.jsx';
+import { useTheme } from '../lib/theme.js';
+const Stage = lazy(() => import('../three/Stage.jsx'));
 
-/* The home page explains OTELO 1 from start to end, in order:
-   the problem, the 3 people, how it works, the connection, the robot, then where to go next. */
+gsap.registerPlugin(ScrollTrigger);
+
+/* The home page explains OTELO 1 in order (problem, people, how it works, connection, robot),
+   with a live 3D view on the side that changes with each part. */
+
+// what the 3D panel shows for each part
+const VIEW = {
+    hero:           { scene: 'studio', shot: 'hero', anim: 'exam', spin: 0.12, en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
+    probleme:       { scene: 'studio', shot: 'point', anim: 'exam', spin: 0.08, en: 'The probe on the skin', fr: 'La sonde sur la peau' },
+    personnes:      { scene: 'ward', shot: 'room', anim: 'exam', en: 'The exam room', fr: 'La salle d’examen' },
+    fonctionnement: { scene: 'ward', shot: 'roomHand', anim: 'exam', en: 'OTELO 1 copies the gesture', fr: 'OTELO 1 reproduit le geste' },
+    connexion:      { scene: 'ward', shot: 'roomTop', anim: 'pivot', en: 'Each gesture arrives by network', fr: 'Chaque geste arrive par le réseau' },
+    robot:          { scene: 'studio', shot: 'motors', cycle: [0, 1, 5, 2, 3, 4], en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
+};
 
 const PARTS = [
     ['probleme', 'The problem', 'Le problème'],
     ['personnes', 'Who does what', 'Qui fait quoi'],
     ['fonctionnement', 'How it works', 'Comment ça marche'],
     ['connexion', 'The connection', 'La connexion'],
-    ['robot', 'The robot', 'Le robot'],
-    ['explorer', 'Explore', 'Explorer']
+    ['robot', 'The robot', 'Le robot']
 ];
 
-const go = id => { const el = document.getElementById(id); if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -80, duration: 1.2 }); else el.scrollIntoView({ behavior: 'smooth' }); };
+const go = id => { const el = document.getElementById(id); if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -80, duration: 1.3 }); else el.scrollIntoView({ behavior: 'smooth' }); };
 
 function Part({ id, n, title, intro, children }) {
     return (
-        <section id={id} className="scroll-mt-24 py-14 md:py-20">
-            <div className="mx-auto max-w-[1180px] px-5 md:px-8">
-                <div className="flex items-start gap-4 md:gap-5">
-                    <span className="mt-1 grid h-9 w-9 flex-none place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent md:h-10 md:w-10">{n}</span>
-                    <div>
-                        <h2 className="text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-tight">{title}</h2>
-                        {intro && <p className="mt-2 max-w-2xl text-[1.05rem] leading-relaxed text-soft">{intro}</p>}
-                    </div>
+        <section id={id} data-part={id} className="flex scroll-mt-24 flex-col justify-center py-14 md:min-h-[88svh] md:py-20">
+            <div data-rise className="flex items-start gap-4">
+                <span className="mt-1 grid h-10 w-10 flex-none place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent shadow-[0_8px_24px_-8px_var(--color-cyan)]">{n}</span>
+                <div>
+                    <h2 className="text-[clamp(1.6rem,2.8vw,2.3rem)] font-semibold leading-tight">{title}</h2>
+                    {intro && <p className="mt-2 text-[1.05rem] leading-relaxed text-soft">{intro}</p>}
                 </div>
-                <div className="mt-8 md:mt-10">{children}</div>
             </div>
+            <div className="mt-7">{children}</div>
         </section>
     );
 }
 
-const Img = ({ src, alt, className = '' }) => (
-    <div className={`box overflow-hidden p-0 ${className}`}>
-        <img src={src} alt={alt} loading="lazy" className="block h-full w-full object-cover" />
-    </div>
-);
-
 export default function Home() {
-    const { t } = useLang();
+    const { t, lang } = useLang();
     useTitle('Tele-echography robot, explained', 'Robot de télé-échographie, expliqué');
+    const theme = useTheme();
+    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, autoSpin: 0.12, anim: 'exam' }), []);
+    const telemetry = useMemo(createTelemetry, []);
+    const [view, setView] = useState('hero');
+    const [net, setNet] = useState('sat');
+    const cycle = useRef();
+    const root = useRef();
 
+    const apply = (id) => {
+        const v = VIEW[id]; if (!v) return;
+        const d = director;
+        setView(id);
+        d.scene = v.scene;
+        d.fly(SHOTS[v.shot]);
+        d.shotOffset = [0, 0];
+        d.autoSpin = v.spin || 0;
+        const light = document.documentElement.classList.contains('light');
+        d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
+        clearInterval(cycle.current); d.highlight = -1;
+        if (v.cycle) {
+            let k = 0;
+            const step = () => { const j = v.cycle[k++ % v.cycle.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
+            step(); cycle.current = setInterval(step, 3200);
+        } else if (d.anim !== v.anim) d.play(v.anim);
+    };
+    const applyRef = useRef(apply); applyRef.current = apply;
+    useEffect(() => () => clearInterval(cycle.current), []);
+    useEffect(() => { applyRef.current(view); }, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // hover a motor in the list: the 3D robot moves only that one
+    const wiggle = j => { clearInterval(cycle.current); director.play('wiggle', { joint: j, from: director.q.slice() }); director.highlight = j; };
+
+    useGSAP(() => {
+        // which part is on screen -> what the 3D shows
+        gsap.utils.toArray('[data-part]').forEach(el => ScrollTrigger.create({
+            trigger: el, start: 'top 55%', end: 'bottom 55%',
+            onEnter: () => applyRef.current(el.dataset.part), onEnterBack: () => applyRef.current(el.dataset.part)
+        }));
+        // headings and boxes rise in as they arrive
+        gsap.utils.toArray('[data-rise]').forEach(el => gsap.from(el, { y: 36, opacity: 0, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
+        gsap.utils.toArray('[data-stagger]').forEach(el => gsap.from(el.children, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: el, start: 'top 85%', once: true } }));
+        // hero entrance
+        gsap.from('[data-hero] > *', { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.1, delay: 0.15 });
+        gsap.from('[data-panel]', { scale: 0.94, opacity: 0, duration: 1.4, ease: 'expo.out', delay: 0.3 });
+    }, { scope: root });
+    useEffect(() => { ScrollTrigger.refresh(); }, [lang]);
+
+    const V = VIEW[view];
     return (
-        <main id="main" className="pb-10">
-            {/* ---------- hero ---------- */}
-            <section className="pt-24 md:pt-28">
-                <div className="mx-auto grid max-w-[1180px] items-center gap-8 px-5 md:grid-cols-[1.15fr_0.85fr] md:px-8">
-                    <div className="box p-7 md:p-10">
-                        <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
-                        <h1 className="mt-3 text-[clamp(2.1rem,4.2vw,3.5rem)] font-semibold leading-[1.05]">
-                            {t('An ultrasound exam, done by an expert who is far away.', 'Une échographie faite par un expert qui est loin.')}
-                        </h1>
-                        <p className="mt-5 max-w-xl text-[1.08rem] leading-relaxed text-soft">
-                            {t('OTELO 1 is a small robot that holds the ultrasound probe on the patient. A specialist in another hospital moves it live, over the internet or by satellite.',
-                                'OTELO 1 est un petit robot qui tient la sonde d’échographie sur le patient. Un spécialiste, dans un autre hôpital, la bouge en direct par internet ou par satellite.')}
-                        </p>
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <button className="btn btn-primary" onClick={() => go('probleme')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
-                            <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
+        <main id="main" ref={root} className="pb-10">
+            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
+                {/* ---------- live 3D panel (sticky) ---------- */}
+                <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
+                    <div data-panel className="box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
+                        <Suspense fallback={null}>
+                            <Stage director={director} telemetry={telemetry} bare floor={false} orbit orbitZoom={false} className="absolute inset-0" />
+                        </Suspense>
+                        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 md:p-4">
+                            <span key={view + lang} className="box-row flex items-center gap-2 px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
+                            </span>
+                            <span className="text-xs text-mute max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
                         </div>
-                    </div>
-                    <Img src="/img/home/robot.webp" alt={t('OTELO 1 in 3D', 'OTELO 1 en 3D')} className="aspect-[4/5] max-md:aspect-[4/3]" />
-                </div>
-
-                {/* contents of this page */}
-                <nav className="mx-auto mt-8 max-w-[1180px] px-5 md:px-8" aria-label={t('On this page', 'Sur cette page')}>
-                    <ol className="box flex flex-wrap gap-2 p-3">
-                        {PARTS.map(([id, en, fr], i) => (
-                            <li key={id}>
-                                <button onClick={() => go(id)} className="box-row flex items-center gap-2 px-3.5 py-2 text-sm font-medium">
-                                    <span className="text-cyan">{i + 1}</span>{t(en, fr)}
+                        {/* progress through the parts */}
+                        <div className="absolute inset-x-0 bottom-0 flex gap-1.5 p-3 md:p-4">
+                            {PARTS.map(([id, en, fr], i) => (
+                                <button key={id} onClick={() => go(id)} className="group flex-1 text-left" aria-label={t(en, fr)}>
+                                    <span className={`block h-1 rounded-full transition-colors duration-500 ${PARTS.findIndex(p => p[0] === view) >= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
+                                    <span className="mt-1.5 block truncate text-[0.7rem] text-mute max-md:hidden">{i + 1}. {t(en, fr)}</span>
                                 </button>
-                            </li>
-                        ))}
-                    </ol>
-                </nav>
-            </section>
-
-            {/* ---------- 1. the problem ---------- */}
-            <Part id="probleme" n={1} title={t('The problem', 'Le problème')}
-                intro={t('Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.', 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.')}>
-                <div className="grid gap-4 md:grid-cols-3">
-                    {[
-                        ['hand', 'It needs an expert', 'Il faut un expert', 'The image is made by moving the probe: the right angle, the right pressure. That takes years to learn.', 'L’image se fait en bougeant la sonde : le bon angle, la bonne pression. Cela demande des années d’apprentissage.'],
-                        ['island', 'Experts are far away', 'Les experts sont loin', 'Islands, villages, ships, mountain or desert bases: often a nurse, but no sonographer.', 'Îles, villages, navires, bases en montagne ou dans le désert : souvent une infirmière, mais pas d’échographiste.'],
-                        ['clock', 'Travelling costs', 'Le voyage coûte cher', 'Hours or days to reach a hospital, a high cost, and a risk when it is urgent.', 'Des heures ou des jours pour rejoindre un hôpital, un coût élevé, et un risque en cas d’urgence.']
-                    ].map(([ic, en, fr, den, dfr]) => (
-                        <div key={en} className="box p-6">
-                            <span className="grid h-11 w-11 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
-                            <h3 className="mt-4 text-lg font-semibold">{t(en, fr)}</h3>
-                            <p className="mt-2 leading-relaxed text-soft">{t(den, dfr)}</p>
+                            ))}
                         </div>
-                    ))}
+                    </div>
                 </div>
-                <p className="box mt-4 p-5 text-[1.05rem]">
-                    <strong className="text-cyan">{t('The idea of OTELO 1: ', 'L’idée d’OTELO 1 : ')}</strong>
-                    {t('move the expert’s hand, not the patient.', 'faire voyager la main de l’expert, pas le patient.')}
-                </p>
-            </Part>
 
-            {/* ---------- 2. who does what ---------- */}
-            <Part id="personnes" n={2} title={t('Who does what', 'Qui fait quoi')}
-                intro={t('Three people take part in the exam. Only one of them is a specialist, and they are not in the room.', 'Trois personnes participent à l’examen. Une seule est spécialiste, et elle n’est pas dans la salle.')}>
-                <div className="grid gap-6 md:grid-cols-2">
-                    <Img src="/img/home/room.webp" alt={t('The nurse holds OTELO 1 on the patient', 'L’infirmière tient OTELO 1 sur le patient')} className="aspect-[7/5]" />
-                    <div className="grid gap-3">
-                        {[
-                            ['user', 'amber', 'The patient', 'Le patient', 'Lies on the table, in a small health post near home.', 'Allongé sur la table, dans un petit centre de santé près de chez lui.'],
-                            ['medical', 'teal', 'The nurse (on site)', 'L’infirmière (sur place)', 'Puts gel, places OTELO 1 on the belly and holds it still. No ultrasound training needed.', 'Met le gel, pose OTELO 1 sur le ventre et le tient immobile. Pas besoin de savoir faire une échographie.'],
-                            ['hospital', 'sky', 'The expert (far away)', 'L’expert (à distance)', 'In a big hospital. Moves a fake probe, watches the images live and gives the diagnosis.', 'Dans un grand hôpital. Bouge une sonde fictive, regarde les images en direct et donne le diagnostic.']
-                        ].map(([ic, c, en, fr, den, dfr]) => (
-                            <div key={en} className="box flex gap-4 p-5">
-                                <span className="grid h-11 w-11 flex-none place-items-center rounded-xl" style={{ color: `var(--color-${c})`, background: `color-mix(in srgb, var(--color-${c}) 12%, transparent)` }}><Icon name={ic} /></span>
-                                <div>
-                                    <h3 className="text-lg font-semibold">{t(en, fr)}</h3>
-                                    <p className="mt-1 leading-relaxed text-soft">{t(den, dfr)}</p>
+                {/* ---------- the explanation, in order ---------- */}
+                <div className="md:order-1">
+                    {/* hero */}
+                    <section data-part="hero" className="flex flex-col justify-center pb-10 pt-4 md:min-h-[calc(100svh-6.5rem)] md:pb-16">
+                        <div data-hero>
+                            <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
+                            <h1 className="mt-3 text-[clamp(2.2rem,4.4vw,3.8rem)] font-semibold leading-[1.04]">
+                                {t('An ultrasound exam, done by an expert ', 'Une échographie faite par un expert ')}<span className="hero-accent">{t('who is far away.', 'qui est loin.')}</span>
+                            </h1>
+                            <p className="mt-5 max-w-xl text-[1.08rem] leading-relaxed text-soft">
+                                {t('OTELO 1 holds the ultrasound probe on the patient. A specialist in another hospital moves it live, over the internet or by satellite.',
+                                    'OTELO 1 tient la sonde d’échographie sur le patient. Un spécialiste, dans un autre hôpital, la bouge en direct par internet ou par satellite.')}
+                            </p>
+                            <div className="mt-8 flex flex-wrap gap-3">
+                                <button className="btn btn-primary" onClick={() => go('probleme')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
+                                <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
+                            </div>
+                            <ol className="mt-10 grid gap-2 sm:grid-cols-2">
+                                {PARTS.map(([id, en, fr], i) => (
+                                    <li key={id}>
+                                        <button onClick={() => go(id)} className="box-row group flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
+                                            <span className="grid h-7 w-7 place-items-center rounded-full bg-cyan/10 text-sm text-cyan">{i + 1}</span>
+                                            <span className="flex-1">{t(en, fr)}</span>
+                                            <Icon name="down" className="h-4 w-4 text-mute transition-transform group-hover:translate-y-0.5 group-hover:text-cyan" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    </section>
+
+                    {/* 1. problem */}
+                    <Part id="probleme" n={1} title={t('The problem', 'Le problème')}
+                        intro={t('Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.', 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.')}>
+                        <div data-stagger className="grid gap-3">
+                            {[
+                                ['hand', 'It needs an expert', 'Il faut un expert', 'The right angle, the right pressure: years of practice.', 'Le bon angle, la bonne pression : des années de pratique.'],
+                                ['island', 'Experts are far away', 'Les experts sont loin', 'Islands, villages, ships: often a nurse, but no sonographer.', 'Îles, villages, navires : souvent une infirmière, mais pas d’échographiste.'],
+                                ['clock', 'Travelling costs', 'Le voyage coûte cher', 'Hours or days to reach a hospital, and a risk when it is urgent.', 'Des heures ou des jours jusqu’à l’hôpital, et un risque en cas d’urgence.']
+                            ].map(([ic, en, fr, den, dfr]) => (
+                                <div key={en} className="box flex items-start gap-4 p-5">
+                                    <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
+                                    <div><h3 className="text-lg font-semibold">{t(en, fr)}</h3><p className="mt-1 text-soft">{t(den, dfr)}</p></div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </Part>
+                            ))}
+                            <p className="box border-cyan/40 p-5 text-[1.05rem]"><strong className="text-cyan">{t('The idea: ', 'L’idée : ')}</strong>{t('move the expert’s hand, not the patient.', 'faire voyager la main de l’expert, pas le patient.')}</p>
+                        </div>
+                    </Part>
 
-            {/* ---------- 3. how it works ---------- */}
-            <Part id="fonctionnement" n={3} title={t('How it works', 'Comment ça marche')}
-                intro={t('A loop that repeats many times per second, for the whole exam.', 'Une boucle qui se répète plusieurs fois par seconde, pendant tout l’examen.')}>
-                <Img src="/img/home/split.webp" alt={t('Left: the island room. Right: the expert’s room.', 'À gauche : la salle sur l’île. À droite : le bureau de l’expert.')} className="aspect-[2/1]" />
-                <ol className="mt-4 grid gap-3 md:grid-cols-4">
-                    {[
-                        ['hand', 'The expert moves a fake probe', 'L’expert bouge une sonde fictive', 'A sensor measures every angle of their hand.', 'Un capteur mesure chaque angle de sa main.'],
-                        ['signal', 'The gesture is sent', 'Le geste est envoyé', 'As small numbers, through the connection.', 'Sous forme de petits nombres, par la connexion.'],
-                        ['robot', 'OTELO 1 copies it', 'OTELO 1 le reproduit', 'Its motors move the real probe the same way.', 'Ses moteurs bougent la vraie sonde de la même façon.'],
-                        ['eye', 'The images come back', 'Les images reviennent', 'The expert sees them live and corrects the gesture.', 'L’expert les voit en direct et corrige son geste.']
-                    ].map(([ic, en, fr, den, dfr], i) => (
-                        <li key={en} className="box relative p-5">
-                            <div className="flex items-center gap-3">
-                                <span className="rounded-full bg-cyan px-2.5 py-1 text-xs font-semibold text-on-accent">{i + 1}</span>
-                                <Icon name={ic} className="h-5 w-5 text-cyan" />
-                            </div>
-                            <h3 className="mt-3 font-semibold leading-snug">{t(en, fr)}</h3>
-                            <p className="mt-1.5 text-sm leading-relaxed text-soft">{t(den, dfr)}</p>
-                            {i < 3 && <Icon name="arrow" className="absolute -right-3 top-1/2 z-10 hidden h-6 w-6 -translate-y-1/2 rounded-full bg-ink p-1 text-cyan md:block" />}
-                        </li>
-                    ))}
-                </ol>
-                <p className="mt-4 text-soft">{t('At the same time, a video call lets the expert talk to the patient and guide the nurse.', 'En même temps, un appel vidéo permet à l’expert de parler au patient et de guider l’infirmière.')}</p>
-            </Part>
-
-            {/* ---------- 4. the connection ---------- */}
-            <Part id="connexion" n={4} title={t('The connection', 'La connexion')}
-                intro={t('The two rooms are linked by a network. Two kinds of data travel, in opposite directions.', 'Les deux salles sont reliées par un réseau. Deux sortes de données voyagent, dans les deux sens.')}>
-                <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
-                    <Img src="/img/home/link.webp" alt={t('The island, the satellite and the hospital', 'L’île, le satellite et l’hôpital')} className="aspect-[3/2]" />
-                    <div className="grid gap-3">
-                        <div className="box p-5">
-                            <p className="flex items-center gap-2 font-semibold"><Icon name="arrow" className="h-4 w-4 text-cyan" />{t('Hospital → island', 'Hôpital → île')}</p>
-                            <p className="mt-1 text-soft">{t('The expert’s gestures: a few numbers, very light.', 'Les gestes de l’expert : quelques nombres, très léger.')}</p>
-                        </div>
-                        <div className="box p-5">
-                            <p className="flex items-center gap-2 font-semibold"><Icon name="arrowL" className="h-4 w-4 text-orange" />{t('Island → hospital', 'Île → hôpital')}</p>
-                            <p className="mt-1 text-soft">{t('The ultrasound images, the video and the sound: much heavier.', 'Les images d’échographie, la vidéo et le son : beaucoup plus lourd.')}</p>
-                        </div>
-                        <div className="box p-5">
-                            <p className="font-semibold">{t('Why the delay matters', 'Pourquoi le délai compte')}</p>
-                            <p className="mt-1 text-soft">{t('The expert sees what happened a moment ago. The longer the delay, the more slowly they must move.', 'L’expert voit ce qui s’est passé un instant plus tôt. Plus le délai est long, plus il doit bouger lentement.')}</p>
-                        </div>
-                    </div>
-                </div>
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                    {[
-                        ['satellite', 'Satellite', 'Satellite', '≈ 1 s', 'Works everywhere: islands, ships, deserts.', 'Marche partout : îles, navires, déserts.', 'The signal goes up to 36 000 km and back.', 'Le signal monte à 36 000 km et redescend.'],
-                        ['signal', '4G / 5G / fibre', '4G / 5G / fibre', '≈ 10 ms', 'Only where there is coverage.', 'Seulement là où il y a du réseau.', 'Almost no delay: the exam feels direct.', 'Presque pas de délai : l’examen semble direct.']
-                    ].map(([ic, en, fr, d, wen, wfr, nen, nfr]) => (
-                        <div key={en} className="box flex items-start gap-4 p-6">
-                            <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
-                            <div className="flex-1">
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <h3 className="text-lg font-semibold">{t(en, fr)}</h3>
-                                    <span className="rounded-full bg-cyan/10 px-3 py-1 text-sm font-semibold text-cyan">{t('delay', 'délai')} {d}</span>
+                    {/* 2. people */}
+                    <Part id="personnes" n={2} title={t('Who does what', 'Qui fait quoi')}
+                        intro={t('Three people. Only one is a specialist, and they are not in the room.', 'Trois personnes. Une seule est spécialiste, et elle n’est pas dans la salle.')}>
+                        <div data-stagger className="grid gap-3">
+                            {[
+                                ['user', 'amber', 'The patient', 'Le patient', 'Lies on the table, in a small health post near home.', 'Allongé sur la table, dans un petit centre de santé près de chez lui.'],
+                                ['medical', 'teal', 'The nurse, on site', 'L’infirmière, sur place', 'Puts gel, places OTELO 1 on the belly and holds it still.', 'Met le gel, pose OTELO 1 sur le ventre et le tient immobile.'],
+                                ['hospital', 'sky', 'The expert, far away', 'L’expert, à distance', 'Moves a fake probe, watches the images live, gives the diagnosis.', 'Bouge une sonde fictive, regarde les images en direct, donne le diagnostic.']
+                            ].map(([ic, c, en, fr, den, dfr]) => (
+                                <div key={en} className="box flex items-start gap-4 p-5">
+                                    <span className="grid h-11 w-11 flex-none place-items-center rounded-xl" style={{ color: `var(--color-${c})`, background: `color-mix(in srgb, var(--color-${c}) 14%, transparent)` }}><Icon name={ic} /></span>
+                                    <div><h3 className="text-lg font-semibold">{t(en, fr)}</h3><p className="mt-1 text-soft">{t(den, dfr)}</p></div>
                                 </div>
-                                <p className="mt-2 text-soft">{t(wen, wfr)}</p>
-                                <p className="mt-1 text-sm text-mute">{t(nen, nfr)}</p>
+                            ))}
+                        </div>
+                    </Part>
+
+                    {/* 3. how it works */}
+                    <Part id="fonctionnement" n={3} title={t('How it works', 'Comment ça marche')}
+                        intro={t('A loop that repeats many times per second, for the whole exam.', 'Une boucle qui se répète plusieurs fois par seconde, pendant tout l’examen.')}>
+                        <Loop t={t} />
+                        <p data-rise className="mt-4 text-soft">{t('At the same time, a video call lets the expert talk to the patient and guide the nurse.', 'En même temps, un appel vidéo permet à l’expert de parler au patient et de guider l’infirmière.')}</p>
+                    </Part>
+
+                    {/* 4. connection */}
+                    <Part id="connexion" n={4} title={t('The connection', 'La connexion')}
+                        intro={t('The two rooms are linked by a network. Gestures go one way, images come back the other way.', 'Les deux salles sont reliées par un réseau. Les gestes partent dans un sens, les images reviennent dans l’autre.')}>
+                        <div data-rise className="box p-2">
+                            <div className="flex gap-1 rounded-xl bg-fg/[0.04] p-1" role="group" aria-label={t('Network', 'Réseau')}>
+                                {[['sat', 'satellite', 'Satellite', 'Satellite'], ['ground', 'signal', '4G / fibre', '4G / fibre']].map(([k, ic, en, fr]) => (
+                                    <button key={k} onClick={() => setNet(k)} aria-pressed={net === k} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${net === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>
+                                        <Icon name={ic} className="h-4 w-4" />{t(en, fr)}
+                                    </button>
+                                ))}
+                            </div>
+                            <LinkDiagram net={net} t={t} />
+                        </div>
+                        <div data-stagger className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div className="box p-5">
+                                <p className="text-sm text-mute">{t('Delay', 'Délai')}</p>
+                                <p className="mt-1 text-3xl font-semibold text-cyan">{net === 'sat' ? '≈ 1 s' : '≈ 10 ms'}</p>
+                                <p className="mt-1 text-sm text-soft">{net === 'sat' ? t('Up to 36 000 km and back.', 'Jusqu’à 36 000 km et retour.') : t('Almost instant.', 'Presque instantané.')}</p>
+                            </div>
+                            <div className="box p-5">
+                                <p className="text-sm text-mute">{t('Works', 'Marche')}</p>
+                                <p className="mt-1 text-lg font-semibold">{net === 'sat' ? t('Everywhere', 'Partout') : t('Where there is coverage', 'Là où il y a du réseau')}</p>
+                                <p className="mt-1 text-sm text-soft">{t('The longer the delay, the more slowly the expert moves.', 'Plus le délai est long, plus l’expert bouge lentement.')}</p>
                             </div>
                         </div>
-                    ))}
-                </div>
-            </Part>
+                    </Part>
 
-            {/* ---------- 5. the robot ---------- */}
-            <Part id="robot" n={5} title={t('The robot', 'Le robot')}
-                intro={t('OTELO 1 stands on a ring placed on the belly. Inside, 6 motors can move the probe in every direction.', 'OTELO 1 repose sur un anneau posé sur le ventre. À l’intérieur, 6 moteurs peuvent bouger la sonde dans toutes les directions.')}>
-                <div className="grid gap-6 md:grid-cols-[0.8fr_1.2fr]">
-                    <Img src="/img/home/robot.webp" alt="OTELO 1" className="aspect-[4/5] max-md:aspect-[4/3]" />
-                    <div className="grid gap-4">
-                        {[
-                            ['move', '3 translations (it slides)', '3 translations (elle glisse)', [['P1', 'left / right', 'gauche / droite'], ['P2', 'forward / back', 'avant / arrière'], ['P3', 'presses on the skin', 'appuie sur la peau']]],
-                            ['rotate', '3 rotations (it turns)', '3 rotations (elle tourne)', [['R1', 'direction of the tilt', 'direction de l’inclinaison'], ['R2', 'how much it tilts', 'combien elle penche'], ['R3', 'spins the probe on itself', 'fait tourner la sonde sur elle-même']]]
-                        ].map(([ic, en, fr, rows]) => (
-                            <div key={en} className="box p-6">
-                                <h3 className="flex items-center gap-2 text-lg font-semibold"><Icon name={ic} className="h-5 w-5 text-cyan" />{t(en, fr)}</h3>
-                                <ul className="mt-3 divide-y divide-line">
-                                    {rows.map(([j, a, b]) => (
-                                        <li key={j} className="flex items-center gap-4 py-2.5">
-                                            <span className="w-10 font-semibold text-cyan">{j}</span>
-                                            <span className="text-soft">{t(a, b)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
+                    {/* 5. robot */}
+                    <Part id="robot" n={5} title={t('The robot', 'Le robot')}
+                        intro={t('6 motors move the probe. Point at one to see it move in 3D.', '6 moteurs bougent la sonde. Pointez-en un pour le voir bouger en 3D.')}>
+                        <div data-stagger className="grid gap-3">
+                            {[
+                                ['move', '3 translations (it slides)', '3 translations (elle glisse)', [[0, 'P1', 'left / right', 'gauche / droite'], [1, 'P2', 'forward / back', 'avant / arrière'], [5, 'P3', 'presses on the skin', 'appuie sur la peau']]],
+                                ['rotate', '3 rotations (it turns)', '3 rotations (elle tourne)', [[2, 'R1', 'direction of the tilt', 'direction de l’inclinaison'], [3, 'R2', 'how much it tilts', 'combien elle penche'], [4, 'R3', 'spins the probe on itself', 'fait tourner la sonde sur elle-même']]]
+                            ].map(([ic, en, fr, rows]) => (
+                                <div key={en} className="box p-5">
+                                    <h3 className="flex items-center gap-2 text-lg font-semibold"><Icon name={ic} className="h-5 w-5 text-cyan" />{t(en, fr)}</h3>
+                                    <ul className="mt-2 grid gap-1.5">
+                                        {rows.map(([j, n, a, b]) => (
+                                            <li key={n}>
+                                                <button onMouseEnter={() => wiggle(j)} onFocus={() => wiggle(j)} onClick={() => wiggle(j)} className="box-row flex w-full items-center gap-4 px-3 py-2 text-left">
+                                                    <span className="w-8 font-semibold text-cyan">{n}</span><span className="flex-1 text-soft">{t(a, b)}</span><Icon name="play" className="h-3.5 w-3.5 text-mute" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                            <div className="box p-5">
+                                <h3 className="flex items-center gap-2 text-lg font-semibold"><Icon name="target" className="h-5 w-5 text-cyan" />{t('One fixed point', 'Un point fixe')}</h3>
+                                <p className="mt-1.5 text-soft">{t('The probe pivots around the point where it touches the skin, so it never slides off.', 'La sonde pivote autour du point où elle touche la peau : elle ne glisse jamais.')}</p>
                             </div>
-                        ))}
-                        <div className="box p-6">
-                            <h3 className="flex items-center gap-2 text-lg font-semibold"><Icon name="target" className="h-5 w-5 text-cyan" />{t('One fixed point', 'Un point fixe')}</h3>
-                            <p className="mt-2 leading-relaxed text-soft">{t('When the probe tilts, it pivots around the point where it touches the skin. So it never slides off or hurts the patient.', 'Quand la sonde penche, elle pivote autour du point où elle touche la peau. Elle ne glisse donc pas et ne blesse pas le patient.')}</p>
                         </div>
-                    </div>
+                    </Part>
                 </div>
-            </Part>
+            </div>
 
-            {/* ---------- 6. explore ---------- */}
-            <Part id="explorer" n={6} title={t('Explore, in this order', 'Explorer, dans cet ordre')}
-                intro={t('Each page goes further on one part. You can also use the menu at the top.', 'Chaque page approfondit une partie. Vous pouvez aussi utiliser le menu en haut.')}>
-                <div className="grid gap-4 md:grid-cols-3">
+            {/* ---------- explore ---------- */}
+            <section className="mx-auto max-w-[1320px] px-4 py-16 md:px-8">
+                <h2 data-rise className="text-[clamp(1.6rem,2.8vw,2.3rem)] font-semibold">{t('Go further, in this order', 'Aller plus loin, dans cet ordre')}</h2>
+                <div data-stagger className="mt-7 grid gap-4 md:grid-cols-3">
                     {[
                         ['/mission', '/img/home/split.webp', 'Simulation', 'Simulation', 'A full remote exam, in 12 steps.', 'Un examen à distance complet, en 12 étapes.'],
-                        ['/build', '/img/home/bench.webp', 'The robot', 'Le robot', 'Every part, built up one by one in 3D, and real photos.', 'Chaque pièce, assemblée une par une en 3D, et de vraies photos.'],
-                        ['/lab', '/img/home/room.webp', 'Try it', 'Essayer', 'Move the 6 motors yourself, and find the singularity.', 'Bougez vous-même les 6 moteurs, et trouvez la singularité.']
+                        ['/build', '/img/home/bench.webp', 'The robot', 'Le robot', 'Every part, built up in 3D, and real photos.', 'Chaque pièce, assemblée en 3D, et de vraies photos.'],
+                        ['/lab', '/img/home/room.webp', 'Try it', 'Essayer', 'Move the 6 motors yourself.', 'Bougez vous-même les 6 moteurs.']
                     ].map(([to, img, en, fr, den, dfr], i) => (
-                        <Link key={to} to={to} className="box group overflow-hidden p-0 transition-colors hover:border-cyan">
+                        <Link key={to} to={to} className="box group overflow-hidden p-0 transition-all duration-500 hover:-translate-y-1 hover:border-cyan">
                             <div className="aspect-[16/10] overflow-hidden"><img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /></div>
                             <div className="p-5">
                                 <p className="text-sm font-medium text-cyan">{t('Page', 'Page')} {i + 1}</p>
@@ -239,7 +278,75 @@ export default function Home() {
                         </Link>
                     ))}
                 </div>
-            </Part>
+            </section>
         </main>
+    );
+}
+
+/* the 4-step loop; the active step moves around on its own */
+function Loop({ t }) {
+    const [k, setK] = useState(0);
+    useEffect(() => { const id = setInterval(() => setK(x => (x + 1) % 4), 1800); return () => clearInterval(id); }, []);
+    const steps = [
+        ['hand', 'The expert moves a fake probe', 'L’expert bouge une sonde fictive', 'A sensor measures every angle of the hand.', 'Un capteur mesure chaque angle de la main.'],
+        ['signal', 'The gesture is sent', 'Le geste est envoyé', 'As a few numbers, through the network.', 'En quelques nombres, par le réseau.'],
+        ['robot', 'OTELO 1 copies it', 'OTELO 1 le reproduit', 'Its motors move the real probe the same way.', 'Ses moteurs bougent la vraie sonde pareil.'],
+        ['eye', 'The images come back', 'Les images reviennent', 'The expert watches and corrects.', 'L’expert regarde et corrige.']
+    ];
+    return (
+        <ol data-stagger className="relative grid gap-3">
+            <span className="absolute bottom-6 left-[1.9rem] top-6 w-px bg-fg/15" aria-hidden="true" />
+            {steps.map(([ic, en, fr, den, dfr], i) => (
+                <li key={en} className={`box relative flex items-start gap-4 p-4 transition-all duration-500 ${k === i ? 'border-cyan shadow-[0_12px_40px_-18px_var(--color-cyan)] md:translate-x-2' : ''}`}>
+                    <span className={`relative z-10 grid h-8 w-8 flex-none place-items-center rounded-full text-sm font-semibold transition-colors duration-500 ${k === i ? 'bg-cyan text-on-accent' : 'bg-fg/10 text-soft'}`}>{i + 1}</span>
+                    <div className="flex-1">
+                        <h3 className="flex items-center gap-2 font-semibold"><Icon name={ic} className={`h-4 w-4 transition-colors ${k === i ? 'text-cyan' : 'text-mute'}`} />{t(en, fr)}</h3>
+                        <p className="mt-0.5 text-sm text-soft">{t(den, dfr)}</p>
+                    </div>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+/* animated link: hospital -> island (gestures, blue) and island -> hospital (images, orange) */
+function LinkDiagram({ net, t }) {
+    const sat = net === 'sat';
+    const path = sat ? 'M60 150 Q 60 40 200 30 Q 340 40 340 150' : 'M60 150 C 140 110 260 110 340 150';
+    const back = sat ? 'M340 150 Q 340 40 200 30 Q 60 40 60 150' : 'M340 150 C 260 110 140 110 60 150';
+    const dur = sat ? 2.6 : 0.9;
+    return (
+        <svg viewBox="0 0 400 200" className="mt-2 block w-full" role="img" aria-label={t('Island, network and hospital', 'Île, réseau et hôpital')}>
+            <path d={path} fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2" strokeDasharray="4 6" className="text-fg" />
+            {sat && <g transform="translate(200 30)">
+                <rect x="-9" y="-7" width="18" height="14" rx="2" fill="var(--color-amber)" />
+                <rect x="-38" y="-3" width="24" height="6" fill="var(--color-cyan)" opacity="0.8" /><rect x="14" y="-3" width="24" height="6" fill="var(--color-cyan)" opacity="0.8" />
+            </g>}
+            {!sat && <g transform="translate(200 120)" className="text-fg"><path d="M0 -16 L-8 12 M0 -16 L8 12 M-5 0 L5 0" stroke="currentColor" strokeOpacity="0.5" strokeWidth="2" fill="none" /></g>}
+            {[0, 1, 2].map(i => (
+                <circle key={'g' + net + i} r="4.5" fill="var(--color-cyan)">
+                    <animateMotion dur={`${dur}s`} begin={`${i * dur / 3}s`} repeatCount="indefinite" path={back} />
+                </circle>
+            ))}
+            {[0, 1, 2].map(i => (
+                <rect key={'i' + net + i} x="-5" y="-5" width="10" height="10" rx="2" fill="var(--color-orange)">
+                    <animateMotion dur={`${dur}s`} begin={`${i * dur / 3 + dur / 6}s`} repeatCount="indefinite" path={path} />
+                </rect>
+            ))}
+            <g transform="translate(60 160)">
+                <ellipse rx="44" ry="10" fill="var(--color-teal)" opacity="0.25" />
+                <rect x="-16" y="-22" width="32" height="20" rx="2" fill="var(--color-teal)" />
+                <text y="26" textAnchor="middle" className="fill-current text-fg" fontSize="12" fontWeight="600">{t('Island', 'Île')}</text>
+            </g>
+            <g transform="translate(340 160)">
+                <rect x="-20" y="-40" width="40" height="38" rx="2" fill="var(--color-sky)" />
+                <path d="M-4 -26 h8 M0 -30 v8" stroke="#fff" strokeWidth="2.5" />
+                <text y="26" textAnchor="middle" className="fill-current text-fg" fontSize="12" fontWeight="600">{t('Hospital', 'Hôpital')}</text>
+            </g>
+            <g fontSize="11" className="fill-current text-soft">
+                <circle cx="120" cy="192" r="4" fill="var(--color-cyan)" /><text x="128" y="196">{t('gestures', 'gestes')}</text>
+                <rect x="216" y="188" width="8" height="8" rx="2" fill="var(--color-orange)" /><text x="230" y="196">{t('images + video', 'images + vidéo')}</text>
+            </g>
+        </svg>
     );
 }
