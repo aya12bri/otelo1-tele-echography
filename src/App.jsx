@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
+import { PageBoundary } from './components/Safe3D.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 const Otelo = lazy(() => import('./pages/Otelo.jsx'));
@@ -50,7 +51,7 @@ export default function App() {
         <>
             <Nav />
             <div id="page">
-                <Suspense fallback={<div className="grid min-h-screen place-items-center mono text-xs tracking-[0.3em] text-cyan">LOADING<span className="blink">_</span></div>}>
+                <PageBoundary key={pathname}><Suspense fallback={<div className="grid min-h-screen place-items-center mono text-xs tracking-[0.3em] text-cyan">LOADING<span className="blink">_</span></div>}>
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/otelo" element={<Otelo />} />
@@ -66,7 +67,7 @@ export default function App() {
                         <Route path="/tour" element={<Navigate to="/" replace />} />
                         <Route path="*" element={<NotFound />} />
                     </Routes>
-                </Suspense>
+                </Suspense></PageBoundary>
             </div>
             {!isLab && <Footer />}
         </>

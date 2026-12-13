@@ -1,3 +1,4 @@
+import Safe3D from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { buildWard, WARD_FLOOR } from './ward.js';
@@ -320,7 +321,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
     const shot = director.shot;
     return (
         <div ref={wrap} className={className}>
-            <Canvas
+            <Safe3D><Canvas
                 shadows="percentage"
                 dpr={dpr}
                 frameloop={active ? 'always' : 'never'}
@@ -338,7 +339,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={40} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
                 <Effects low={low} bare={bare} glow={glow ?? (bare && !floor && theme !== 'light')} director={director} calm={calm} msaa={msaa} />
-            </Canvas>
+            </Canvas></Safe3D>
         </div>
     );
 }

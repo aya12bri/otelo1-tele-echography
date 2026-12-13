@@ -1,3 +1,4 @@
+import Safe3D from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, OrbitControls, ContactShadows } from '@react-three/drei';
@@ -212,7 +213,7 @@ export default function BuildStage({ ctl, className = '' }) {
     }, []);
     return (
         <div ref={wrap} className={className}>
-            <Canvas shadows={low ? false : 'percentage'} dpr={low ? 1.1 : [1, 1.5]} frameloop={active ? 'always' : 'never'}
+            <Safe3D><Canvas shadows={low ? false : 'percentage'} dpr={low ? 1.1 : [1, 1.5]} frameloop={active ? 'always' : 'never'}
                 gl={{ antialias: false, powerPreference: 'high-performance', localClippingEnabled: true }}
                 camera={{ fov: 38, near: 0.05, far: 200, position: [8, 5.5, 10] }}
                 onCreated={({ gl }) => { gl.localClippingEnabled = true; }}>
@@ -220,7 +221,7 @@ export default function BuildStage({ ctl, className = '' }) {
                 <OrbitControls makeDefault target={[0, 2.5, 0]} enableDamping dampingFactor={0.08} minDistance={3} maxDistance={60}
                     autoRotate autoRotateSpeed={0.6} enableZoom={false} />
                 <Effects low={low} />
-            </Canvas>
+            </Canvas></Safe3D>
         </div>
     );
 }

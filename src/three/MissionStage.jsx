@@ -1,3 +1,4 @@
+import Safe3D from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Stars, PerformanceMonitor, Sky } from '@react-three/drei';
@@ -173,7 +174,7 @@ export default function MissionStage({ sim, ultrasound, className = '', onFrame,
     const s0 = MSHOTS.overview;
     return (
         <div ref={wrap} className={className}>
-            <Canvas shadows={low ? false : 'percentage'} dpr={dpr} frameloop={active ? 'always' : 'never'}
+            <Safe3D><Canvas shadows={low ? false : 'percentage'} dpr={dpr} frameloop={active ? 'always' : 'never'}
                 gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
                 camera={{ fov: 40, near: 0.05, far: 300, position: s0.pos }}
                 onCreated={({ gl, camera }) => { gl.localClippingEnabled = true; camera.lookAt(...s0.target); }}>
@@ -185,7 +186,7 @@ export default function MissionStage({ sim, ultrasound, className = '', onFrame,
                     <Vignette offset={0.25} darkness={light ? 0.3 : 0.75} />
                     <ToneMapping mode={ToneMappingMode.AGX} />
                 </EffectComposer>}
-            </Canvas>
+            </Canvas></Safe3D>
         </div>
     );
 }
