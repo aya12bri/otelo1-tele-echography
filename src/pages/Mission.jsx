@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import MissionStage, { NETS } from '../three/MissionStage.jsx';
+import MissionStage from '../three/MissionStage.jsx';
 import { createUltrasound } from '../three/ultrasound.js';
-import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
+import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { Heading, Reveal, Card } from '../components/fx.jsx';
 
 const STEPS = [
     {
-        shot: 'overview', link: false, robot: false, exam: false, labels: ['island', 'hospital'],
+        shot: 'overview', link: false, robot: false, exam: false, labels: ['island', 'hospital', 'satLabel'],
         en: ['A patient, far from any specialist', 'Island patient. Nearest expert: hundreds of km away.'],
         fr: ['Un patient, loin de tout spécialiste', 'Patient sur une île. L’expert le plus proche : à des centaines de km.']
     },
@@ -23,17 +23,17 @@ const STEPS = [
         fr: ['La liaison s’ouvre', 'Satellite : ~1 s de retard. 4G / fibre : ~10 ms. Basculez en haut.']
     },
     {
-        shot: 'doctor', link: true, robot: true, exam: true, labels: ['doctor'],
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
         en: ['The expert moves a fake probe', 'Each hand movement is sent to the island.'],
         fr: ['L’expert bouge une fausse sonde', 'Chaque mouvement de la main part vers l’île.']
     },
     {
-        shot: 'robot', link: true, robot: true, exam: true, labels: ['robot'],
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
         en: ['OTELO 1 copies the gesture', 'The real probe moves the same way.'],
         fr: ['OTELO 1 copie le geste', 'La vraie sonde bouge pareil.']
     },
     {
-        shot: 'screens', link: true, robot: true, exam: true, labels: ['screens'],
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
         en: ['Images come back', 'The expert watches and corrects.'],
         fr: ['Les images reviennent', 'L’expert regarde et corrige.']
     },
@@ -105,19 +105,13 @@ export default function Mission() {
         if (c && c.offsetParent) c.getContext('2d').drawImage(ultrasound.canvas, 0, 0, c.width, c.height);
     };
 
-    const N = NETS[net];
-    const stats = [
-        [t('One-way delay', 'Retard aller'), net === 'sat' ? '≈ 500 ms' : '≈ 5 – 25 ms'],
-        [t('Round trip', 'Aller-retour'), net === 'sat' ? '≈ 1 s' : '7 – 50 ms'],
-        [t('Bandwidth', 'Débit'), net === 'sat' ? '256 – 384 kbit/s' : t('several Mbit/s', 'plusieurs Mbit/s')],
-        [t('Robot lag (shown)', 'Retard robot (affiché)'), `${fmt(N.oneWay * 1000, 0, lang)} ms`]
-    ];
 
     return (
         <main id="main">
             {/* ---------- the simulation ---------- */}
             <section className="relative h-[100svh] min-h-[620px] overflow-hidden" aria-label={t('Simulation', 'Simulation')}>
-                <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} className="absolute inset-0" />
+                <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} split={!!S.split} className="absolute inset-0" />
+                {S.split && <SplitOverlay t={t} net={net} step={step} />}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {Object.entries(LABELS).map(([k, [en, fr, c, flip]]) => (
                         <div key={k} className={flip ? 'callout flip' : 'callout'} style={{ '--c': c, opacity: 0 }} ref={el => { if (el) sim.labels.set(k, el); else sim.labels.delete(k); }}>
@@ -162,20 +156,6 @@ export default function Mission() {
                     {playing && <div className="mt-2 h-0.5 w-full overflow-hidden rounded bg-fg/10"><div key={step} className="h-full bg-cyan" style={{ animation: `grow ${AUTO_MS}ms linear both` }} /></div>}
                 </div>
 
-                {/* expert's screen + link stats */}
-                <div className={`absolute right-4 top-36 z-10 w-[300px] transition-all duration-700 max-lg:hidden md:right-8 ${S.link ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-6 opacity-0'}`}>
-                    <div className="glass-strong hud rounded-2xl p-4">
-                        <div className="flex items-center justify-between">
-                            <p className="mono text-[0.66rem] tracking-[0.18em] text-mute">{t('EXPERT’S SCREEN', 'ÉCRAN DE L’EXPERT')}</p>
-                            <span className="flex items-center gap-1.5 mono text-[0.62rem] text-teal"><span className="h-1.5 w-1.5 rounded-full bg-teal" />{t('LIVE', 'DIRECT')}</span>
-                        </div>
-                        <canvas ref={inset} width="512" height="384" className="mt-3 w-full rounded-lg bg-black" aria-label={t('Simulated ultrasound image', 'Image échographique simulée')} />
-                        <p className="mt-3 flex items-center justify-between text-sm">
-                            <span className="text-soft">{stats[1][0]}</span>
-                            <span className="font-medium text-fg">{stats[1][1]}</span>
-                        </p>
-                    </div>
-                </div>
             </section>
 
             {/* ---------- who it is for ---------- */}
@@ -232,5 +212,27 @@ export default function Mission() {
             </section>
 
         </main>
+    );
+}
+
+/* captions for the split screen + the link between the two rooms */
+function SplitOverlay({ t, net, step }) {
+    const sat = net === 'sat';
+    const who = [t('Island: the nurse and OTELO 1', 'Île : l’infirmière et OTELO 1'), t('Hospital: the expert', 'Hôpital : l’expert')];
+    const active = step === 3 ? 1 : step === 4 ? 0 : -1;
+    return (
+        <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
+            <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-fg/30 max-md:inset-x-0 max-md:inset-y-auto max-md:top-1/2 max-md:h-px max-md:w-full max-md:translate-x-0" />
+            {who.map((w, i) => (
+                <span key={i} className={`absolute top-36 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors max-md:top-auto ${i ? 'left-[calc(50%+1rem)] max-md:left-4 max-md:top-[calc(50%+0.75rem)]' : 'left-4 max-md:top-36'} ${active === i ? 'bg-cyan text-on-accent' : 'glass text-fg'}`}>{w}</span>
+            ))}
+            <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
+                <span className="glass-strong flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-fg">
+                    <Icon name={sat ? 'satellite' : 'signal'} className="h-4 w-4 text-cyan" />
+                    {sat ? t('Satellite · ~1 s', 'Satellite · ~1 s') : t('4G / fibre · ~0.03 s', '4G / fibre · ~0,03 s')}
+                </span>
+                <span className="flex gap-1.5">{[0, 1, 2, 3, 4].map(k => <span key={k} className="h-1.5 w-1.5 rounded-full bg-cyan" style={{ animation: `linkDot ${sat ? 1.6 : 0.6}s ${k * (sat ? 0.18 : 0.06)}s infinite` }} />)}</span>
+            </div>
+        </div>
     );
 }

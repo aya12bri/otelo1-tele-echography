@@ -11,13 +11,14 @@ import * as K from '../lib/kin.js';
 import { useTheme } from '../lib/theme.js';
 
 export const MSHOTS = {
-    overview: { pos: [0, 15, 33], target: [0.5, 2.5, -2] },
+    // one wide view: island (left), hospital (right) and the satellite (top) all in frame
+    overview: { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
     island:   { pos: [-10.4, 3.25, 3.7], target: [-12.3, 2.0, -0.45] },
     robot:    { pos: [-11.45, 2.95, 1.05], target: [-12.42, 2.4, -0.3] },
-    link:     { pos: [-3, 12.5, 27], target: [1, 9, -4] },
+    link:     { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
     doctor:   { pos: [11.3, 2.75, 1.3], target: [13.3, 1.85, -0.9] },
     screens:  { pos: [12.2, 2.5, 0.75], target: [13.05, 2.05, -1.4] },
-    final:    { pos: [-12, 14, 28], target: [-1, 1.5, -3] }
+    final:    { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] }
 };
 
 /** one-way delay (s) of each network, and how long a packet takes on screen (slowed down) */
@@ -27,6 +28,28 @@ export const NETS = {
 };
 
 const tmpV = new THREE.Vector3();
+
+/* split screen: the island room and the expert's room side by side (stacked on portrait screens) */
+const SPLIT = [
+    { pos: [-11.0, 3.05, 1.75], target: [-12.42, 2.3, -0.3] },   // nurse, patient, OTELO 1
+    { pos: [10.9, 2.95, 2.1], target: [13.2, 1.95, -0.9] }        // expert at the desk, screens
+];
+function SplitView() {
+    const cams = useMemo(() => SPLIT.map(s => { const c = new THREE.PerspectiveCamera(50, 1, 0.05, 300); c.position.fromArray(s.pos); c.lookAt(...s.target); return c; }), []);
+    useFrame(({ gl, scene, size }) => {
+        const { width: w, height: h } = size, portrait = w < h;
+        const boxes = portrait ? [[0, h / 2, w, h / 2], [0, 0, w, h / 2]] : [[0, 0, w / 2, h], [w / 2, 0, w / 2, h]];
+        gl.autoClear = false; gl.setScissorTest(true);
+        boxes.forEach(([x, y, bw, bh], i) => {
+            const c = cams[i];
+            c.aspect = bw / bh; c.fov = portrait ? 46 : 54; c.updateProjectionMatrix();
+            gl.setViewport(x, y, bw, bh); gl.setScissor(x, y, bw, bh);
+            gl.clear(); gl.render(scene, c);
+        });
+        gl.setScissorTest(false); gl.setViewport(0, 0, w, h); gl.autoClear = true;
+    }, 1);
+    return null;
+}
 
 function World({ sim, ultrasound, low, onFrame }) {
     const { camera, controls, size } = useThree();
@@ -87,12 +110,12 @@ function World({ sim, ultrasound, low, onFrame }) {
                 if (wide) { f.toT.y -= 6; f.toP.y -= 2; }
             }
             const d = f.fromP.distanceTo(f.toP);
-            f.dur = THREE.MathUtils.clamp(d / 9, 1.2, 3.2);
-            f.arc = Math.min(10, d * 0.28);
+            f.dur = THREE.MathUtils.clamp(d / 8, 1.6, 3.4);
+            f.arc = 0;
         }
         if (sim.flying && f.p < 1) {
-            f.p = Math.min(1, f.p + Math.min(dtRaw, 0.1) / f.dur);
-            const e = f.p < 0.5 ? 4 * f.p ** 3 : 1 - (-2 * f.p + 2) ** 3 / 2;
+            f.p = Math.min(1, f.p + Math.min(dtRaw, 0.25) / f.dur);
+            const e = f.p * f.p * (3 - 2 * f.p);   // gentle ease in/out
             camera.position.lerpVectors(f.fromP, f.toP, e);
             // arc up AND back towards the viewer, so the camera enters the rooms through their open front, never through a roof
             const bump = Math.sin(Math.PI * e) * f.arc;
@@ -133,7 +156,7 @@ function World({ sim, ultrasound, low, onFrame }) {
     );
 }
 
-export default function MissionStage({ sim, ultrasound, className = '', onFrame }) {
+export default function MissionStage({ sim, ultrasound, className = '', onFrame, split = false }) {
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : 1.4);
     const wrap = useRef();
@@ -153,12 +176,12 @@ export default function MissionStage({ sim, ultrasound, className = '', onFrame 
                 onCreated={({ gl, camera }) => { gl.localClippingEnabled = true; camera.lookAt(...s0.target); }}>
                 <PerformanceMonitor onDecline={() => setDpr(1)} />
                 <World sim={sim} ultrasound={ultrasound} low={low} onFrame={onFrame} />
-                <OrbitControls makeDefault target={s0.target} enableDamping dampingFactor={0.08} minDistance={1.2} maxDistance={160} maxPolarAngle={Math.PI * 0.49} />
-                <EffectComposer multisampling={0} disableNormalPass>
+                <OrbitControls makeDefault enabled={!split} target={s0.target} enableDamping dampingFactor={0.08} minDistance={1.2} maxDistance={160} maxPolarAngle={Math.PI * 0.49} />
+                {split ? <SplitView /> : <EffectComposer multisampling={0} disableNormalPass>
                     <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.8} intensity={light ? 0.3 : 0.9} radius={0.65} />
                     <Vignette offset={0.25} darkness={light ? 0.3 : 0.75} />
                     <ToneMapping mode={ToneMappingMode.AGX} />
-                </EffectComposer>
+                </EffectComposer>}
             </Canvas>
         </div>
     );

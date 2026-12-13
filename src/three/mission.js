@@ -142,16 +142,17 @@ export function buildMission({ low = false, ultrasound } = {}) {
     anchors.islandMast = mast(ISLAND.x - 4.4, ISLAND.z - 2.2, 7.5);
 
     /* ---------- satellite (geostationary, drawn much closer than 36 000 km!) ---------- */
-    const sat = new THREE.Group(); sat.position.copy(SAT); group.add(sat);
-    const gold = std('#c8a54a', { metalness: 0.9, roughness: 0.35 });
+    const sat = new THREE.Group(); sat.position.copy(SAT); sat.scale.setScalar(1.7); group.add(sat);
+    const gold = std('#d8b04f', { metalness: 0.6, roughness: 0.35, emissive: '#6a4a10', emissiveIntensity: 0.6 });
     sat.add(boxM(1.1, 1.1, 1.6, gold));
-    const panelMat = std('#1d3a7a', { metalness: 0.4, roughness: 0.3, emissive: '#0d2a66', emissiveIntensity: 0.5 });
+    const panelMat = std('#2a5bc0', { metalness: 0.4, roughness: 0.3, emissive: '#1f4fb8', emissiveIntensity: 1.1 });
     [-1, 1].forEach(s => {
         const arm = boxM(1.2, 0.06, 0.06, std('#c0c6cc', { metalness: 0.8 })); arm.position.x = s * 1.15; sat.add(arm);
         const panel = boxM(2.6, 0.04, 1.2, panelMat); panel.position.x = s * 3.0; sat.add(panel);
     });
     const sdish = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 8, 0, Math.PI * 2, 0, 0.6), std('#eef1f3', { side: THREE.DoubleSide })));
     sdish.position.y = -0.7; sat.add(sdish);
+    sat.add(new THREE.PointLight('#dfe9ff', 30, 14, 1.5));
     anchors.sat = sat;
 
     /* ---------- mainland + hospital ---------- */
@@ -271,7 +272,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
     anchors.screens = new THREE.Object3D(); anchors.screens.position.set(0, 1.75, -1.4); room.add(anchors.screens);
     anchors.hospital = new THREE.Object3D(); anchors.hospital.position.set(HOSP.x + 5, 11, -6); group.add(anchors.hospital);
     anchors.island = new THREE.Object3D(); anchors.island.position.set(ISLAND.x, 4.2, ISLAND.z - 1); group.add(anchors.island);
-    anchors.satLabel = new THREE.Object3D(); anchors.satLabel.position.set(0, 2, 0); sat.add(anchors.satLabel);
+    anchors.satLabel = new THREE.Object3D(); anchors.satLabel.position.set(0, -1.4, 0); sat.add(anchors.satLabel);
     anchors.groundLabel = new THREE.Object3D(); anchors.groundLabel.position.set(-2, 7.3, -4); group.add(anchors.groundLabel);
 
     /* ---------- per-frame update ---------- */
