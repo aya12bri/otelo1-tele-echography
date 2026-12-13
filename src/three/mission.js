@@ -3,6 +3,7 @@
    and the two ways to link them: a geostationary satellite, or a terrestrial network (4G / cable). */
 import * as THREE from 'three';
 import { makePerson, lyingPerson, sit } from './people.js';
+import { human, ik, lieDown, sitDown, relaxArms, holdRobot } from './humans.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const at = (o, p) => { for (const k in p) o[k].copy(p[k]); return o; };
@@ -151,7 +152,8 @@ export function buildMission({ low = false, ultrasound } = {}) {
     [[-0.85, -0.28], [-0.85, 0.28], [0.85, -0.28], [0.85, 0.28]].forEach(([x, z]) => table.add(at(boxM(0.05, TABLE_TOP - 0.1, 0.05, std('#b9bec4', { metalness: 0.7, roughness: 0.3 })), { position: V(x, (TABLE_TOP - 0.1) / 2, z) })));
     // patient
     const patient = lyingPerson({ skin: '#b07656', top: '#b07656', bottom: '#3b4a6b', hair: '#1c140f', sleeves: 'skin' });
-    patient.wrap.position.set(0.82, TABLE_TOP + 0.13, 0); table.add(patient.wrap);
+    const realPatient = human('/models/people/patient.glb', { fallback: patient.wrap, rest: lieDown });
+    realPatient.root.position.set(0.7, TABLE_TOP + 0.13, 0); table.add(realPatient.root);
     patient.torso.material = patient.M.skin;
     const shirt = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.1, 4, 12), std('#e0a33a')));
     shirt.scale.set(1.27, 1, 0.83); shirt.position.y = 0.5; patient.spine.add(shirt);
@@ -160,7 +162,8 @@ export function buildMission({ low = false, ultrasound } = {}) {
     robotSlot.position.set(-0.32, TABLE_TOP + 0.255, 0); table.add(robotSlot);
     // assistant (non-specialist) holding the robot
     const assistant = makePerson({ skin: '#8d5a3f', top: '#1f8a78', bottom: '#1f8a78', hair: '#120c08', cap: '#1f8a78', sleeves: 'short' });
-    assistant.root.position.set(-0.36, 0, TZ - 0.72); post.add(assistant.root);
+    const nurse = human('/models/people/nurse.glb', { fallback: assistant.root, pose: h => holdRobot(h, robotSlot) });
+    nurse.root.position.set(-0.36, 0, TZ - 0.68); post.add(nurse.root);
     [assistant.armL, assistant.armR].forEach((a, i) => { a.sh.rotation.set(-1.05, 0, (i ? -1 : 1) * 0.28); a.el.rotation.x = -0.75; });
     assistant.spine.rotation.x = 0.12;
     assistant.head.rotation.x = 0.35;
@@ -335,7 +338,8 @@ export function buildMission({ low = false, ultrasound } = {}) {
     chair.add(at(boxM(0.5, 0.6, 0.06, std('#22262b')), { position: V(0, 0.85, 0.25) }));
     chair.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), std('#9aa3ab'))), { position: V(0, 0.22, 0) }));
     const doctor = sit(makePerson({ skin: '#e2b190', top: '#3d6fb6', bottom: '#2b3440', hair: '#5a3a22', coat: '#f4f6f8', longHair: true }), 0.52);
-    doctor.root.position.x = 0; doctor.root.position.z = -0.1; doctor.root.rotation.y = Math.PI; chair.add(doctor.root);
+    const expert = human('/models/people/doctor.glb', { fallback: doctor.root, rest: h => { relaxArms(h); sitDown(h, 0.5); } });
+    expert.root.position.z = -0.1; expert.root.rotation.y = Math.PI; chair.add(expert.root);
     doctor.armR.sh.rotation.set(-1.15, 0, -0.15); doctor.armR.el.rotation.x = -0.55;
     doctor.armL.sh.rotation.set(-1.0, 0, 0.2); doctor.armL.el.rotation.x = -0.7;
     const fictive = new THREE.Group(); group.add(fictive);
@@ -344,7 +348,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
     const fpTip = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: '#4de8ff', toneMapped: false }));
     fictive.add(fpTip);
     const fpBase = boxM(0.2, 0.04, 0.16, std('#2a2d31'));
-    room.add(fpBase); fpBase.position.set(-0.15, 0.8, -0.82);
+    room.add(fpBase); fpBase.position.set(0.17, 0.8, -0.86);
 
     /* ---------- links: paths, glow lines and packets ---------- */
     const wp = o => { o.updateWorldMatrix(true, false); return o.getWorldPosition(new THREE.Vector3()); };
@@ -376,7 +380,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
 
     /* ---------- anchors for HTML labels ---------- */
     anchors.patient = new THREE.Object3D(); anchors.patient.position.set(0.4, TABLE_TOP + 0.35, 0); table.add(anchors.patient);
-    anchors.assistant = new THREE.Object3D(); anchors.assistant.position.set(0, 1.6, 0); assistant.root.add(anchors.assistant);
+    anchors.assistant = new THREE.Object3D(); anchors.assistant.position.set(0, 1.6, 0); nurse.root.add(anchors.assistant);
     anchors.robot = new THREE.Object3D(); anchors.robot.position.set(0, 0.45, 0); robotSlot.add(anchors.robot);
     anchors.doctor = new THREE.Object3D(); anchors.doctor.position.set(0.4, 1.75, 0.4); room.add(anchors.doctor);
     anchors.screens = new THREE.Object3D(); anchors.screens.position.set(0, 1.75, -1.4); room.add(anchors.screens);
@@ -386,7 +390,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
     anchors.groundLabel = new THREE.Object3D(); anchors.groundLabel.position.set(-2, 7.3, -4); group.add(anchors.groundLabel);
 
     /* ---------- per-frame update ---------- */
-    const handPos = new THREE.Vector3();
+    const handPos = new THREE.Vector3(), handT = new THREE.Vector3(), poleT = new THREE.Vector3();
     function update(t, s) {
         // s: { net: 'sat'|'ground', linkOn, travel (s), gesture: {theta, phi}, showPackets }
         nTex.offset.set(t * 0.004, t * 0.006);
@@ -415,8 +419,16 @@ export function buildMission({ low = false, ultrasound } = {}) {
         const g = s.gesture;
         doctor.armR.sh.rotation.x = -1.15 + Math.sin(g.phi) * g.theta * 0.25;
         doctor.armR.sh.rotation.z = -0.15 + Math.cos(g.phi) * g.theta * 0.25;
-        doctor.armR.hand.getWorldPosition(handPos);
-        fictive.position.copy(handPos).add(V(0, -0.06, 0));
+        if (expert.ready) {
+            const B = expert.bones;
+            room.localToWorld(handT.set(0.17 + Math.sin(g.phi) * g.theta * 0.06, 0.9, -0.84 + Math.cos(g.phi) * g.theta * 0.06));
+            room.localToWorld(poleT.set(0.6, 0.4, 0.2));
+            ik(B.RUpperArm, B.RForearm, B.RHand, handT, poleT);
+            room.localToWorld(handT.set(-0.2, 0.8, -0.9)); room.localToWorld(poleT.set(-0.6, 0.4, 0.2));
+            ik(B.LUpperArm, B.LForearm, B.LHand, handT, poleT);
+            B.RHand.getWorldPosition(handPos);
+        } else doctor.armR.hand.getWorldPosition(handPos);
+        fictive.position.copy(handPos).add(V(0, expert.ready ? -0.03 : -0.06, 0));
         fictive.rotation.set(0, 0, 0);
         fictive.rotateY(g.phi); fictive.rotateX(g.theta * 0.8);
         // breathing patient, idle assistant

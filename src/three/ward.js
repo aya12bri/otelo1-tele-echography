@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makePerson, lyingPerson } from './people.js';
+import { human, lieDown, holdRobot } from './humans.js';
 import { createUltrasound } from './ultrasound.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o });
@@ -100,7 +101,8 @@ export function buildWard() {
 
     /* ---------- patient: gown rolled up, sheet over the legs ---------- */
     const patient = lyingPerson({ skin: '#b98262', top: '#b98262', bottom: '#5b7fa6', hair: '#1c140f', sleeves: 'skin' });
-    patient.wrap.position.set(0.82, TABLE_TOP + 0.13, 0); couch.add(patient.wrap);
+    const realPatient = human('/models/people/patient.glb', { fallback: patient.wrap, rest: lieDown });
+    realPatient.root.position.set(0.7, TABLE_TOP + 0.13, 0); couch.add(realPatient.root);
     patient.torso.material = patient.M.skin;
     patient.M.skin.roughness = 0.55;
     const gownMat = phys('#8fb7d6', { roughness: 0.9, sheen: 1, sheenColor: new THREE.Color('#dfefff') });
@@ -117,12 +119,14 @@ export function buildWard() {
         P.setZ(i, 0.13 * Math.min(1, legs) - drop * drop * 2.2 + 0.01 * Math.sin(x * 22 + y * 9));
     } sheetGeo.computeVertexNormals(); }
     const sheet = shadow(new THREE.Mesh(sheetGeo, sheetMat));
-    sheet.rotation.x = -Math.PI / 2; sheet.position.set(1.22, TABLE_TOP + 0.14, 0); couch.add(sheet);
+    sheet.rotation.x = -Math.PI / 2; sheet.position.set(0.4, TABLE_TOP + 0.16, 0); couch.add(sheet);
 
     /* ---------- nurse in scrubs, both hands on the robot ---------- */
     const nurse = makePerson({ skin: '#8d5a3f', top: '#2b8a7e', bottom: '#2b8a7e', hair: '#120c08', cap: '#2b8a7e', sleeves: 'short', shoes: '#f1f1f1' });
     nurse.M.top.roughness = 0.95; nurse.M.bottom.roughness = 0.95; nurse.M.skin.roughness = 0.55;
-    nurse.root.position.set(-0.36, 0, -0.72); room.add(nurse.root);
+    const slot = new THREE.Object3D(); slot.position.copy(SLOT); room.add(slot);
+    const realNurse = human('/models/people/nurse.glb', { fallback: nurse.root, pose: h => holdRobot(h, slot) });
+    realNurse.root.position.set(-0.36, 0, -0.68); room.add(realNurse.root);
     [nurse.armL, nurse.armR].forEach((a, i) => { a.sh.rotation.set(-1.05, 0, (i ? -1 : 1) * 0.28); a.el.rotation.x = -0.75; });
     nurse.spine.rotation.x = 0.12;
     nurse.head.rotation.x = 0.35;
