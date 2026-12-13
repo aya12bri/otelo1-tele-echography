@@ -94,7 +94,9 @@ function World({ sim, ultrasound, low, onFrame }) {
             f.p = Math.min(1, f.p + Math.min(dtRaw, 0.1) / f.dur);
             const e = f.p < 0.5 ? 4 * f.p ** 3 : 1 - (-2 * f.p + 2) ** 3 / 2;
             camera.position.lerpVectors(f.fromP, f.toP, e);
-            camera.position.y += Math.sin(Math.PI * e) * f.arc;
+            // arc up AND back towards the viewer, so the camera enters the rooms through their open front, never through a roof
+            const bump = Math.sin(Math.PI * e) * f.arc;
+            camera.position.y += bump * 0.45; camera.position.z += bump * 1.3;
             tgt.lerpVectors(f.fromT, f.toT, e);
             if (!controls) camera.lookAt(tgt);
         }

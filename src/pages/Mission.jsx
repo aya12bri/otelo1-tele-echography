@@ -170,22 +170,12 @@ export default function Mission() {
                             <span className="flex items-center gap-1.5 mono text-[0.62rem] text-teal"><span className="h-1.5 w-1.5 rounded-full bg-teal" />{t('LIVE', 'DIRECT')}</span>
                         </div>
                         <canvas ref={inset} width="512" height="384" className="mt-3 w-full rounded-lg bg-black" aria-label={t('Simulated ultrasound image', 'Image échographique simulée')} />
-                        <dl className="mt-3 grid grid-cols-2 gap-2">
-                            {stats.map(([k, v]) => (
-                                <div key={k} className="rounded-lg border border-line bg-fg/[0.03] p-2.5">
-                                    <dt className="mono text-[0.6rem] uppercase tracking-[0.12em] text-mute">{k}</dt>
-                                    <dd className="mono mt-1 text-sm text-fg">{v}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        <p className="mt-3 flex flex-wrap items-center gap-3 text-[0.72rem] text-mute">
-                            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-cyan" />{t('gestures', 'gestes')}</span>
-                            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-orange" />{t('images + video', 'images + vidéo')}</span>
-                            <span>{t('(slowed down)', '(ralenti)')}</span>
+                        <p className="mt-3 flex items-center justify-between text-sm">
+                            <span className="text-soft">{stats[1][0]}</span>
+                            <span className="font-medium text-fg">{stats[1][1]}</span>
                         </p>
                     </div>
                 </div>
-                <p className="pointer-events-none absolute bottom-5 right-6 z-10 text-xs text-mute max-md:hidden">{t('Drag to look around · ← → to change step', 'Glisser pour regarder · ← → pour changer d’étape')}</p>
             </section>
 
             {/* ---------- who it is for ---------- */}

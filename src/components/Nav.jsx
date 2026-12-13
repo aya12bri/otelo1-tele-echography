@@ -48,15 +48,15 @@ export default function Nav() {
                     <Logo className="h-8 w-8 transition-transform duration-500 group-hover:rotate-[-12deg]" />
                     <span className="font-display text-[1.2rem] font-bold tracking-tight">OTELO<span className="ml-1.5 text-cyan">1</span></span>
                 </Link>
-                <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
+                <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center xl:flex">
                     {GROUPS.map(l => {
                         const isActive = groupOf(loc.pathname) === l.to;
                         return (
                             <li key={l.to}>
                                 <Link to={l.to} aria-current={isActive ? 'page' : undefined}
-                                    className={`navlink group relative block px-5 py-2.5 text-[0.98rem] transition-colors ${isActive ? 'text-fg' : 'text-soft hover:text-fg'}`}>
+                                    className={`navlink group relative block whitespace-nowrap px-4 py-2.5 text-[0.98rem] transition-colors ${isActive ? 'text-fg' : 'text-soft hover:text-fg'}`}>
                                     {t(l.en, l.fr)}
-                                    <span className={`absolute inset-x-5 -bottom-0.5 h-[2px] origin-center rounded-full bg-cyan shadow-[0_0_12px_var(--color-cyan)] transition-transform duration-300 ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`} />
+                                    <span className={`absolute inset-x-4 -bottom-0.5 h-[2px] origin-center rounded-full bg-cyan shadow-[0_0_12px_var(--color-cyan)] transition-transform duration-300 ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`} />
                                 </Link>
                             </li>
                         );
