@@ -173,7 +173,7 @@ export default function MissionStage({ sim, ultrasound, className = '', onFrame,
     const s0 = MSHOTS.overview;
     return (
         <div ref={wrap} className={className}>
-            <Canvas shadows={!low} dpr={dpr} frameloop={active ? 'always' : 'never'}
+            <Canvas shadows={low ? false : 'percentage'} dpr={dpr} frameloop={active ? 'always' : 'never'}
                 gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
                 camera={{ fov: 40, near: 0.05, far: 300, position: s0.pos }}
                 onCreated={({ gl, camera }) => { gl.localClippingEnabled = true; camera.lookAt(...s0.target); }}>

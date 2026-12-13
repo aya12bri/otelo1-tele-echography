@@ -15,7 +15,7 @@ export function jointValue(q, j, lang) {
 }
 
 export const STATUS_TEXT = {
-    nominal: ['Ready: move a motor or start a demo', 'Prêt : bougez un moteur ou lancez une démo'],
+    nominal: ['OK: the robot moves freely', 'OK : le robot bouge librement'],
     exam: ['Exam in progress: the robot copies the expert', 'Examen en cours : le robot copie l’expert'],
     pivot: ['The probe pivots on one point of the skin', 'La sonde pivote sur un seul point de la peau'],
     crossing: ['The probe passes through vertical…', 'La sonde passe à la verticale…'],

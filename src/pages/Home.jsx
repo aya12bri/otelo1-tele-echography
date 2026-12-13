@@ -102,7 +102,7 @@ export default function Home() {
         }));
         // headings and boxes rise in as they arrive
         gsap.utils.toArray('[data-rise]').forEach(el => gsap.from(el, { y: 36, opacity: 0, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
-        gsap.utils.toArray('[data-stagger]').forEach(el => gsap.from(el.children, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: el, start: 'top 85%', once: true } }));
+        gsap.utils.toArray('[data-stagger]').forEach(el => gsap.from(el.children, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.09, clearProps: 'opacity,transform', scrollTrigger: { trigger: el, start: 'top 85%', once: true } }));
         // hero entrance
         gsap.from('[data-hero] > *', { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.1, delay: 0.15 });
         gsap.from('[data-panel]', { scale: 0.94, opacity: 0, duration: 1.4, ease: 'expo.out', delay: 0.3 });
@@ -277,7 +277,7 @@ export default function Home() {
                         ['/build', '/img/home/bench.webp', 'The robot', 'Le robot', 'Every part, built up in 3D, and real photos.', 'Chaque pièce, assemblée en 3D, et de vraies photos.'],
                         ['/lab', '/img/home/room.webp', 'Try it', 'Essayer', 'Move the 6 motors yourself.', 'Bougez vous-même les 6 moteurs.']
                     ].map(([to, img, en, fr, den, dfr], i) => (
-                        <Link key={to} to={to} className="box group overflow-hidden p-0 transition-all duration-500 hover:-translate-y-1 hover:border-cyan">
+                        <Link key={to} to={to} className="box group overflow-hidden p-0 transition-[border-color,translate,box-shadow] duration-500 hover:-translate-y-1 hover:border-cyan">
                             <div className="aspect-[16/10] overflow-hidden"><img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /></div>
                             <div className="p-5">
                                 <p className="text-sm font-medium text-cyan">{t('Page', 'Page')} {i + 1}</p>
@@ -306,7 +306,7 @@ function Loop({ t }) {
         <ol data-stagger className="relative grid gap-3">
             <span className="absolute bottom-6 left-[1.9rem] top-6 w-px bg-fg/15" aria-hidden="true" />
             {steps.map(([ic, en, fr, den, dfr], i) => (
-                <li key={en} className={`box relative flex items-start gap-4 p-4 transition-all duration-500 ${k === i ? 'border-cyan shadow-[0_12px_40px_-18px_var(--color-cyan)] md:translate-x-2' : ''}`}>
+                <li key={en} className={`box relative flex items-start gap-4 p-4 transition-[border-color,box-shadow,translate] duration-500 ${k === i ? 'border-cyan shadow-[0_12px_40px_-18px_var(--color-cyan)] md:translate-x-2' : ''}`}>
                     <span className={`relative z-10 grid h-8 w-8 flex-none place-items-center rounded-full text-sm font-semibold transition-colors duration-500 ${k === i ? 'bg-cyan text-on-accent' : 'bg-fg/10 text-soft'}`}>{i + 1}</span>
                     <div className="flex-1">
                         <h3 className="flex items-center gap-2 font-semibold"><Icon name={ic} className={`h-4 w-4 transition-colors ${k === i ? 'text-cyan' : 'text-mute'}`} />{t(en, fr)}</h3>

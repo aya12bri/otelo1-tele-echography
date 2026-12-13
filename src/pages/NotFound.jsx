@@ -14,8 +14,8 @@ export default function NotFound() {
                 <h1 className="mt-6 font-display text-[clamp(6rem,22vw,13rem)] font-semibold leading-none tracking-tighter text-gradient-warn">404</h1>
                 <p className="mx-auto mt-4 max-w-md text-lg text-soft">{t('This page is outside the robot’s workspace. Like a singularity, there is no way through: let’s go back.', 'Cette page est hors de l’espace de travail du robot. Comme une singularité, impossible de passer : revenons en arrière.')}</p>
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
-                    <Link to="/" className="btn btn-primary"><Icon name="arrowL" className="h-4 w-4" />{t('Back to the story', 'Retour à l’histoire')}</Link>
-                    <Link to="/lab" className="btn btn-ghost"><Icon name="cube" className="h-4 w-4" />{t('3D lab', 'Labo 3D')}</Link>
+                    <Link to="/" className="btn btn-primary"><Icon name="arrowL" className="h-4 w-4" />{t('Back to home', 'Retour à l’accueil')}</Link>
+                    <Link to="/model" className="btn btn-ghost"><Icon name="move" className="h-4 w-4" />{t('Try it', 'Essayer')}</Link>
                 </div>
             </div>
         </main>

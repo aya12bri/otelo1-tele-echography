@@ -133,10 +133,10 @@ export default function Lab() {
             <aside className={`absolute z-30 flex flex-col glass-strong transition-transform duration-500
                 lg:bottom-4 lg:left-4 lg:top-20 lg:w-[390px] lg:rounded-2xl
                 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[52%] max-lg:rounded-t-3xl ${panelOpen ? '' : 'lg:-translate-x-[110%]'}`} aria-label={t('Controls', 'Commandes')}>
-                <div className="flex items-center gap-1 border-b border-line p-2" role="tablist">
+                <div className="flex items-center gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none]" role="tablist">
                     {[['joints', 'sliders', t('Motors', 'Moteurs')], ['dh', 'grid', t('DH table', 'Tableau DH')], ['doctor', 'hand', t('Steer', 'Piloter')], ['scene', 'eye', t('Display', 'Affichage')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
                         <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-[0.76rem] font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
+                            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 max-sm:flex-none max-sm:px-2.5 text-[0.76rem] font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
                             <Icon name={icon} className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap">{label}</span>
                         </button>
                     ))}

@@ -320,7 +320,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
     return (
         <div ref={wrap} className={className}>
             <Canvas
-                shadows
+                shadows="percentage"
                 dpr={dpr}
                 frameloop={active ? 'always' : 'never'}
                 eventSource={eventSource}
