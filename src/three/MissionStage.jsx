@@ -14,6 +14,8 @@ export const MSHOTS = {
     // one wide view: island (left), hospital (right) and the satellite (top) all in frame
     overview: { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
     island:   { pos: [-10.4, 3.25, 3.7], target: [-12.3, 2.0, -0.45] },
+    post:     { pos: [-10.55, 3.45, 3.3], target: [-12.0, 2.15, -0.75] },
+    arrive:   { pos: [-6.2, 4.4, 8.5], target: [-12, 1.8, -0.5] },
     robot:    { pos: [-11.45, 2.95, 1.05], target: [-12.42, 2.4, -0.3] },
     link:     { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
     doctor:   { pos: [11.3, 2.75, 1.3], target: [13.3, 1.85, -0.9] },

@@ -9,13 +9,23 @@ import { Heading, Reveal, Card } from '../components/fx.jsx';
 const STEPS = [
     {
         shot: 'overview', link: false, robot: false, exam: false, labels: ['island', 'hospital', 'satLabel'],
-        en: ['A patient, far from any specialist', 'Island patient. Nearest expert: hundreds of km away.'],
-        fr: ['Un patient, loin de tout spécialiste', 'Patient sur une île. L’expert le plus proche : à des centaines de km.']
+        en: ['A patient, far from any specialist', 'He lives on an island. The nearest expert is hundreds of km away.'],
+        fr: ['Un patient, loin de tout spécialiste', 'Il vit sur une île. L’expert le plus proche est à des centaines de km.']
     },
     {
-        shot: 'island', link: false, robot: true, reveal: true, exam: false, labels: ['patient', 'assistant', 'robot'],
-        en: ['A nurse sets up OTELO 1', 'She holds the robot on the patient’s belly.'],
-        fr: ['Une infirmière installe OTELO 1', 'Elle tient le robot sur le ventre du patient.']
+        shot: 'arrive', link: false, robot: false, exam: false, labels: ['island'],
+        en: ['He comes to the health post', 'A small clinic with a nurse, but no sonographer.'],
+        fr: ['Il vient au poste de santé', 'Un petit centre avec une infirmière, mais pas d’échographiste.']
+    },
+    {
+        shot: 'post', link: false, robot: false, exam: false, labels: ['patient', 'assistant', 'relative'],
+        en: ['He lies down on the table', 'His wife stays with him. The nurse gets ready.'],
+        fr: ['Il s’allonge sur la table', 'Sa femme reste avec lui. L’infirmière se prépare.']
+    },
+    {
+        shot: 'robot', link: false, robot: true, reveal: true, exam: false, labels: ['robot', 'assistant'],
+        en: ['The nurse places OTELO 1', 'She puts gel on the belly and holds the robot’s ring on it.'],
+        fr: ['L’infirmière pose OTELO 1', 'Elle met du gel sur le ventre et y tient l’anneau du robot.']
     },
     {
         shot: 'link', link: true, robot: true, exam: false, labels: ['satLabel', 'groundLabel', 'island', 'hospital'],
@@ -23,24 +33,39 @@ const STEPS = [
         fr: ['La liaison s’ouvre', 'Satellite : ~1 s de retard. 4G / fibre : ~10 ms. Basculez en haut.']
     },
     {
-        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
+        shot: 'link', split: true, link: true, robot: true, exam: false, labels: [], active: 1,
+        en: ['They see and hear each other', 'Video call: the expert greets the patient and guides the nurse.'],
+        fr: ['Ils se voient et s’entendent', 'Appel vidéo : l’expert salue le patient et guide l’infirmière.']
+    },
+    {
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [], active: 1,
         en: ['The expert moves a fake probe', 'Each hand movement is sent to the island.'],
         fr: ['L’expert bouge une fausse sonde', 'Chaque mouvement de la main part vers l’île.']
     },
     {
-        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
-        en: ['OTELO 1 copies the gesture', 'The real probe moves the same way.'],
-        fr: ['OTELO 1 copie le geste', 'La vraie sonde bouge pareil.']
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [], active: 0,
+        en: ['OTELO 1 copies the gesture', 'The real probe moves the same way on the belly.'],
+        fr: ['OTELO 1 copie le geste', 'La vraie sonde bouge pareil sur le ventre.']
     },
     {
-        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [],
-        en: ['Images come back', 'The expert watches and corrects.'],
-        fr: ['Les images reviennent', 'L’expert regarde et corrige.']
+        shot: 'link', split: true, link: true, robot: true, exam: true, labels: [], active: 1,
+        en: ['Images come back', 'The expert watches live and corrects the angle.'],
+        fr: ['Les images reviennent', 'L’expert regarde en direct et corrige l’angle.']
+    },
+    {
+        shot: 'screens', link: true, robot: true, exam: true, labels: ['screens', 'doctor'],
+        en: ['The expert writes the report', 'Measurements, images saved, diagnosis.'],
+        fr: ['L’expert rédige le compte rendu', 'Mesures, images enregistrées, diagnostic.']
+    },
+    {
+        shot: 'post', link: true, robot: true, exam: false, labels: ['patient', 'assistant', 'relative'],
+        en: ['The nurse explains the result', 'Treatment can start here, today.'],
+        fr: ['L’infirmière explique le résultat', 'Le traitement peut commencer ici, aujourd’hui.']
     },
     {
         shot: 'final', link: true, robot: true, exam: true, labels: ['island', 'hospital', 'satLabel', 'groundLabel'],
-        en: ['Diagnosis, no travel', 'Only the data travelled.'],
-        fr: ['Diagnostic, sans voyage', 'Seules les données ont voyagé.']
+        en: ['Diagnosis, no travel', 'Nobody took a boat. Only the data travelled.'],
+        fr: ['Diagnostic, sans voyage', 'Personne n’a pris le bateau. Seules les données ont voyagé.']
     }
 ];
 
@@ -48,7 +73,8 @@ const LABELS = {
     island: ['Island health post', 'Poste de santé insulaire', 'var(--color-teal)'],
     hospital: ['Expert hospital', 'Hôpital expert', 'var(--color-sky)'],
     patient: ['Patient', 'Patient', 'var(--color-amber)'],
-    assistant: ['Assistant (non-specialist)', 'Assistant (non spécialiste)', 'var(--color-teal)'],
+    assistant: ['Nurse (not a sonographer)', 'Infirmière (pas échographiste)', 'var(--color-teal)'],
+    relative: ['His wife', 'Sa femme', 'var(--color-violet)'],
     robot: ['OTELO 1', 'OTELO 1', 'var(--color-cyan)', 1],
     satLabel: ['Geostationary satellite', 'Satellite géostationnaire', 'var(--color-cyan)'],
     groundLabel: ['4G / fibre network', 'Réseau 4G / fibre', 'var(--color-teal)'],
@@ -111,7 +137,7 @@ export default function Mission() {
             {/* ---------- the simulation ---------- */}
             <section className="relative h-[100svh] min-h-[620px] overflow-hidden" aria-label={t('Simulation', 'Simulation')}>
                 <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} split={!!S.split} className="absolute inset-0" />
-                {S.split && <SplitOverlay t={t} net={net} step={step} />}
+                {S.split && <SplitOverlay t={t} net={net} active={S.active ?? -1} />}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {Object.entries(LABELS).map(([k, [en, fr, c, flip]]) => (
                         <div key={k} className={flip ? 'callout flip' : 'callout'} style={{ '--c': c, opacity: 0 }} ref={el => { if (el) sim.labels.set(k, el); else sim.labels.delete(k); }}>
@@ -194,7 +220,7 @@ export default function Mission() {
                             <div key={card.k} className={`glass hud rounded-2xl p-7 ${net === card.k ? 'ring-1 ring-cyan/40' : ''}`}>
                                 <div className="flex flex-wrap items-center justify-between gap-4">
                                     <h3 className="flex items-center gap-3 text-xl font-semibold"><span className="grid h-10 w-10 place-items-center rounded-xl" style={tint(card.c)}><Icon name={card.ic} /></span>{t(...card.title)}</h3>
-                                    <button className="chip" onClick={() => { setNet(card.k); setStep(2); setPlaying(false); scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('Simulate', 'Simuler')}</button>
+                                    <button className="chip" onClick={() => { setNet(card.k); setStep(4); setPlaying(false); scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('Simulate', 'Simuler')}</button>
                                 </div>
                                 <dl className="mt-6 divide-y divide-line">
                                     {card.rows.map(([a, b, c, d]) => (
@@ -216,10 +242,9 @@ export default function Mission() {
 }
 
 /* captions for the split screen + the link between the two rooms */
-function SplitOverlay({ t, net, step }) {
+function SplitOverlay({ t, net, active }) {
     const sat = net === 'sat';
     const who = [t('Island: the nurse and OTELO 1', 'Île : l’infirmière et OTELO 1'), t('Hospital: the expert', 'Hôpital : l’expert')];
-    const active = step === 3 ? 1 : step === 4 ? 0 : -1;
     return (
         <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
             <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-fg/30 max-md:inset-x-0 max-md:inset-y-auto max-md:top-1/2 max-md:h-px max-md:w-full max-md:translate-x-0" />

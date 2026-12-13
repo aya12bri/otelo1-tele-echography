@@ -1,4 +1,4 @@
-Human avatars: Microsoft Rocketbox Avatar Library (Medical_Female_01, Medical_Female_02, Male_Adult_06)
+Human avatars: Microsoft Rocketbox Avatar Library (Medical_Female_01, Medical_Female_02, Male_Adult_06, Female_Adult_01)
 https://github.com/microsoft/Microsoft-Rocketbox
 MIT License, Copyright (c) 2020 Microsoft. Converted from FBX to glTF, textures resized.
 

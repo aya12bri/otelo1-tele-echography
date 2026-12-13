@@ -167,6 +167,13 @@ export function buildMission({ low = false, ultrasound } = {}) {
     [assistant.armL, assistant.armR].forEach((a, i) => { a.sh.rotation.set(-1.05, 0, (i ? -1 : 1) * 0.28); a.el.rotation.x = -0.75; });
     assistant.spine.rotation.x = 0.12;
     assistant.head.rotation.x = 0.35;
+    // a relative, standing at the back of the room, hands together
+    const relative = human('/models/people/relative.glb', { pose: h => {
+        const B = h.bones, R = h.root;
+        ['L', 'R'].forEach((sd, i) => ik(B[sd + 'UpperArm'], B[sd + 'Forearm'], B[sd + 'Hand'], R.localToWorld(new THREE.Vector3(i ? -0.02 : 0.02, 0.98, 0.2)), R.localToWorld(new THREE.Vector3(i ? -0.6 : 0.6, 0.8, -0.3))));
+    } });
+    relative.root.position.set(1.0, 0, -1.25); relative.root.rotation.y = -0.6; post.add(relative.root);
+    anchors.relative = new THREE.Object3D(); anchors.relative.position.set(0, 1.78, 0); relative.root.add(anchors.relative);
     // ultrasound cart + its screen
     const cart = new THREE.Group(); cart.position.set(-1.75, 0, -1.05); cart.rotation.y = 0.5; post.add(cart);
     cart.add(at(boxM(0.55, 0.85, 0.5, std('#e8eaec')), { position: V(0, 0.55, 0) }));
@@ -379,7 +386,7 @@ export function buildMission({ low = false, ultrasound } = {}) {
     };
 
     /* ---------- anchors for HTML labels ---------- */
-    anchors.patient = new THREE.Object3D(); anchors.patient.position.set(0.4, TABLE_TOP + 0.35, 0); table.add(anchors.patient);
+    anchors.patient = new THREE.Object3D(); anchors.patient.position.set(-0.75, TABLE_TOP + 0.3, 0); table.add(anchors.patient);
     anchors.assistant = new THREE.Object3D(); anchors.assistant.position.set(0, 1.6, 0); nurse.root.add(anchors.assistant);
     anchors.robot = new THREE.Object3D(); anchors.robot.position.set(0, 0.45, 0); robotSlot.add(anchors.robot);
     anchors.doctor = new THREE.Object3D(); anchors.doctor.position.set(0.4, 1.75, 0.4); room.add(anchors.doctor);
