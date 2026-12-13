@@ -12,9 +12,7 @@ const Lab = lazy(() => import('./pages/Lab.jsx'));
 const Mission = lazy(() => import('./pages/Mission.jsx'));
 const Build = lazy(() => import('./pages/Build.jsx'));
 const Singularity = lazy(() => import('./pages/Singularity.jsx'));
-const Learn = lazy(() => import('./pages/Learn.jsx'));
 const Robot = lazy(() => import('./pages/Robot.jsx'));
-const Quiz = lazy(() => import('./pages/Quiz.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 export let lenis = null;
@@ -56,9 +54,9 @@ export default function App() {
                         <Route path="/mission" element={<Mission />} />
                         <Route path="/build" element={<Build />} />
                         <Route path="/singularity" element={<Singularity />} />
-                        <Route path="/learn" element={<Learn />} />
+                        <Route path="/learn" element={<Navigate to="/" replace />} />
                         <Route path="/robot" element={<Robot />} />
-                        <Route path="/quiz" element={<Quiz />} />
+                        <Route path="/quiz" element={<Navigate to="/" replace />} />
                         <Route path="/tour" element={<Navigate to="/" replace />} />
                         <Route path="*" element={<NotFound />} />
                     </Routes>

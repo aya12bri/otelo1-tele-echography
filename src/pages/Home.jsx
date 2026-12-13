@@ -291,11 +291,10 @@ export default function Home() {
                             <p className="kicker">{t('Explore', 'Explorer')}</p>
                             <h2 className="mt-5 text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02]">{t('Now take the controls.', 'À vous les commandes.')}</h2>
                         </div>
-                        <div data-reveal className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <div data-reveal className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                             <Card cta={t('Watch', 'Regarder')} to="/mission" icon="island" title={t('Simulation', 'Simulation')} text={t('A remote exam, in 3D.', 'Un examen à distance, en 3D.')} accent />
                             <Card cta={t('Open', 'Ouvrir')} to="/build" icon="wrench" title={t('The robot', 'Le robot')} text={t('Parts, inside, real photos.', 'Pièces, intérieur, vraies photos.')} />
                             <Card cta={t('Play', 'Jouer')} to="/lab" icon="cube" title={t('Try it', 'Essayer')} text={t('Drive the six motors.', 'Pilotez les six moteurs.')} />
-                            <Card cta={t('Open', 'Ouvrir')} to="/learn" icon="book" title={t('Learn', 'Comprendre')} text={t('The full explanation + quiz.', 'L’explication complète + quiz.')} />
                         </div>
                     </div>
                 </section>

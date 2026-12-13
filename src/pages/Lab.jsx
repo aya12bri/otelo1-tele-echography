@@ -285,7 +285,7 @@ function DataPanel({ tel, telemetry, t, lang }) {
             )}
             <p className="text-xs leading-relaxed text-mute">
                 {t('det J = 0: stuck. ω > 3: too fast.', 'det J = 0 : bloqué. ω > 3 : trop rapide.')}
-                {' '}<Link to="/learn#singularities" className="text-cyan hover:underline">{t('Why?', 'Pourquoi ?')}</Link>
+                {' '}<Link to="/singularity" className="text-cyan hover:underline">{t('Why?', 'Pourquoi ?')}</Link>
             </p>
         </div>
     );

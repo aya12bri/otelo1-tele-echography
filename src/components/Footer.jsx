@@ -44,7 +44,6 @@ export default function Footer() {
                     <p className="kicker text-mute before:hidden">{t('Resources', 'Ressources')}</p>
                     <ul className="mt-5 space-y-3 text-sm">
                         <li><a className="text-soft hover:text-cyan" href="/docs/otelo1-report.pdf">{t('Group report (PDF)', 'Rapport du groupe (PDF)')}</a></li>
-                        <li><Link className="text-soft hover:text-cyan" to="/learn#resources">{t('MATLAB code & references', 'Code MATLAB et références')}</Link></li>
                         <li><a className="text-soft hover:text-cyan" href="https://ayabriksine.com">Aya Briksine · portfolio</a></li>
                     </ul>
                 </div>

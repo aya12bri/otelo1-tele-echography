@@ -11,9 +11,7 @@ An interactive bilingual (English / French) website about **OTELO 1**, a 6-DOF t
 | `/build` | The CAD model layer by layer: assembly animation, exploded view, “see inside” cutaway (internals simplified), joint anatomy table |
 | `/singularity` | Interactive wrist: distance to the central singularity, live det J, 1/κ and wrist rate, crossing animation, rate chart, the four fixes |
 | `/lab` | HUD 3D lab: joint sliders, the doctor’s direction pad (live inverse kinematics), hologram / clinic / bench scenes, overlays, live telemetry (θ, det J, 1/κ, wrist speed, ⁰T₆) |
-| `/learn` | The full explanation in two levels (*Beginner* / *Engineer*): DH table, forward and inverse models, Jacobian, singularities, live tables and charts, embedded 3D viewer |
 | `/robot` | The real robot: annotated photos linked to the 3D joints |
-| `/quiz` | 10 questions, each with an explanation |
 
 Motion: GSAP + ScrollTrigger for the scroll story and reveals, Lenis for smooth scrolling, and a few [React Bits](https://github.com/DavidHDev/react-bits) components in `src/components/bits/` (SplitText, AnimatedContent, SpotlightCard, ShinyText, Magnet; MIT + Commons Clause, licence kept in that folder), wrapped for the site in `src/components/fx.jsx`.
 
