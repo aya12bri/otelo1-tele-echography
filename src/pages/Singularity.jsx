@@ -14,15 +14,6 @@ const D = Math.PI / 180;
 const REF = K.wristRate(90 * D);
 const poseFor = d => [0, 0, 0.5, (180 - d) * D, 0, 5];        // d = distance to the central singularity, 180° − q4
 
-function Gauge({ label, value, unit, color = 'var(--color-cyan)', bar }) {
-    return (
-        <div className="min-w-0 rounded-xl border border-line bg-fg/[0.03] p-3 max-sm:p-2">
-            <p className="mono truncate text-[0.6rem] uppercase tracking-[0.14em] text-mute max-sm:text-[0.52rem] max-sm:tracking-normal">{label}</p>
-            <p className="mono mt-1 text-lg text-fg max-sm:text-sm">{value}<span className="ml-1 text-xs text-mute max-sm:hidden">{unit}</span></p>
-            {bar !== undefined && <div className="mt-2 h-1 overflow-hidden rounded bg-fg/10"><div className="h-full rounded transition-[width] duration-200" style={{ width: `${Math.min(100, bar * 100)}%`, background: color }} /></div>}
-        </div>
-    );
-}
 
 export default function Singularity() {
     const { lang, t } = useLang();
@@ -97,13 +88,15 @@ export default function Singularity() {
                             <input type="range" min="0.5" max="180" step="0.5" value={d} onChange={e => setDist(+e.target.value)} className="range mt-2 w-full" aria-label={t('Distance to the singularity (degrees)', 'Distance à la singularité (degrés)')} />
                             <span className="mt-1 flex justify-between text-[0.66rem] text-mute"><span>{t('central (vertical)', 'centrale (verticale)')}</span><span>{t('peripheral (max tilt)', 'périphérique (incl. max)')}</span></span>
                         </label>
-                        <div className="mt-4 grid grid-cols-2 gap-2 max-sm:mt-3 max-sm:grid-cols-4 max-sm:gap-1.5">
-                            <Gauge label={t('Probe tilt', 'Inclinaison')} value={fmt(tilt, 1, lang)} unit="°" />
-                            <Gauge label="det J" value={fmt(det, 3, lang)} unit="" color={Math.abs(det) < 0.05 ? 'var(--color-danger)' : 'var(--color-cyan)'} bar={Math.abs(det) / 0.31} />
-                            <Gauge label={t('Dexterity 1/κ', 'Dextérité 1/κ')} value={fmt(ik, 2, lang)} unit="" color={ik < 0.1 ? 'var(--color-danger)' : 'var(--color-teal)'} bar={ik} />
-                            <Gauge label={t('Wrist rate', 'Vitesse poignet')} value={crossing ? fmt(tel.speed, 1, lang) : fmt(rate, 2, lang)} unit={crossing ? 'rad/s' : `rad/s · ×${fmt(rate / REF, 0, lang)}`} color={hot || (crossing && tel.speed > 3) ? 'var(--color-danger)' : 'var(--color-cyan)'} bar={(crossing ? tel.speed : rate) / 12} />
-                        </div>
-                        <p className="mt-2 text-[0.7rem] text-mute max-sm:hidden">{crossing ? t(`Live speed while the probe crosses the vertical · peak ${fmt(peak, 1, lang)} rad/s`, `Vitesse en direct pendant le passage par la verticale · pic ${fmt(peak, 1, lang)} rad/s`) : t('Wrist rate for a calm hand gesture of 0.1 rad/s.', 'Vitesse du poignet pour un geste calme de la main de 0,1 rad/s.')}</p>
+                        {(() => {
+                            const k = Math.max(1, Math.round((crossing ? tel.speed : rate) / REF));
+                            const bad = hot || (crossing && tel.speed > 3);
+                            return (
+                                <p className="mt-4 rounded-xl px-4 py-3 text-[1.05rem] font-semibold" style={{ color: bad ? 'var(--color-danger)' : 'var(--color-fg)', background: `color-mix(in srgb, ${bad ? 'var(--color-danger)' : 'var(--color-cyan)'} 9%, transparent)` }}>
+                                    {t(`The motors turn ${k}× faster than the hand.`, `Les moteurs tournent ${k}× plus vite que la main.`)}
+                                </p>
+                            );
+                        })()}
                         <div className="mt-4 flex flex-wrap items-center gap-2 max-sm:mt-3">
                             <button className="btn btn-primary btn-sm" onClick={cross} disabled={crossing}><Icon name="play" className="h-4 w-4" />{t('Cross the vertical', 'Passer par la verticale')}</button>
                             <button className="chip" onClick={() => setDist(0.5)}>{t('Central', 'Centrale')}</button>

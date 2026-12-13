@@ -199,11 +199,6 @@ export default function Lab() {
                 <button className="absolute left-4 top-20 z-30 btn btn-ghost btn-sm max-lg:hidden" onClick={() => setPanelOpen(true)}><Icon name="sliders" className="h-4 w-4" />{t('Controls', 'Commandes')}</button>
             )}
 
-            {/* ---------- telemetry (desktop) ---------- */}
-            <aside className="absolute right-4 top-20 z-30 hidden max-h-[calc(100%-6rem)] w-[320px] overflow-y-auto glass-strong hud rounded-2xl p-4 lg:block" aria-label={t('Telemetry', 'Télémétrie')} data-lenis-prevent>
-                <DataPanel tel={tel} telemetry={telemetry} t={t} lang={lang} />
-            </aside>
-
             {/* ---------- animation / camera bar ---------- */}
             <div className="absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full glass-strong p-1.5 lg:bottom-4 max-lg:top-[calc(52%-3.6rem)]">
                 {[['exam', 'play', t('Exam', 'Examen')], ['pivot', 'rotate', t('Pivot', 'Pivot')], ['cross', 'alert', t('Singularity', 'Singularité')]].map(([a, icon, l]) => (
@@ -218,9 +213,6 @@ export default function Lab() {
                     ))}
                 </div>
             </div>
-            <p className="pointer-events-none absolute bottom-[4.6rem] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap mono text-[0.62rem] tracking-[0.18em] text-mute max-lg:hidden">
-                {t('DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A PART', 'GLISSER POUR TOURNER · MOLETTE POUR ZOOMER · CLIQUER UNE PIÈCE')}
-            </p>
         </div>
     );
 }
@@ -325,7 +317,7 @@ function DoctorTab({ director, tel, t, lang }) {
         if (!bg.current) return;
         g.putImageData(bg.current, 0, 0);
         g.save(); g.translate(W / 2, W / 2);
-        g.strokeStyle = `rgba(255,255,255,0.22)`; g.fillStyle = `rgba(255,255,255,0.6)`; g.font = '500 18px "JetBrains Mono Variable", monospace'; g.lineWidth = 1.5;
+        g.strokeStyle = `rgba(255,255,255,0.22)`; g.fillStyle = `rgba(255,255,255,0.6)`; g.font = '500 18px "Inter Variable", monospace'; g.lineWidth = 1.5;
         [20, 40, 60, 80].forEach(d => {
             if (d * D > 2 * al - 6 * D) return;
             const r = d * D / (2 * al) * R;

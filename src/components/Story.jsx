@@ -9,6 +9,7 @@ import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import { Callouts } from './hud.jsx';
 import { lenis } from '../App.jsx';
+import { useTheme } from '../lib/theme.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -44,6 +45,10 @@ export default function Story({ chapters, intro, outro, heroDim = false, scene =
     const first = chapters[0];
     const director = useMemo(() => createDirector({ shot: SHOTS[first.shot], scene, show: { ...SHOW, ...show }, parallax: !!first.parallax, autoSpin: first.spin || 0, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [first.off || 0, 0] }), []); // eslint-disable-line react-hooks/exhaustive-deps
     const telemetry = useMemo(createTelemetry, []);
+    // light theme: the robot alone on a white studio floor (no glowing skin)
+    const theme = useTheme();
+    const themeShow = theme === 'light' && scene === 'studio' ? { patient: false, glow: false } : {};
+    const themeRef = useRef(themeShow); themeRef.current = themeShow;
     const [chapter, setChapter] = useState(first.id);
     const root = useRef();
     const cycleTimer = useRef();
@@ -54,6 +59,7 @@ export default function Story({ chapters, intro, outro, heroDim = false, scene =
         return () => window.removeEventListener('resize', on);
     }, []);
     useEffect(() => () => { clearInterval(cycleTimer.current); }, []);
+    useEffect(() => { director.show = { ...director.show, patient: SHOW.patient, glow: show.glow ?? SHOW.glow, ...themeShow }; }, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const apply = (id) => {
         const c = byId[id];
@@ -68,7 +74,7 @@ export default function Story({ chapters, intro, outro, heroDim = false, scene =
         d.shotOffset = mobile ? [0, 0.22] : [c.off || 0, 0];
         d.autoSpin = c.spin || 0;
         d.parallax = !!c.parallax;
-        d.show = { ...SHOW, ...show, ...(c.show || {}) };
+        d.show = { ...SHOW, ...show, ...(c.show || {}), ...themeRef.current };
         d.calloutsOn = !!c.callouts;
         clearInterval(cycleTimer.current);
         d.highlight = -1;
@@ -151,11 +157,11 @@ function Moment({ ch, first, intro, panel }) {
     return (
         <section id={ch.id} data-chapter={ch.id} className={`relative flex ${first ? 'min-h-[110svh] items-center pt-24' : 'min-h-[120svh] items-end pb-[14vh] md:pb-[18vh]'}`}>
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
-                <div data-reveal className={`max-w-md rounded-3xl glass-strong p-6 md:max-w-lg ${panel ? 'md:p-8' : 'md:rounded-none md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none'} ${ch.right ? 'md:ml-auto' : ''}`}>
+                <div data-reveal className={`max-w-md rounded-3xl glass-strong p-6 md:max-w-lg ${panel ? 'md:p-8' : 'md:rounded-none md:border-0 md:!bg-transparent md:p-0 md:!shadow-none md:backdrop-blur-none'} ${ch.right ? 'md:ml-auto' : ''}`}>
                     {intro}
                     {ch.kicker && <p className="text-[0.95rem] font-medium text-cyan">{ch.kicker}</p>}
                     {first
-                        ? <h1 className="mt-3 text-[clamp(2.3rem,4.6vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.02em]">{ch.title}</h1>
+                        ? <h1 className="mt-3 text-[clamp(2.3rem,4.6vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.01em]">{ch.title}</h1>
                         : <h2 className="mt-2 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-semibold leading-tight">{ch.title}</h2>}
                     {ch.text && <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-soft">{ch.text}</p>}
                     {ch.extra}

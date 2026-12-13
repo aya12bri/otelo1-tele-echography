@@ -230,6 +230,12 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                         <spotLight position={[4, 18.5, 1]} angle={0.95} penumbra={1} intensity={260} decay={1.6} distance={60} color="#fff6e8" castShadow
                             shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-radius={8} />
                         <pointLight position={[-14, 12, 14]} intensity={60} decay={1.4} distance={60} color="#eaf2ff" />
+                    </> : light ? <>
+                        {/* light theme: product shot on a white seamless backdrop */}
+                        <hemisphereLight args={['#ffffff', '#dfe6ee', 0.9]} />
+                        <directionalLight position={[-6, 6, -4]} intensity={1.2} color="#eef4ff" />
+                        <ContactShadows position={[0, -0.02, 0]} scale={18} resolution={low ? 256 : 1024} blur={2.4} far={8} opacity={0.42} color="#20344a" />
+                        <ContactShadows position={[0, -0.01, 0]} scale={7} resolution={low ? 256 : 512} blur={0.8} far={2} opacity={0.35} color="#10202e" />
                     </> : <>
                         <directionalLight position={[-6, 3.5, -7]} intensity={3.2} color="#3fe0ff" />
                         <directionalLight position={[7, 2.5, -5]} intensity={1.6} color="#2bb8ff" />
@@ -291,6 +297,7 @@ export function Effects({ low, bare, glow = false }) {
 }
 
 export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true }) {
+    const theme = useTheme();
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : bare ? 1.75 : 1.5);
     const wrap = useRef();
@@ -322,7 +329,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <Effects low={low} bare={bare} glow={bare && !floor} />
+                <Effects low={low} bare={bare} glow={bare && !floor && theme !== 'light'} />
             </Canvas>
         </div>
     );

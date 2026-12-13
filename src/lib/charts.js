@@ -34,7 +34,7 @@ export function chart(cv, o, lang = 'en') {
     const pad = { l: 50, r: o.padR ?? 18, t: 16, b: 44 };
     const X = v => pad.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * (w - pad.l - pad.r);
     const Y = v => h - pad.b - (v - o.y[0]) / (o.y[1] - o.y[0]) * (h - pad.t - pad.b);
-    g.font = '11px "JetBrains Mono Variable", ui-monospace, monospace';
+    g.font = '11px "Inter Variable", ui-monospace, monospace';
     g.lineWidth = 1;
     g.strokeStyle = C.grid; g.fillStyle = C.muted;
     o.yt.forEach(v => {

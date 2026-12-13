@@ -9,8 +9,8 @@ export const getTheme = () => theme;
 export function setTheme(t) {
     theme = t;
     document.documentElement.classList.toggle('light', t === 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f2f5f8' : '#04070a');
-    try { localStorage.setItem('otelo-theme', t); } catch (e) { /* private mode */ }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f6f8fb' : '#04070a');
+    try { localStorage.setItem('otelo-theme-v2', t); } catch (e) { /* private mode */ }
     subs.forEach(f => f());
 }
 export function subscribeTheme(f) { subs.add(f); return () => subs.delete(f); }

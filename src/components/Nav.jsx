@@ -38,43 +38,44 @@ export default function Nav() {
         if (open) addEventListener('keydown', k);
         return () => removeEventListener('keydown', k);
     }, [open]);
-    const solid = scrolled || open || ['/lab', '/mission', '/build', '/singularity'].includes(loc.pathname);
 
     return (
-        <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${solid ? 'bg-ink/70 backdrop-blur-xl border-b border-line shadow-[0_10px_40px_-20px_rgb(0_0_0/0.6)]' : 'border-b border-transparent bg-gradient-to-b from-ink/60 to-transparent'}`}>
+        <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-5">
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-sm btn-primary">{t('Skip to content', 'Aller au contenu')}</a>
-            <nav className={`mx-auto flex items-center gap-4 px-5 transition-[height] duration-500 md:px-10 ${scrolled || open ? 'h-16' : 'h-20'} max-w-[1560px]`}>
-                <Link to="/" className="group flex flex-none items-center gap-3" aria-label="OTELO 1">
-                    <Logo className="h-8 w-8 transition-transform duration-500 group-hover:rotate-[-12deg]" />
-                    <span className="font-display text-[1.2rem] font-bold tracking-tight">OTELO<span className="ml-1.5 text-cyan">1</span></span>
+            <nav className={`nav-shell relative mx-auto flex h-16 max-w-[1320px] items-center gap-3 rounded-2xl pl-3 pr-2 transition-shadow duration-500 ${scrolled || open ? 'shadow-2xl' : ''}`}>
+                <Link to="/" className="group flex flex-none items-center gap-3 rounded-xl pr-2" aria-label="OTELO 1">
+                    <Logo className="h-10 w-10 transition-transform duration-500 group-hover:scale-105" />
+                    <span className="leading-none">
+                        <span className="block font-display text-[1.25rem] font-extrabold tracking-[-0.01em] text-fg">OTELO 1</span>
+                        <span className="mt-1 block text-[0.72rem] font-medium text-soft max-sm:hidden">{t('Tele-echography robot', 'Robot de télé-échographie')}</span>
+                    </span>
                 </Link>
-                <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
+                <ul className="nav-seg absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1 lg:flex">
                     {GROUPS.map(l => {
                         const isActive = groupOf(loc.pathname) === l.to;
                         return (
                             <li key={l.to}>
                                 <Link to={l.to} aria-current={isActive ? 'page' : undefined}
-                                    className={`navlink group relative block whitespace-nowrap px-5 py-2.5 text-[0.98rem] transition-colors ${isActive ? 'text-fg' : 'text-soft hover:text-fg'}`}>
+                                    className={`block whitespace-nowrap rounded-full px-5 py-2 text-[0.95rem] font-semibold transition-colors ${isActive ? '' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
                                     {t(l.en, l.fr)}
-                                    <span className={`absolute inset-x-5 -bottom-0.5 h-[2px] origin-center rounded-full bg-cyan shadow-[0_0_12px_var(--color-cyan)] transition-transform duration-300 ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`} />
                                 </Link>
                             </li>
                         );
                     })}
                 </ul>
-                <div className="ml-auto flex items-center gap-1">
-                    <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="nav-icon gap-2 px-3" aria-label={t('Passer en français', 'Switch to English')}>
-                        <Icon name="globe" className="h-[1.15rem] w-[1.15rem]" /><span className="text-[0.92rem] font-medium">{lang === 'fr' ? 'EN' : 'FR'}</span>
+                <div className="ml-auto flex items-center gap-0.5">
+                    <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="nav-icon gap-1.5 px-3" aria-label={t('Passer en français', 'Switch to English')}>
+                        <Icon name="globe" className="h-[1.1rem] w-[1.1rem]" /><span className="text-[0.9rem] font-semibold">{lang === 'fr' ? 'EN' : 'FR'}</span>
                     </button>
                     <Search />
                     <ThemeButton />
                     <button className={`nav-icon w-11 ${open ? 'text-cyan' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={t('All pages', 'Toutes les pages')} title={t('All pages', 'Toutes les pages')}>
-                        <Icon name={open ? 'x' : 'grid'} className="h-[1.15rem] w-[1.15rem]" />
+                        <Icon name={open ? 'x' : 'grid'} className="h-[1.1rem] w-[1.1rem]" />
                     </button>
                 </div>
             </nav>
             {open && (
-                <div id="site-menu" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-ink/95 backdrop-blur-xl">
+                <div id="site-menu" className="nav-shell mx-auto mt-2 max-h-[calc(100dvh-6rem)] max-w-[1320px] overflow-y-auto rounded-2xl">
                     <div className="mx-auto max-w-[1200px] px-5 py-8 md:px-8 md:py-12">
                         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                             {GROUPS.map((g, i) => (
