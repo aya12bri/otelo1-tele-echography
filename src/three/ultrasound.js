@@ -60,9 +60,9 @@ export function createUltrasound(W = 512, H = 384) {
         g.restore();
         // frame, scale and labels
         g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; fan(); g.stroke();
-        g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = '600 13px "Inter Variable", monospace';
+        g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = '600 13px "Geist Variable", monospace';
         g.fillText(label, 12, 20);
-        g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = '11px "Inter Variable", monospace';
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = '11px "Geist Variable", monospace';
         g.fillText('3.5 MHz  ·  G 62  ·  D 16 cm', 12, H - 12);
         g.fillText(live ? 'SIMULATED' : 'NO SIGNAL', W - 100, 20);
         for (let k = 0; k <= 8; k++) { const y = top + k * (R - 10) / 8; g.fillRect(W - 20, y, k % 2 ? 4 : 8, 1.5); }

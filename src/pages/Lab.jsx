@@ -317,7 +317,7 @@ function DoctorTab({ director, tel, t, lang }) {
         if (!bg.current) return;
         g.putImageData(bg.current, 0, 0);
         g.save(); g.translate(W / 2, W / 2);
-        g.strokeStyle = `rgba(255,255,255,0.22)`; g.fillStyle = `rgba(255,255,255,0.6)`; g.font = '500 18px "Inter Variable", monospace'; g.lineWidth = 1.5;
+        g.strokeStyle = `rgba(255,255,255,0.22)`; g.fillStyle = `rgba(255,255,255,0.6)`; g.font = '500 18px "Geist Variable", monospace'; g.lineWidth = 1.5;
         [20, 40, 60, 80].forEach(d => {
             if (d * D > 2 * al - 6 * D) return;
             const r = d * D / (2 * al) * R;

@@ -34,7 +34,7 @@ export function chart(cv, o, lang = 'en') {
     const pad = { l: 50, r: o.padR ?? 18, t: 16, b: 44 };
     const X = v => pad.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * (w - pad.l - pad.r);
     const Y = v => h - pad.b - (v - o.y[0]) / (o.y[1] - o.y[0]) * (h - pad.t - pad.b);
-    g.font = '11px "Inter Variable", ui-monospace, monospace';
+    g.font = '11px "Geist Variable", ui-monospace, monospace';
     g.lineWidth = 1;
     g.strokeStyle = C.grid; g.fillStyle = C.muted;
     o.yt.forEach(v => {
@@ -45,7 +45,7 @@ export function chart(cv, o, lang = 'en') {
         g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(fmt(v, 0, lang), X(v), h - pad.b + 8);
     });
     if (o.zero) { g.strokeStyle = C.axis; g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(w - pad.r, Y(0)); g.stroke(); }
-    g.font = '12px "Inter Variable", sans-serif';
+    g.font = '12px "Geist Variable", sans-serif';
     g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'bottom';
     g.fillText(o.xl, pad.l + (w - pad.l - pad.r) / 2, h - 4);
     g.save(); g.translate(12, pad.t + (h - pad.t - pad.b) / 2); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillText(o.yl, 0, 0); g.restore();
@@ -75,7 +75,7 @@ export function chart(cv, o, lang = 'en') {
     });
     g.restore();
     (o.labels || []).forEach(l => {
-        g.fillStyle = C.text; g.font = '600 12px "Inter Variable", sans-serif'; g.textAlign = l.align || 'left'; g.textBaseline = 'middle';
+        g.fillStyle = C.text; g.font = '600 12px "Geist Variable", sans-serif'; g.textAlign = l.align || 'left'; g.textBaseline = 'middle';
         let x = X(l.x) + (l.dx || 0);
         const tw = g.measureText(l.text).width;
         if ((l.align || 'left') === 'left') x = Math.min(x, w - tw - 2);

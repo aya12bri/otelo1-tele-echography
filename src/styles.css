@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/geist";
 
 @theme {
     --color-ink: #04070a;
@@ -17,9 +16,9 @@
     --color-soft: #c3cdd8;
     --color-fg: #f2f6f9;
     --color-on-accent: #02161a;
-    --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Plus Jakarta Sans Variable", "Inter Variable", sans-serif;
-    --font-mono: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -57,7 +56,7 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
     body { font-family: var(--font-sans); overflow-x: hidden; }
     ::selection { background: rgb(77 232 255 / 0.3); color: var(--color-fg); }
     :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; border-radius: 6px; }
-    h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
+    h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.025em; }
     input[type="range"] { accent-color: var(--color-cyan); }
 }
 
@@ -174,7 +173,7 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
 .hero-accent { background: linear-gradient(95deg, #3ff3ff 0%, #22e3f0 55%, #2ee6c8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 28px rgb(34 227 240 / 0.25)); }
 html.light .hero-accent { background: none; color: #1f6fd1; -webkit-background-clip: border-box; background-clip: border-box; filter: none; }
 .btn-hero { height: 60px; padding: 0 34px; font-size: 1.05rem; font-weight: 700; color: #04121a; background: linear-gradient(180deg, #4ff4ff, #18d9ea); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25) inset, 0 14px 50px -10px rgb(34 227 240 / 0.8); }
-.nav-icon { display: inline-flex; height: 44px; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-soft); transition: color .2s, background-color .2s; }
+.nav-icon { display: inline-flex; height: 36px; min-width: 36px; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-soft); transition: color .2s, background-color .2s; }
 .nav-icon:hover { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
 .nav-icon:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
 

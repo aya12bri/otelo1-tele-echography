@@ -35,7 +35,7 @@ export default function Search() {
     const go = i => { if (!i) return; setOpen(false); nav(i.to); };
 
     return <>
-        <button className="nav-icon w-11" onClick={() => setOpen(true)} aria-label={t('Search', 'Rechercher')} title={t('Search (Ctrl K)', 'Rechercher (Ctrl K)')}>
+        <button className="nav-icon w-9" onClick={() => setOpen(true)} aria-label={t('Search', 'Rechercher')} title={t('Search (Ctrl K)', 'Rechercher (Ctrl K)')}>
             <Icon name="search" className="h-[1.15rem] w-[1.15rem]" />
         </button>
         {open && (

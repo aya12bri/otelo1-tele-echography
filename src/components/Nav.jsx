@@ -12,7 +12,7 @@ function ThemeButton() {
     const { t } = useLang();
     const light = theme === 'light';
     return (
-        <button onClick={() => setTheme(light ? 'dark' : 'light')} className="nav-icon w-11"
+        <button onClick={() => setTheme(light ? 'dark' : 'light')} className="nav-icon w-9"
             aria-label={light ? t('Switch to dark mode', 'Passer en mode sombre') : t('Switch to light mode', 'Passer en mode clair')}
             title={light ? t('Dark mode', 'Mode sombre') : t('Light mode', 'Mode clair')}>
             <Icon name={light ? 'moon' : 'sun'} className="h-[1.15rem] w-[1.15rem]" />
@@ -40,23 +40,23 @@ export default function Nav() {
     }, [open]);
 
     return (
-        <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-5">
+        <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 md:px-5">
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn btn-sm btn-primary">{t('Skip to content', 'Aller au contenu')}</a>
-            <nav className={`nav-shell relative mx-auto flex h-16 max-w-[1320px] items-center gap-3 rounded-2xl pl-3 pr-2 transition-shadow duration-500 ${scrolled || open ? 'shadow-2xl' : ''}`}>
+            <nav className={`nav-shell relative mx-auto flex h-12 max-w-[1240px] items-center gap-3 rounded-full pl-2 pr-1.5 transition-shadow duration-500 ${scrolled || open ? 'shadow-2xl' : ''}`}>
                 <Link to="/" className="group flex flex-none items-center gap-3 rounded-xl pr-2" aria-label="OTELO 1">
-                    <Logo className="h-10 w-10 transition-transform duration-500 group-hover:scale-105" />
+                    <Logo className="h-8 w-8 transition-transform duration-500 group-hover:scale-105" />
                     <span className="leading-none">
-                        <span className="block font-display text-[1.25rem] font-extrabold tracking-[-0.01em] text-fg">OTELO 1</span>
-                        <span className="mt-1 block text-[0.72rem] font-medium text-soft max-sm:hidden">{t('Tele-echography robot', 'Robot de télé-échographie')}</span>
+                        <span className="block font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg">OTELO 1</span>
+                        <span className="block text-[0.66rem] leading-tight text-soft max-xl:hidden">{t('Tele-echography robot', 'Robot de télé-échographie')}</span>
                     </span>
                 </Link>
-                <ul className="nav-seg absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1 lg:flex">
+                <ul className="nav-seg absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-0.5 lg:flex">
                     {GROUPS.map(l => {
                         const isActive = groupOf(loc.pathname) === l.to;
                         return (
                             <li key={l.to}>
                                 <Link to={l.to} aria-current={isActive ? 'page' : undefined}
-                                    className={`block whitespace-nowrap rounded-full px-5 py-2 text-[0.95rem] font-semibold transition-colors ${isActive ? '' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
+                                    className={`block whitespace-nowrap rounded-full px-4 py-1.5 text-[0.88rem] font-medium transition-colors ${isActive ? '' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
                                     {t(l.en, l.fr)}
                                 </Link>
                             </li>
@@ -65,11 +65,11 @@ export default function Nav() {
                 </ul>
                 <div className="ml-auto flex items-center gap-0.5">
                     <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="nav-icon gap-1.5 px-3" aria-label={t('Passer en français', 'Switch to English')}>
-                        <Icon name="globe" className="h-[1.1rem] w-[1.1rem]" /><span className="text-[0.9rem] font-semibold">{lang === 'fr' ? 'EN' : 'FR'}</span>
+                        <Icon name="globe" className="h-[1.1rem] w-[1.1rem]" /><span className="text-[0.82rem] font-medium">{lang === 'fr' ? 'EN' : 'FR'}</span>
                     </button>
                     <Search />
                     <ThemeButton />
-                    <button className={`nav-icon w-11 ${open ? 'text-cyan' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={t('All pages', 'Toutes les pages')} title={t('All pages', 'Toutes les pages')}>
+                    <button className={`nav-icon w-9 ${open ? 'text-cyan' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={t('All pages', 'Toutes les pages')} title={t('All pages', 'Toutes les pages')}>
                         <Icon name={open ? 'x' : 'grid'} className="h-[1.1rem] w-[1.1rem]" />
                     </button>
                 </div>
