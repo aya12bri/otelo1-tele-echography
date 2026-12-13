@@ -1,0 +1,64 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Routes, Route, useLocation, Navigate } from 'react-router';
+import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Nav from './components/Nav.jsx';
+import Footer from './components/Footer.jsx';
+import Home from './pages/Home.jsx';
+
+gsap.registerPlugin(ScrollTrigger);
+const Lab = lazy(() => import('./pages/Lab.jsx'));
+const Learn = lazy(() => import('./pages/Learn.jsx'));
+const Robot = lazy(() => import('./pages/Robot.jsx'));
+const Quiz = lazy(() => import('./pages/Quiz.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+
+export let lenis = null;
+
+function useSmoothScroll(enabled) {
+    useEffect(() => {
+        if (!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+        lenis.on('scroll', ScrollTrigger.update);
+        const raf = t => lenis.raf(t * 1000);
+        gsap.ticker.add(raf);
+        gsap.ticker.lagSmoothing(0);
+        return () => { gsap.ticker.remove(raf); lenis.destroy(); lenis = null; };
+    }, [enabled]);
+}
+
+export default function App() {
+    const { pathname, hash } = useLocation();
+    const isLab = pathname === '/lab';
+    useSmoothScroll(!isLab);
+    useEffect(() => {
+        if (hash) {
+            const el = document.querySelector(hash);
+            if (el) { setTimeout(() => (lenis ? lenis.scrollTo(el, { offset: -90 }) : el.scrollIntoView()), 60); return; }
+        }
+        window.scrollTo(0, 0);
+        if (lenis) lenis.scrollTo(0, { immediate: true });
+        setTimeout(() => ScrollTrigger.refresh(), 100);
+    }, [pathname, hash]);
+
+    return (
+        <>
+            <Nav />
+            <main id="main">
+                <Suspense fallback={<div className="grid min-h-screen place-items-center mono text-xs tracking-[0.3em] text-cyan">LOADING<span className="blink">_</span></div>}>
+                    <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/lab" element={<Lab />} />
+                        <Route path="/learn" element={<Learn />} />
+                        <Route path="/robot" element={<Robot />} />
+                        <Route path="/quiz" element={<Quiz />} />
+                        <Route path="/tour" element={<Navigate to="/" replace />} />
+                        <Route path="*" element={<NotFound />} />
+                    </Routes>
+                </Suspense>
+            </main>
+            {!isLab && <Footer />}
+        </>
+    );
+}

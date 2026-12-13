@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette, Noise, ToneMapping, N8AO, ChromaticAberration } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import * as THREE from 'three';
+import { buildOtelo, animStep, approach } from './otelo.js';
+import * as K from '../lib/kin.js';
+
+export function detectLow() {
+    if (typeof window === 'undefined') return false;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+    const cores = navigator.hardwareConcurrency || 4;
+    return coarse || small || cores <= 4;
+}
+
+function partOf(o) {
+    while (o) {
+        if (o.userData && o.userData.joint !== undefined) return o.userData.joint;
+        if (o.userData && o.userData.part) return o.userData.part;
+        o = o.parent;
+    }
+    return null;
+}
+
+const FLOORS = { studio: -2.34, clinic: -10.6, bench: -7.71 };
+const tmpV = new THREE.Vector3();
+const tmpP = new THREE.Vector3();
+const tmpT = new THREE.Vector3();
+const sphA = new THREE.Spherical();
+const sphB = new THREE.Spherical();
+
+/* laser sheet that sweeps the robot during the scan reveal */
+function ScanSheet({ director }) {
+    const ref = useRef();
+    const mat = useMemo(() => new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+        uniforms: { uColor: { value: new THREE.Color('#4de8ff') }, uO: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `uniform vec3 uColor; uniform float uO; varying vec2 vUv;
+            void main(){ float r = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r) * 0.22 + smoothstep(0.03, 0.0, abs(r - 0.92)) * 0.9;
+            gl_FragColor = vec4(uColor * 2.0, a * uO); }`
+    }), []);
+    useFrame(() => {
+        const s = director.scan;
+        const on = s > -2.2 && s < 6.6;
+        ref.current.visible = on;
+        if (on) { ref.current.position.y = s; mat.uniforms.uO.value = Math.min(1, (6.6 - s) * 2, (s + 2.2) * 2); }
+    });
+    return (
+        <mesh ref={ref} rotation-x={-Math.PI / 2} material={mat} renderOrder={20}>
+            <planeGeometry args={[7, 7]} />
+        </mesh>
+    );
+}
+
+function Driver({ director, telemetry, model }) {
+    const { camera, controls, size, pointer } = useThree();
+    const st = useRef({ last: null, lastT: 0, speed: 0, telT: 0, show: '', hl: -2, xray: null, scene: '', off: 0, alpha: K.ALPHA });
+    useEffect(() => {
+        if (!controls) return;
+        const stop = () => { director.flying = false; };
+        controls.addEventListener('start', stop);
+        return () => controls.removeEventListener('start', stop);
+    }, [controls, director]);
+
+    useFrame((state, dtRaw) => {
+        const d = director, s = st.current;
+        const dt = Math.min(dtRaw, 0.05);
+        const now = performance.now() / 1000;
+        model.tick(state.clock.elapsedTime);
+
+        /* α */
+        if (Math.abs(d.alpha - s.alpha) > 1e-6) { s.alpha = d.alpha; model.setAlpha(d.alpha * 180 / Math.PI); }
+
+        /* pose */
+        let q = d.q;
+        if (d.anim) {
+            const t = now - d.animT0;
+            const target = animStep(d.anim, Math.max(0, t), q, d.alpha, d.animExtra);
+            const k = d.anim === 'cross' ? 1 : Math.min(1, 0.06 + t * t * 0.5);
+            q = k >= 1 ? target : approach(q, target, k);
+            if (d.anim === 'cross' && t > (d.animExtra.dur || 7) + 1.2) d.anim = null;
+            if (d.anim === 'wiggle' && !d.animExtra.loop && t > 3.4) { q = d.animExtra.from.slice(); d.anim = null; }
+        } else if (d.qTarget) {
+            q = approach(q, d.qTarget, 1 - Math.exp(-dt * 5));
+            if (q.every((v, j) => Math.abs(v - d.qTarget[j]) < 1e-3)) { q = d.qTarget.slice(); d.qTarget = null; }
+        }
+        if (q !== s.applied) { d.q = q; s.applied = q; model.setQ(q); }
+
+        /* wrist speed (rad/s) */
+        if (s.last && dtRaw > 0) {
+            const v = Math.hypot(...[2, 3, 4].map(j => K.wrap(q[j] - s.last[j]) / Math.max(dtRaw, 1e-3)));
+            s.speed = s.speed * 0.8 + v * 0.2;
+        }
+        s.last = q.slice();
+
+        /* visibility, highlight, scene, x-ray */
+        const showKey = JSON.stringify(d.show) + d.scene;
+        if (showKey !== s.show) { s.show = showKey; model.setScene(d.scene); model.show(d.show); }
+        if (d.highlight !== s.hl) { s.hl = d.highlight; model.highlight(d.highlight); }
+        if (d.scanTarget !== null && d.scanTarget !== undefined) {
+            const step = 2.6 * Math.min(dtRaw, 0.1);
+            d.scan += Math.sign(d.scanTarget - d.scan) * Math.min(step, Math.abs(d.scanTarget - d.scan));
+            if (Math.abs(d.scanTarget - d.scan) < 0.01) { d.scan = -1e6; d.scanTarget = null; }
+        }
+        if (d.xray !== s.xray) { s.xray = d.xray; }
+        model.setScan(d.xray ? 1e6 : d.scan);
+
+        /* camera */
+        if (d.flying && d.shot) {
+            const k = 1 - Math.exp(-dt * d.camLerp);
+            tmpP.fromArray(d.shot.pos);
+            tmpT.fromArray(d.shot.target);
+            if (d.autoSpin) tmpP.applyAxisAngle(THREE.Object3D.DEFAULT_UP, Math.sin(state.clock.elapsedTime * d.autoSpin) * 0.35);
+            if (d.parallax) { tmpP.x += pointer.x * 0.5; tmpP.y += pointer.y * 0.3; }
+            const tgt = controls ? controls.target : (s.tgt || (s.tgt = new THREE.Vector3().fromArray(d.shot.target)));
+            // move on a sphere around the target, so the camera never cuts through the robot
+            sphA.setFromVector3(tmpV.copy(camera.position).sub(tgt));
+            tgt.lerp(tmpT, k);
+            sphB.setFromVector3(tmpV.copy(tmpP).sub(tmpT));
+            let dTh = sphB.theta - sphA.theta;
+            dTh = Math.atan2(Math.sin(dTh), Math.cos(dTh));
+            sphA.radius += (sphB.radius - sphA.radius) * k;
+            sphA.phi += (sphB.phi - sphA.phi) * k;
+            sphA.theta += dTh * k;
+            camera.position.setFromSpherical(sphA).add(tgt);
+            if (!controls) camera.lookAt(tgt);
+        }
+        // phones: wider lens so the robot stays in frame
+        const fov = size.width / size.height < 0.8 ? 46 : size.width / size.height < 1.1 ? 42 : 36;
+        const ka = 1 - Math.exp(-dt * 3);
+        s.off += ((d.shotOffset[0] || 0) - s.off) * ka;
+        s.offY = (s.offY || 0) + ((d.shotOffset[1] || 0) - (s.offY || 0)) * ka;
+        if (camera.fov !== fov || Math.abs(s.off) > 1e-4 || Math.abs(s.offY) > 1e-4 || camera.view) {
+            camera.fov = fov;
+            if (Math.abs(s.off) > 1e-4 || Math.abs(s.offY) > 1e-4) camera.setViewOffset(size.width, size.height, -size.width * s.off, size.height * s.offY, size.width, size.height);
+            else camera.clearViewOffset();
+            camera.updateProjectionMatrix();
+        }
+
+        /* HTML callouts */
+        if (d.callouts.size) {
+            for (const [name, el] of d.callouts) {
+                if (!d.calloutsOn || el.dataset.on !== '1') { el.style.opacity = '0'; continue; }
+                model.anchor(name, tmpV);
+                tmpV.project(camera);
+                const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1;
+                el.style.opacity = vis ? '1' : '0';
+                el.style.transform = `translate3d(${((tmpV.x + 1) / 2 * size.width).toFixed(1)}px, ${((1 - tmpV.y) / 2 * size.height).toFixed(1)}px, 0)`;
+            }
+        }
+
+        /* telemetry ~12 Hz */
+        if (telemetry && now - s.telT > (d.telRate || 0.08)) {
+            s.telT = now;
+            telemetry.set({
+                q: q.slice(),
+                tilt: K.tiltDeg(q[3], d.alpha),
+                det: K.detFormula(q[3], d.alpha),
+                invk: K.invCond(q[3], d.alpha),
+                speed: s.speed < 1e-3 ? 0 : s.speed,
+                anim: d.anim,
+                alpha: d.alpha,
+                T6: model.T ? model.T[5] : null
+            });
+        }
+    });
+    return null;
+}
+
+function Scene({ director, telemetry, low, onPick, onHover }) {
+    const model = useMemo(() => {
+        const m = buildOtelo({ low });
+        director.model = m;
+        return m;
+    }, [low, director]);
+    const [floor, setFloor] = useState(FLOORS[director.scene] ?? 0);
+    useFrame(() => { const f = FLOORS[director.scene] ?? 0; if (f !== floor) setFloor(f); });
+
+    return (
+        <>
+            <color attach="background" args={['#04070a']} />
+            <fog attach="fog" args={['#04070a', 16, 40]} />
+            <ambientLight intensity={0.12} />
+            <directionalLight position={[4, 9, 5]} intensity={2.4} color="#fff3e6" castShadow
+                shadow-mapSize={[low ? 1024 : 2048, low ? 1024 : 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02}
+                shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-near={1} shadow-camera-far={30} />
+            <directionalLight position={[-6, 4, -5]} intensity={2.2} color="#38d9ff" />
+            <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
+            <pointLight position={[0, 0.6, 2.5]} intensity={3} distance={6} color="#4de8ff" />
+            <Environment resolution={256} frames={1} environmentIntensity={0.55}>
+                <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+                <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
+                <Lightformer form="rect" intensity={1.5} color="#ffe6d0" position={[6, 3, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
+                <Lightformer form="ring" intensity={2} color="#4de8ff" position={[0, 2, -8]} scale={4} />
+            </Environment>
+
+            <primitive object={model.group}
+                onPointerMove={onHover ? (e) => { e.stopPropagation(); onHover(partOf(e.object), e); } : undefined}
+                onPointerOut={onHover ? () => onHover(null) : undefined}
+                onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
+            <ScanSheet director={director} />
+
+            <group position-y={floor}>
+                <mesh rotation-x={-Math.PI / 2} receiveShadow position-y={-0.005}>
+                    <circleGeometry args={[40, 64]} />
+                    <meshStandardMaterial color="#05090c" roughness={0.38} metalness={0.6} />
+                </mesh>
+                <Grid infiniteGrid fadeDistance={26} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
+                    cellColor="#0c2f37" sectionColor="#14b8c8" cellThickness={0.6} sectionThickness={1} position-y={0.002} />
+            </group>
+            <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={0.35} color="#7fefff" />
+
+            <Driver director={director} telemetry={telemetry} model={model} />
+        </>
+    );
+}
+
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover }) {
+    const [low] = useState(detectLow);
+    const [dpr, setDpr] = useState(low ? 1.25 : 1.75);
+    const wrap = useRef();
+    const [active, setActive] = useState(true);
+    useEffect(() => {
+        const io = new IntersectionObserver(e => setActive(e[0].isIntersecting && !document.hidden), { threshold: 0 });
+        io.observe(wrap.current);
+        const onVis = () => setActive(!document.hidden);
+        document.addEventListener('visibilitychange', onVis);
+        return () => { io.disconnect(); document.removeEventListener('visibilitychange', onVis); };
+    }, []);
+    const shot = director.shot;
+    return (
+        <div ref={wrap} className={className}>
+            <Canvas
+                shadows
+                dpr={dpr}
+                frameloop={active ? 'always' : 'never'}
+                eventSource={eventSource}
+                gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+                camera={{ fov: 36, near: 0.05, far: 120, position: shot.pos }}
+                onCreated={({ gl, camera }) => {
+                    gl.localClippingEnabled = true;
+                    camera.lookAt(...shot.target);
+                    onReady && onReady();
+                }}
+            >
+                <PerformanceMonitor onDecline={() => setDpr(1)} />
+                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} />
+                {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
+                    minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
+                <EffectComposer multisampling={low ? 0 : 4} disableNormalPass>
+                    {!low ? <N8AO halfRes aoRadius={0.6} intensity={1.6} distanceFalloff={0.6} /> : <></>}
+                    <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.25} intensity={low ? 0.6 : 0.9} radius={0.7} />
+                    <ChromaticAberration offset={new THREE.Vector2(0.0005, 0.0005)} radialModulation modulationOffset={0.4} />
+                    <Vignette offset={0.22} darkness={0.85} />
+                    <Noise opacity={0.03} premultiply />
+                    <ToneMapping mode={ToneMappingMode.AGX} />
+                </EffectComposer>
+            </Canvas>
+        </div>
+    );
+}

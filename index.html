@@ -1,233 +1,28 @@
 <!DOCTYPE html>
-<html lang="en" data-title-en="OTELO 1 – the robot that lets a doctor do an ultrasound from far away" data-title-fr="OTELO 1 – le robot qui permet à un médecin de faire une échographie à distance" data-desc-en="Discover OTELO 1, a 6-DOF tele-echography robot, in interactive 3D: a guided tour for beginners, a free lab, the full kinematics, real photos and a quiz." data-desc-fr="Découvrez OTELO 1, un robot de télé-échographie à 6 DDL, en 3D interactive : visite guidée pour débutants, labo libre, cinématique complète, photos réelles et quiz.">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>OTELO 1 – the robot that lets a doctor do an ultrasound from far away</title>
-    <meta name="description" content="Discover OTELO 1, a 6-DOF tele-echography robot, in interactive 3D: a guided tour for beginners, a free lab, the full kinematics, real photos and a quiz.">
-    <meta name="theme-color" content="#f4f7f6">
+    <title>OTELO 1 · Tele-echography robot, in 3D</title>
+    <meta name="description" content="Meet OTELO 1, a 6-motor robot that lets an expert perform an ultrasound exam from hundreds of kilometres away. Cinematic 3D story, interactive lab, real photos, live kinematics.">
+    <meta name="theme-color" content="#04070a">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/img/icon-180.png">
+    <link rel="manifest" href="/site.webmanifest">
     <link rel="canonical" href="https://otelo1.ayabriksine.com/">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="OTELO 1">
-    <meta property="og:title" content="OTELO 1 – the robot that lets a doctor do an ultrasound from far away">
-    <meta property="og:description" content="Discover OTELO 1, a 6-DOF tele-echography robot, in interactive 3D: a guided tour for beginners, a free lab, the full kinematics, real photos and a quiz.">
+    <meta property="og:title" content="OTELO 1 · Tele-echography robot, in 3D">
+    <meta property="og:description" content="A 6-motor robot that lets an expert perform an ultrasound exam from far away, explained in cinematic 3D.">
+    <meta property="og:image" content="https://otelo1.ayabriksine.com/img/og.jpg">
     <meta property="og:url" content="https://otelo1.ayabriksine.com/">
-    <meta property="og:image" content="https://otelo1.ayabriksine.com/assets/img/og.jpg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/img/icon-180.png">
-    <link rel="manifest" href="site.webmanifest">
-    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/site.css?v=3">
-    <script>(function(){var d=document.documentElement;try{var l=localStorage.getItem('otelo-lang');if(l?l==='fr':/^fr/i.test(navigator.language||''))d.lang='fr';var t=localStorage.getItem('otelo-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)d.classList.add('dark');}catch(e){}})();</script>
-    <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
-    <link rel="modulepreload" href="vendor/three.module.min.js">
+    <script>
+        try { var l = localStorage.getItem('otelo-lang') || ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en'); document.documentElement.lang = l; } catch (e) {}
+    </script>
 </head>
-<body data-page="home">
-<a class="skip" href="#main"><span class="en">Skip to content</span><span class="fr">Aller au contenu</span></a>
-<header class="site-header">
-    <div class="wrap">
-        <a class="brand" href="index.html" aria-label="OTELO 1 – home"><img class="brand-mark" src="favicon.svg" alt="" width="34" height="34"><span class="brand-name">OTELO <em>1</em></span></a>
-        <nav class="site-nav" id="site-nav" aria-label="Main"><a href="index.html" data-page="home"><span class="en">Home</span><span class="fr">Accueil</span></a><a href="tour.html" data-page="tour"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#compass"/></svg><span class="en">Guided tour</span><span class="fr">Visite guidée</span></a><a href="lab.html" data-page="lab"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#cube"/></svg><span class="en">3D lab</span><span class="fr">Labo 3D</span></a><a href="learn.html" data-page="learn"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#book"/></svg><span class="en">Learn</span><span class="fr">Comprendre</span></a><a href="robot.html" data-page="robot"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#camera"/></svg><span class="en">Real robot</span><span class="fr">Robot réel</span></a><a href="quiz.html" data-page="quiz"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#help"/></svg><span class="en">Quiz</span><span class="fr">Quiz</span></a></nav>
-        <div class="header-actions">
-            <button class="icon-btn" id="lang-toggle" type="button" aria-label="Passer en français">FR</button>
-            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Dark mode"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#moon"/></svg></button>
-            <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
-        </div>
-    </div>
-</header>
-<main id="main">
-    <section class="hero">
-        <div class="wrap hero-grid">
-            <div>
-                <p class="eyebrow"><span class="en">Medical robotics · tele-echography</span><span class="fr">Robotique médicale · télé-échographie</span></p>
-                <h1><span class="en">The robot that lets a doctor do your ultrasound <span class="accent">from far away</span></span><span class="fr">Le robot qui permet à un médecin de faire votre échographie <span class="accent">à distance</span></span></h1>
-                <p class="lead en">OTELO 1 is a small robot with 6 motors that sits on the patient’s belly and holds the ultrasound probe. Hundreds of kilometres away, an expert moves a fake probe, and the robot copies the gesture. Explore it in 3D, step by step: no engineering degree needed.</p>
-                <p class="lead fr">OTELO 1 est un petit robot à 6 moteurs posé sur le ventre du patient, qui tient la sonde d’échographie. À des centaines de kilomètres, un expert bouge une fausse sonde et le robot copie son geste. Explorez-le en 3D, pas à pas : pas besoin d’être ingénieur.</p>
-                <div class="btn-row">
-                    <a class="btn btn-primary" href="tour.html"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#compass"/></svg><span class="en">Start the 5-minute tour</span><span class="fr">Commencer la visite (5 min)</span></a>
-                    <a class="btn btn-ghost" href="lab.html"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#cube"/></svg><span class="en">Open the 3D lab</span><span class="fr">Ouvrir le labo 3D</span></a>
-                </div>
-                <div class="hero-meta">
-                    <span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#sliders"/></svg><span class="en">6 motors</span><span class="fr">6 moteurs</span></span>
-                    <span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#angle"/></svg><span class="en">up to 85° of probe tilt</span><span class="fr">jusqu’à 85° d’inclinaison</span></span>
-                    <span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#check"/></svg><span class="en">exact kinematics from our report</span><span class="fr">cinématique exacte de notre rapport</span></span>
-                </div>
-            </div>
-            <div class="stage hero-stage" id="hero-stage">
-                <img class="stage-poster" src="assets/img/photo-front-640.webp" alt="" width="640" height="853" fetchpriority="low">
-                <div class="stage-canvas" id="hero-canvas" aria-label="Animated 3D model of OTELO 1" role="img"></div>
-                <div class="stage-loading"><div><div class="spin"></div><span class="en">Loading the 3D robot…</span><span class="fr">Chargement du robot 3D…</span></div></div>
-                <div class="status" id="hero-status"></div>
-                <div class="tooltip3d" id="hero-tip" hidden></div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section alt">
-        <div class="wrap">
-            <div class="section-head">
-                <p class="eyebrow"><span class="en">How it works</span><span class="fr">Comment ça marche</span></p>
-                <h2><span class="en">An ultrasound exam, split between two places</span><span class="fr">Une échographie, partagée entre deux lieux</span></h2>
-                <p class="en">Ultrasound images depend entirely on the hand that holds the probe. In an isolated place (an island, a ship, a mountain village) there is often no expert. Tele-echography brings the expert’s hand to the patient.</p>
-                <p class="fr">L’image échographique dépend entièrement de la main qui tient la sonde. Dans un lieu isolé (île, bateau, village de montagne), il n’y a souvent aucun expert. La télé-échographie amène la main de l’expert jusqu’au patient.</p>
-            </div>
-            <div class="flow">
-                <div class="flow-step">
-                    <div class="num"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#user"/></svg></div>
-                    <h3><span class="en">1 · The expert</span><span class="fr">1 · L’expert</span></h3>
-                    <p class="en">In the hospital, the sonographer moves a fake probe (a motion sensor) while watching the live ultrasound image.</p>
-                    <p class="fr">À l’hôpital, l’échographiste bouge une fausse sonde (un capteur de mouvement) en regardant l’image échographique en direct.</p>
-                </div>
-                <div class="flow-arrow"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></div>
-                <div class="flow-step net">
-                    <div class="num"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#signal"/></svg></div>
-                    <h3><span class="en">2 · The network</span><span class="fr">2 · Le réseau</span></h3>
-                    <p class="en">The gestures travel by satellite, phone or internet. Images and video come back. By satellite, a round trip takes about one second.</p>
-                    <p class="fr">Les gestes passent par satellite, téléphone ou internet. Images et vidéo reviennent. Par satellite, un aller-retour prend environ une seconde.</p>
-                </div>
-                <div class="flow-arrow"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></div>
-                <div class="flow-step pat">
-                    <div class="num"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#pulse"/></svg></div>
-                    <h3><span class="en">3 · The robot</span><span class="fr">3 · Le robot</span></h3>
-                    <p class="en">Next to the patient, an assistant holds OTELO 1 on the belly. The robot moves the real probe exactly like the expert’s hand.</p>
-                    <p class="fr">À côté du patient, un assistant maintient OTELO 1 sur le ventre. Le robot bouge la vraie sonde exactement comme la main de l’expert.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="wrap">
-            <div class="section-head">
-                <p class="eyebrow"><span class="en">Choose your path</span><span class="fr">Choisissez votre parcours</span></p>
-                <h2><span class="en">New to robots? Start with the tour.</span><span class="fr">Débutant en robotique ? Commencez par la visite.</span></h2>
-                <p class="en">Every page uses the same mathematical model as our university report, computed live in your browser.</p>
-                <p class="fr">Chaque page utilise le même modèle mathématique que notre rapport universitaire, calculé en direct dans votre navigateur.</p>
-            </div>
-            <div class="paths">
-                <a class="path big feature" href="tour.html">
-                    <span class="tag"><span class="en">5 min · beginner</span><span class="fr">5 min · débutant</span></span>
-                    <span class="ico"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#compass"/></svg></span>
-                    <h3><span class="en">Guided tour</span><span class="fr">Visite guidée</span></h3>
-                    <p class="en">12 short steps with the 3D robot: what each motor does, the clever pivot point and the robot’s weak spot.</p>
-                    <p class="fr">12 étapes courtes avec le robot 3D : le rôle de chaque moteur, le point de pivot astucieux et le point faible du robot.</p>
-                    <span class="go"><span class="en">Start the tour</span><span class="fr">Commencer</span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></span>
-                </a>
-                <a class="path big beam" href="lab.html">
-                    <span class="tag"><span class="en">play</span><span class="fr">jouer</span></span>
-                    <span class="ico"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#joystick"/></svg></span>
-                    <h3><span class="en">3D lab</span><span class="fr">Labo 3D</span></h3>
-                    <p class="en">Drive the six motors, become the remote doctor, change the design angle and push the robot into its singularity.</p>
-                    <p class="fr">Pilotez les six moteurs, devenez le médecin à distance, changez l’angle de conception et poussez le robot dans sa singularité.</p>
-                    <span class="go"><span class="en">Open the lab</span><span class="fr">Ouvrir le labo</span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></span>
-                </a>
-                <a class="path" href="learn.html">
-                    <span class="tag"><span class="en">in depth</span><span class="fr">approfondi</span></span>
-                    <span class="ico"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#book"/></svg></span>
-                    <h3><span class="en">Understand everything</span><span class="fr">Tout comprendre</span></h3>
-                    <p class="en">History, anatomy, the DH model, the Jacobian and singularities, with a beginner and an engineer mode.</p>
-                    <p class="fr">Historique, anatomie, modèle DH, jacobienne et singularités, avec un mode débutant et un mode ingénieur.</p>
-                    <span class="go"><span class="en">Read</span><span class="fr">Lire</span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></span>
-                </a>
-                <a class="path rose" href="robot.html">
-                    <span class="tag"><span class="en">photos</span><span class="fr">photos</span></span>
-                    <span class="ico"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#camera"/></svg></span>
-                    <h3><span class="en">The real robot</span><span class="fr">Le vrai robot</span></h3>
-                    <p class="en">Annotated photos of the real OTELO 1: tap a marker to learn what each part is.</p>
-                    <p class="fr">Photos annotées du vrai OTELO 1 : touchez un repère pour savoir à quoi sert chaque pièce.</p>
-                    <span class="go"><span class="en">See the photos</span><span class="fr">Voir les photos</span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></span>
-                </a>
-                <a class="path" href="quiz.html">
-                    <span class="tag"><span class="en">3 min</span><span class="fr">3 min</span></span>
-                    <span class="ico"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#help"/></svg></span>
-                    <h3><span class="en">Quiz</span><span class="fr">Quiz</span></h3>
-                    <p class="en">10 questions to check what you understood, with an explanation for every answer.</p>
-                    <p class="fr">10 questions pour vérifier ce que vous avez compris, avec une explication pour chaque réponse.</p>
-                    <span class="go"><span class="en">Take the quiz</span><span class="fr">Faire le quiz</span><svg class="i" aria-hidden="true"><use href="assets/icons.svg#arrow-right"/></svg></span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <section class="section alt">
-        <div class="wrap">
-            <div class="section-head">
-                <p class="eyebrow"><span class="en">Key numbers</span><span class="fr">Chiffres clés</span></p>
-                <h2><span class="en">OTELO 1 in four numbers</span><span class="fr">OTELO 1 en quatre chiffres</span></h2>
-            </div>
-            <div class="stats">
-                <div class="stat"><b>6</b><span class="en">motors: 3 slides and 3 rotations</span><span class="fr">moteurs : 3 glissières et 3 rotations</span></div>
-                <div class="stat"><b><span class="en">42.7°</span><span class="fr">42,7°</span></b><span class="en">design angle α of the wrist, chosen by optimisation</span><span class="fr">angle de conception α du poignet, choisi par optimisation</span></div>
-                <div class="stat"><b><span class="en">85.4°</span><span class="fr">85,4°</span></b><span class="en">maximum tilt of the probe (2α)</span><span class="fr">inclinaison maximale de la sonde (2α)</span></div>
-                <div class="stat"><b>2001–04</b><span class="en">European OTELO research project</span><span class="fr">projet de recherche européen OTELO</span></div>
-            </div>
-            <div class="photo-strip mt-lg">
-                <a href="robot.html#front"><img src="assets/img/photo-front-640.webp" alt="The real OTELO 1 robot seen from the front" loading="lazy" width="640" height="853"><span class="en">Front view</span><span class="fr">Vue de face</span></a>
-                <a href="robot.html#motor"><img src="assets/img/photo-motor-640.webp" alt="Close-up of the wrist motors of OTELO 1" loading="lazy" width="640" height="853"><span class="en">Wrist motors</span><span class="fr">Moteurs du poignet</span></a>
-                <a href="robot.html#side"><img src="assets/img/photo-side-640.webp" alt="OTELO 1 seen from the side with its cable" loading="lazy" width="640" height="473"><span class="en">Side view</span><span class="fr">Vue de côté</span></a>
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="wrap grid-2" style="align-items:center">
-            <div>
-                <p class="eyebrow"><span class="en">Behind this site</span><span class="fr">Derrière ce site</span></p>
-                <h2><span class="en">A student project, made interactive</span><span class="fr">Un projet étudiant, rendu interactif</span></h2>
-                <p class="en">This site comes from a group report in Medical Robotics (M2 MARS / EMINENT, Polytech Orléans), supervised by Prof. Pierre Vieyres, one of the researchers behind the OTELO project. The 3D model was rebuilt from photos of the real robot; the kinematics are exactly those of the report and its MATLAB programs.</p>
-                <p class="fr">Ce site vient d’un rapport de groupe en robotique médicale (M2 MARS / EMINENT, Polytech Orléans), encadré par le Pr Pierre Vieyres, l’un des chercheurs du projet OTELO. Le modèle 3D a été reconstruit d’après des photos du vrai robot ; la cinématique est exactement celle du rapport et de ses programmes MATLAB.</p>
-                <div class="btn-row">
-                    <a class="btn btn-ghost" href="assets/docs/otelo1-report.pdf" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#file"/></svg><span class="en">Read the report (PDF)</span><span class="fr">Lire le rapport (PDF)</span></a>
-                    <a class="btn btn-ghost" href="learn.html#resources"><svg class="i" aria-hidden="true"><use href="assets/icons.svg#users"/></svg><span class="en">Team &amp; code</span><span class="fr">Équipe et code</span></a>
-                </div>
-            </div>
-            <div class="card">
-                <h3><svg class="i" aria-hidden="true"><use href="assets/icons.svg#sparkle"/></svg><span class="en">What you can do here</span><span class="fr">Ce que vous pouvez faire ici</span></h3>
-                <ul class="list">
-                    <li class="en">See every part of the robot move and know what it is for.</li>
-                    <li class="fr">Voir bouger chaque pièce du robot et savoir à quoi elle sert.</li>
-                    <li class="en">Play the remote doctor: drag the probe direction, the robot solves its equations live.</li>
-                    <li class="fr">Jouer le médecin à distance : orientez la sonde, le robot résout ses équations en direct.</li>
-                    <li class="en">Understand why the most common probe position is also the most dangerous one.</li>
-                    <li class="fr">Comprendre pourquoi la position de sonde la plus courante est aussi la plus délicate.</li>
-                    <li class="en">Check the maths yourself: tables, matrices and charts update with the robot.</li>
-                    <li class="fr">Vérifier les calculs vous-même : tables, matrices et courbes suivent le robot.</li>
-                </ul>
-            </div>
-        </div>
-    </section>
-</main>
-<footer class="site-footer">
-    <div class="wrap">
-        <div class="foot-grid">
-            <div>
-                <a class="brand" href="index.html" aria-label="OTELO 1 – home"><img class="brand-mark" src="favicon.svg" alt="" width="34" height="34"><span class="brand-name">OTELO <em>1</em></span></a>
-                <p class="small" style="margin-top:12px"><span class="en">An interactive guide to OTELO 1, a 6-DOF tele-echography robot. Student project, Medical Robotics, M2 MARS / EMINENT, Polytech Orléans – Université d’Orléans.</span><span class="fr">Un guide interactif d’OTELO 1, robot de télé-échographie à 6 DDL. Projet étudiant, Robotique médicale, M2 MARS / EMINENT, Polytech Orléans – Université d’Orléans.</span></p>
-            </div>
-            <div>
-                <h4><span class="en">Explore</span><span class="fr">Explorer</span></h4>
-                <ul><li><a href="tour.html"><span class="en">Guided tour</span><span class="fr">Visite guidée</span></a></li><li><a href="lab.html"><span class="en">3D lab</span><span class="fr">Labo 3D</span></a></li><li><a href="learn.html"><span class="en">Learn</span><span class="fr">Comprendre</span></a></li><li><a href="robot.html"><span class="en">Real robot</span><span class="fr">Robot réel</span></a></li><li><a href="quiz.html"><span class="en">Quiz</span><span class="fr">Quiz</span></a></li></ul>
-            </div>
-            <div>
-                <h4><span class="en">About</span><span class="fr">À propos</span></h4>
-                <ul>
-                    <li><a href="assets/docs/otelo1-report.pdf" target="_blank" rel="noopener"><span class="en">Group report (PDF)</span><span class="fr">Rapport de groupe (PDF)</span></a></li>
-                    <li><a href="learn.html#resources"><span class="en">Team, code and references</span><span class="fr">Équipe, code et références</span></a></li>
-                    <li><a href="https://ayabriksine.com" target="_blank" rel="noopener"><span class="en">Aya Briksine – portfolio</span><span class="fr">Aya Briksine – portfolio</span></a></li>
-                </ul>
-            </div>
-        </div>
-        <div class="foot-bottom">
-            <span>© <span data-year>2026</span> Aya Briksine <span class="en">and the OTELO 1 student team</span><span class="fr">et l’équipe étudiante OTELO 1</span></span>
-            <span><span class="en">3D with Three.js · kinematics computed live in your browser</span><span class="fr">3D avec Three.js · cinématique calculée en direct dans votre navigateur</span></span>
-        </div>
-    </div>
-</footer>
-<script type="module" src="assets/js/site.js?v=3"></script>
-<script type="module" src="assets/js/home.js?v=3"></script>
+<body>
+    <div id="root"></div>
+    <noscript>OTELO 1 needs JavaScript for its 3D views.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
