@@ -7,6 +7,7 @@ import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
 import { PageBoundary } from './components/Safe3D.jsx';
+import { unhideStuck } from './lib/reveal.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const Otelo = lazy(() => import('./pages/Otelo.jsx'));
@@ -37,6 +38,13 @@ export default function App() {
     const { pathname, hash } = useLocation();
     const isLab = pathname === '/lab';
     useSmoothScroll(!isLab);
+    // if an entrance animation got stuck (slow computer busy with the 3D), show the content anyway
+    useEffect(() => {
+        const ts = [4000, 8000].map(ms => setTimeout(unhideStuck, ms));
+        let raf = 0; const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setTimeout(unhideStuck, 2500)); };
+        addEventListener('scroll', onScroll, { passive: true });
+        return () => { ts.forEach(clearTimeout); removeEventListener('scroll', onScroll); };
+    }, [pathname]);
     useEffect(() => {
         if (hash) {
             const el = document.querySelector(hash);

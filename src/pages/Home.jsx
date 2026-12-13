@@ -9,6 +9,7 @@ import { lenis } from '../App.jsx';
 import { createDirector, createTelemetry } from '../three/director.js';
 import { SHOTS, SHOW } from '../components/Story.jsx';
 import { useTheme } from '../lib/theme.js';
+import { useReveal } from '../lib/reveal.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
 
 gsap.registerPlugin(ScrollTrigger);
@@ -100,14 +101,9 @@ export default function Home() {
             trigger: el, start: 'top 55%', end: 'bottom 55%',
             onEnter: () => applyRef.current(el.dataset.part), onEnterBack: () => applyRef.current(el.dataset.part)
         }));
-        // headings and boxes rise in as they arrive
-        gsap.utils.toArray('[data-rise]').forEach(el => gsap.from(el, { y: 36, opacity: 0, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
-        gsap.utils.toArray('[data-stagger]').forEach(el => gsap.from(el.children, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.09, clearProps: 'opacity,transform', scrollTrigger: { trigger: el, start: 'top 85%', once: true } }));
-        // hero entrance
-        gsap.from('[data-hero] > *', { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.1, delay: 0.15 });
-        gsap.from('[data-panel]', { scale: 0.94, opacity: 0, duration: 1.4, ease: 'expo.out', delay: 0.3 });
     }, { scope: root });
     useEffect(() => { ScrollTrigger.refresh(); }, [lang]);
+    useReveal(root, [lang]);
 
     const V = VIEW[view];
     return (
@@ -116,7 +112,7 @@ export default function Home() {
             <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
                 {/* ---------- live 3D panel (sticky) ---------- */}
                 <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
-                    <div data-panel className="box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
+                    <div data-panel className="panel-in box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
                         <Suspense fallback={null}>
                             <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0" /></div>
                         </Suspense>
@@ -142,7 +138,7 @@ export default function Home() {
                 <div className="md:order-1">
                     {/* hero */}
                     <section data-part="hero" className="flex flex-col justify-center pb-10 pt-4 md:min-h-[calc(100svh-6.5rem)] md:pb-16">
-                        <div data-hero>
+                        <div data-hero className="hero-in">
                             <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
                             <h1 className="mt-3 text-[clamp(2.2rem,4.4vw,3.8rem)] font-semibold leading-[1.04]">
                                 {t('An ultrasound exam, done by an expert ', 'Une échographie faite par un expert ')}<span className="hero-accent">{t('who is far away.', 'qui est loin.')}</span>

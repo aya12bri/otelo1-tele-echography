@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useReveal } from '../lib/reveal.js';
 import { Link } from 'react-router';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -103,11 +104,9 @@ export default function Story({ chapters, intro, outro, heroDim = false, scene =
                 onEnterBack: () => applyRef.current(id)
             });
         });
-        gsap.utils.toArray('[data-reveal]').forEach(el => {
-            gsap.from(el.children, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
-        });
     }, { scope: root, dependencies: [] });
     useEffect(() => { ScrollTrigger.refresh(); }, [mobile, lang]);
+    useReveal(root, [mobile, lang]);
     useEffect(() => { document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh()); }, []);
 
     const c = byId[chapter] || first;
@@ -157,7 +156,7 @@ function Moment({ ch, first, intro, panel }) {
     return (
         <section id={ch.id} data-chapter={ch.id} className={`relative flex ${first ? 'min-h-[110svh] items-center pt-24' : 'min-h-[120svh] items-end pb-[14vh] md:pb-[18vh]'}`}>
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
-                <div data-reveal className={`box max-w-md p-6 md:max-w-lg md:p-8 ${ch.right ? 'md:ml-auto' : ''}`}>
+                <div data-stagger className={`box max-w-md p-6 md:max-w-lg md:p-8 ${ch.right ? 'md:ml-auto' : ''}`}>
                     {intro}
                     {ch.kicker && <p className="text-[0.95rem] font-medium text-cyan">{ch.kicker}</p>}
                     {first
