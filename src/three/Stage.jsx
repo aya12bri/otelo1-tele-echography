@@ -303,7 +303,7 @@ export function Effects({ low, bare, glow = false, director, calm = false, msaa 
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow }) {
     const theme = useTheme();
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(1.75, Math.max(1.25, (window.devicePixelRatio || 1) * 1.25)) : bare ? 1.75 : 1.5);
@@ -337,7 +337,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={40} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <Effects low={low} bare={bare} glow={bare && !floor && theme !== 'light'} director={director} calm={calm} msaa={msaa} />
+                <Effects low={low} bare={bare} glow={glow ?? (bare && !floor && theme !== 'light')} director={director} calm={calm} msaa={msaa} />
             </Canvas>
         </div>
     );

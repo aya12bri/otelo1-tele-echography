@@ -1,18 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { useLang, useTitle, fmt } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
-import { lenis } from '../App.jsx';
 import { createDirector, createTelemetry } from '../three/director.js';
 import { PRESETS, LIMITS } from '../three/otelo.js';
 import { useTelemetry, JOINT_COLORS } from '../components/hud.jsx';
 import * as K from '../lib/kin.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
 
-gsap.registerPlugin(ScrollTrigger);
 
 /* The geometric model of OTELO 1, in order: frames and DH tables (classic + modified),
    forward model (q -> probe pose), inverse model (probe pose -> q), then "try it" with the
@@ -46,42 +41,56 @@ export default function Model() {
     }), []);
     const telemetry = useMemo(createTelemetry, []);
     const tel = useTelemetry(telemetry);
-    const [part, setPart] = useState('intro');
+    const [params, setParams] = useSearchParams();
+    const part = PARTS.some(p => p[0] === params.get('p')) ? params.get('p') : 'dh';
+    const idx = PARTS.findIndex(p => p[0] === part);
     const [frames, setFrames] = useState(false);
     const [housing, setHousing] = useState(true);
-    const root = useRef();
 
     const setQ = (q) => { director.stop(); director.q = q.slice(); };
     const setJoint = (j, v) => { const q = director.q.slice(); q[j] = K.SIGMA[j] ? v : v * D; setQ(q); director.highlight = j; };
     const showFrames = (on) => { director.show = { ...director.show, frames: on }; setFrames(on); };
     const showHousing = (on) => { director.show = { ...director.show, housing: on }; setHousing(on); };
-    const apply = (id) => {
-        const v = VIEW[id]; if (!v) return;
-        setPart(id); director.fly(v.shot); showFrames(v.frames);
-    };
-    const applyRef = useRef(apply); applyRef.current = apply;
-    const go = id => { const el = document.getElementById(id); if (!el) return; lenis ? lenis.scrollTo(el, { offset: -80 }) : el.scrollIntoView({ behavior: 'smooth' }); };
-
-    useGSAP(() => {
-        gsap.utils.toArray('[data-part]').forEach(el => ScrollTrigger.create({
-            trigger: el, start: 'top 55%', end: 'bottom 55%',
-            onEnter: () => applyRef.current(el.dataset.part), onEnterBack: () => applyRef.current(el.dataset.part)
-        }));
-        gsap.utils.toArray('[data-rise]').forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } }));
-        gsap.from('[data-hero] > *', { y: 36, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.1 });
-    }, { scope: root });
-    useEffect(() => { ScrollTrigger.refresh(); }, [lang]);
+    const open = (id) => { setParams({ p: id }, { replace: true }); scrollTo({ top: 0, behavior: 'smooth' }); };
+    // each part has its own camera view
+    useEffect(() => { const v = VIEW[part]; director.fly(v.shot); showFrames(v.frames); }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const q = tel.q;
+    const content = {
+        dh: <><Frames t={t} /><DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} /></>,
+        mgd: <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />,
+        mgi: <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />,
+        try: <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} setJoint={setJoint} director={director} />
+    }[part];
     return (
-        <main id="main" ref={root} className="relative isolate pb-10">
+        <main id="main" className="relative isolate pb-10">
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
-            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-20 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 md:px-8 md:pt-24">
+            <div className="mx-auto max-w-[1320px] px-4 pt-20 md:px-8 md:pt-24">
+                <p className="text-sm font-medium text-cyan">{t('Try it · the maths of the robot', 'Essayer · les maths du robot')}</p>
+                <h1 className="mt-2 font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-semibold leading-tight">{t('The geometric model of OTELO 1', 'Le modèle géométrique d’OTELO 1')}</h1>
+            </div>
+
+            {/* ---------- the bar: one page per part ---------- */}
+            <nav aria-label={t('Parts', 'Parties')} className="sticky top-[4.25rem] z-30 mx-auto mt-5 max-w-[1320px] px-4 md:px-8">
+                <div className="glass-strong flex gap-1 overflow-x-auto rounded-2xl p-1.5 [scrollbar-width:none]">
+                    {PARTS.map(([id, en, fr], i) => (
+                        <button key={id} onClick={() => open(id)} aria-current={part === id ? 'page' : undefined}
+                            className={`flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${part === id ? 'bg-cyan text-on-accent shadow' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
+                            <span className={`grid h-5 w-5 place-items-center rounded-full text-[0.7rem] font-semibold ${part === id ? 'bg-black/15' : 'bg-fg/10'}`}>{i + 1}</span>{t(en, fr)}
+                        </button>
+                    ))}
+                    <Link to="/lab" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-soft hover:bg-fg/5 hover:text-fg">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-fg/10 text-[0.7rem] font-semibold">5</span>{t('Application', 'Application')}<Icon name="arrow" className="h-3.5 w-3.5" />
+                    </Link>
+                </div>
+            </nav>
+
+            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 md:px-8">
                 {/* ---------- the robot alone, live (sticky) ---------- */}
-                <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
-                    <div className="box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
+                <div className="z-20 max-md:sticky max-md:top-[8rem] md:order-2">
+                    <div className="box relative h-[30svh] overflow-hidden p-0 md:sticky md:top-[9rem] md:h-[calc(100svh-10.5rem)]">
                         <Suspense fallback={null}>
-                            <Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0" />
+                            <Stage director={director} telemetry={telemetry} bare floor={false} calm glow={false} orbit orbitZoom={false} className="absolute inset-0" />
                         </Suspense>
                         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 md:p-4">
                             <span className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium"><span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t('OTELO 1, the robot alone', 'OTELO 1, le robot seul')}</span>
@@ -96,29 +105,17 @@ export default function Model() {
                     </div>
                 </div>
 
-                {/* ---------- the model, in order ---------- */}
-                <div className="min-w-0 md:order-1">
-                    <section data-part="intro" data-hero className="pb-10 pt-4">
-                        <p className="text-sm font-medium text-cyan">{t('Try it · the maths of the robot', 'Essayer · les maths du robot')}</p>
-                        <h1 className="mt-3 font-display text-[clamp(2.1rem,4vw,3.3rem)] font-semibold leading-[1.05]">{t('The geometric model of OTELO 1', 'Le modèle géométrique d’OTELO 1')}</h1>
-                        <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-soft">{t('How to go from the 6 motor values to the position of the probe, and back. Every number on this page drives the 3D robot.', 'Comment passer des 6 valeurs moteurs à la position de la sonde, et inversement. Chaque nombre de cette page pilote le robot 3D.')}</p>
-                        <ol className="mt-7 grid gap-2 sm:grid-cols-2">
-                            {PARTS.map(([id, en, fr], i) => (
-                                <li key={id}><button onClick={() => go(id)} className="box-row flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
-                                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan/15 text-xs font-semibold text-cyan">{i + 1}</span>{t(en, fr)}
-                                </button></li>
-                            ))}
-                            <li className="sm:col-span-2"><Link to="/lab" className="box-row flex w-full items-center gap-3 px-4 py-3 font-medium">
-                                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs font-semibold text-on-accent">5</span>{t('Then: the application in the exam room', 'Ensuite : l’application dans la salle d’examen')}<Icon name="arrow" className="ml-auto h-4 w-4" />
-                            </Link></li>
-                        </ol>
-                    </section>
-
-                    <Frames t={t} />
-                    <DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />
-                    <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />
-                    <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />
-                    <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} setJoint={setJoint} director={director} />
+                {/* ---------- the current part only ---------- */}
+                <div key={part} className="min-w-0 md:order-1" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                    {content}
+                    <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-6">
+                        {idx > 0
+                            ? <button onClick={() => open(PARTS[idx - 1][0])} className="box-row flex items-center gap-2 px-4 py-2.5 text-sm font-medium"><Icon name="arrowL" className="h-4 w-4" />{t(PARTS[idx - 1][1], PARTS[idx - 1][2])}</button>
+                            : <span />}
+                        {idx < PARTS.length - 1
+                            ? <button onClick={() => open(PARTS[idx + 1][0])} className="btn btn-primary btn-sm">{t('Next', 'Suivant')} : {t(PARTS[idx + 1][1], PARTS[idx + 1][2])}<Icon name="arrow" className="h-4 w-4" /></button>
+                            : <Link to="/lab" className="btn btn-primary btn-sm">{t('Next: the application', 'Suivant : l’application')}<Icon name="arrow" className="h-4 w-4" /></Link>}
+                    </div>
                 </div>
             </div>
         </main>
@@ -128,7 +125,7 @@ export default function Model() {
 /* ---------- small building blocks ---------- */
 function Section({ id, n, title, lead, children }) {
     return (
-        <section id={id} data-part={id} className="scroll-mt-24 border-t border-line py-12">
+        <section id={id} data-part={id} className="py-6">
             <div data-rise className="flex items-center gap-3">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent">{n}</span>
                 <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight">{title}</h2>
@@ -223,7 +220,7 @@ function DHTables({ t, lang, q, al, setJoint }) {
         </div>
     );
     return (
-        <div className="-mt-6 space-y-4 pb-12">
+        <div className="space-y-4">
             <div data-rise className="flex flex-wrap items-center gap-2">
                 <div className="glass-strong inline-flex rounded-full p-1">
                     {[['sym', t('Symbols', 'Symboles')], ['num', t('Live values', 'Valeurs en direct')]].map(([k, l]) => (
