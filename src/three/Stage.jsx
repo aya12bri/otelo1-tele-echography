@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { buildWard, WARD_FLOOR } from './ward.js';
 import { Environment, Lightformer, Grid, Sparkles, OrbitControls, PerformanceMonitor, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
@@ -25,7 +26,7 @@ function partOf(o) {
     return null;
 }
 
-const FLOORS = { studio: -2.34, clinic: -10.6, bench: -7.71 };
+const FLOORS = { studio: -2.34, clinic: -10.6, bench: -7.71, ward: WARD_FLOOR };
 const tmpV = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
 const tmpT = new THREE.Vector3();
@@ -197,7 +198,10 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
     const light = theme === 'light';
     useEffect(() => { model.setTheme(theme); }, [model, theme]);
     const [floor, setFloor] = useState(FLOORS[director.scene] ?? 0);
-    useFrame(() => { const f = FLOORS[director.scene] ?? 0; if (f !== floor) setFloor(f); });
+    const [scn, setScn] = useState(director.scene);
+    useFrame(() => { const f = FLOORS[director.scene] ?? 0; if (f !== floor) setFloor(f); if (director.scene !== scn) setScn(director.scene); });
+    const ward = useMemo(() => (scn === 'ward' ? buildWard() : null), [scn]);
+    useFrame((st) => ward && ward.tick(st.clock.elapsedTime));
 
     return (
         <>
@@ -207,7 +211,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                 <ambientLight intensity={0.08} />
                 <directionalLight position={[5, 10, 6]} intensity={2.2} color="#fff6ec" castShadow
                     shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
-                    shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={8} shadow-camera-bottom={-7} shadow-camera-near={1} shadow-camera-far={30} />
+                    shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={60} />
                 <directionalLight position={[-7, 5, -6]} intensity={0.9} color="#dfe9ff" />
                 <Environment files="/hdr/studio.hdr" environmentIntensity={1.0} />
                 {withFloor ? <>
@@ -248,6 +252,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                 onPointerOut={onHover ? () => onHover(null) : undefined}
                 onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
             <ScanSheet director={director} light={light} />
+            {ward && <primitive object={ward.group} />}
 
             {!bare && <group position-y={floor}>
                 <mesh rotation-x={-Math.PI / 2} receiveShadow position-y={-0.005}>

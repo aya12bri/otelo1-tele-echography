@@ -25,7 +25,12 @@ export const SHOTS = {
     tilt:    { pos: [7.6, 1.6, 7.2], target: [0, 1.6, 0] },
     delay:   { pos: [10.8, 2.8, 1.0], target: [0, 2.0, 0] },
     point:   { pos: [4.2, 1.3, 4.8], target: [0, 0.45, 0] },
-    end:     { pos: [-7.8, 4.2, 9.0], target: [0, 1.7, 0] }
+    end:     { pos: [-7.8, 4.2, 9.0], target: [0, 1.7, 0] },
+    // exam room (scene 'ward'): patient on the table, nurse behind
+    room:    { pos: [9.5, 9.5, 21], target: [-2.2, -1.2, -2.5] },
+    roomTop: { pos: [2.5, 8.5, 11], target: [-0.6, 0.6, -1.5] },
+    roomHand:{ pos: [7.8, 5.2, 10.6], target: [0, 1.2, -0.8] },
+    roomSide:{ pos: [-9.5, 6.5, 12], target: [-0.5, 0.8, -1.5] }
 };
 
 /**
@@ -33,11 +38,11 @@ export const SHOTS = {
  * plays an animation and shows one short, plain sentence.
  * chapter: { id, shot, off, anim, spin, cycle: [joint indices to move one by one], callouts, subtitles, show, big, kicker, title, text, right }
  */
-export default function Story({ chapters, intro, outro, heroDim = false }) {
+export default function Story({ chapters, intro, outro, heroDim = false, scene = 'studio', show = {}, panel = false }) {
     const { lang } = useLang();
     const byId = useMemo(() => Object.fromEntries(chapters.map(c => [c.id, c])), [chapters]);
     const first = chapters[0];
-    const director = useMemo(() => createDirector({ shot: SHOTS[first.shot], scene: 'studio', show: { ...SHOW }, parallax: !!first.parallax, autoSpin: first.spin || 0, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [first.off || 0, 0] }), []); // eslint-disable-line react-hooks/exhaustive-deps
+    const director = useMemo(() => createDirector({ shot: SHOTS[first.shot], scene, show: { ...SHOW, ...show }, parallax: !!first.parallax, autoSpin: first.spin || 0, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [first.off || 0, 0] }), []); // eslint-disable-line react-hooks/exhaustive-deps
     const telemetry = useMemo(createTelemetry, []);
     const [chapter, setChapter] = useState(first.id);
     const root = useRef();
@@ -63,7 +68,7 @@ export default function Story({ chapters, intro, outro, heroDim = false }) {
         d.shotOffset = mobile ? [0, 0.22] : [c.off || 0, 0];
         d.autoSpin = c.spin || 0;
         d.parallax = !!c.parallax;
-        d.show = { ...SHOW, ...(c.show || {}) };
+        d.show = { ...SHOW, ...show, ...(c.show || {}) };
         d.calloutsOn = !!c.callouts;
         clearInterval(cycleTimer.current);
         d.highlight = -1;
@@ -78,7 +83,7 @@ export default function Story({ chapters, intro, outro, heroDim = false }) {
             step();
             cycleTimer.current = setInterval(step, 3600);
         } else if (c.anim && d.anim !== c.anim) d.play(c.anim, c.anim === 'cross' ? { dur: 7 } : {});
-        else if (!c.anim) d.stop && d.stop();
+        else if (!c.anim) { d.stop && d.stop(); d.goto && c.pose && d.goto(c.pose); }
     };
     const applyRef = useRef(apply);
     applyRef.current = apply;
@@ -135,18 +140,18 @@ export default function Story({ chapters, intro, outro, heroDim = false }) {
             <div className="relative z-10">
                 {chapters.map((ch, i) => ch.render
                     ? <section key={ch.id} id={ch.id} data-chapter={ch.id} className="relative">{ch.render}</section>
-                    : <Moment key={ch.id} ch={ch} first={i === 0} intro={i === 0 ? intro : null} />)}
+                    : <Moment key={ch.id} ch={ch} first={i === 0} intro={i === 0 ? intro : null} panel={panel} />)}
                 {outro}
             </div>
         </div>
     );
 }
 
-function Moment({ ch, first, intro }) {
+function Moment({ ch, first, intro, panel }) {
     return (
         <section id={ch.id} data-chapter={ch.id} className={`relative flex ${first ? 'min-h-[110svh] items-center pt-24' : 'min-h-[120svh] items-end pb-[14vh] md:pb-[18vh]'}`}>
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
-                <div data-reveal className={`max-w-md rounded-3xl glass-strong p-6 md:max-w-lg md:rounded-none md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none ${ch.right ? 'md:ml-auto' : ''}`}>
+                <div data-reveal className={`max-w-md rounded-3xl glass-strong p-6 md:max-w-lg ${panel ? 'md:p-8' : 'md:rounded-none md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none'} ${ch.right ? 'md:ml-auto' : ''}`}>
                     {intro}
                     {ch.kicker && <p className="text-[0.95rem] font-medium text-cyan">{ch.kicker}</p>}
                     {first
