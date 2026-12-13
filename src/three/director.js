@@ -19,7 +19,7 @@ export const SHOTS = {
     side:    { pos: [11, 2.6, 0.01], target: [0, 1.8, 0] },
     low:     { pos: [8.6, 1.6, 8.2], target: [0, 1.7, 0] },
     orbit:   { pos: [-10.5, 5.2, 10.5], target: [0, 1.8, 0] },
-    room:    { pos: [11.5, 8.0, 17], target: [-1.2, 0.4, -1.5] }   // exam room, whole scene
+    room:    { pos: [15.5, 10.5, 21.5], target: [-1.8, 0.6, -1.8] }   // exam room, whole scene
 };
 
 export function createDirector(init = {}) {

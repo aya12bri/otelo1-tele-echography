@@ -335,7 +335,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 <PerformanceMonitor onDecline={() => setDpr(calm ? 1.35 : 1)} />
                 <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
-                    minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
+                    minDistance={1.4} maxDistance={40} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
                 <Effects low={low} bare={bare} glow={bare && !floor && theme !== 'light'} director={director} calm={calm} />
             </Canvas>
         </div>

@@ -167,7 +167,10 @@ function World({ ctl, low }) {
             const c = units.centres[ctl.step], o = offs[ctl.step];
             tmpV.copy(c).add(o).applyMatrix4(model.robot.matrixWorld).project(camera);
             el.style.opacity = s.a[ctl.step] > 0.6 ? '1' : '0';
-            el.style.transform = `translate3d(${((tmpV.x + 1) / 2 * state.size.width).toFixed(1)}px, ${((1 - tmpV.y) / 2 * state.size.height).toFixed(1)}px, 0)`;
+            const px = (tmpV.x + 1) / 2 * state.size.width;
+            // near the right edge the tag goes to the left of its point, so it is never cut
+            el.classList.toggle('flip', px > state.size.width - 230);
+            el.style.transform = `translate3d(${px.toFixed(1)}px, ${((1 - tmpV.y) / 2 * state.size.height).toFixed(1)}px, 0)`;
         }
         // keep the whole (exploded) robot in view until the user takes the camera
         if (ctl.auto && controls) {
