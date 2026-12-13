@@ -6,3 +6,24 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/otelo
+  Cache-Control: no-cache
+/how
+  Cache-Control: no-cache
+/mission
+  Cache-Control: no-cache
+/build
+  Cache-Control: no-cache
+/robot
+  Cache-Control: no-cache
+/model
+  Cache-Control: no-cache
+/lab
+  Cache-Control: no-cache
+/singularity
+  Cache-Control: no-cache
