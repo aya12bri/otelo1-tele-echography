@@ -176,7 +176,18 @@ function Driver({ director, telemetry, model }) {
     return null;
 }
 
-function Scene({ director, telemetry, low, onPick, onHover }) {
+/* a soft light that follows the mouse, so the metal catches it */
+function CursorLight() {
+    const ref = useRef();
+    useFrame(({ pointer }) => {
+        if (!ref.current) return;
+        ref.current.position.x += (pointer.x * 6 - ref.current.position.x) * 0.08;
+        ref.current.position.y += (3.2 + pointer.y * 3 - ref.current.position.y) * 0.08;
+    });
+    return <pointLight ref={ref} position={[0, 3.2, 6]} intensity={14} distance={16} decay={1.6} color="#d9f7ff" />;
+}
+
+function Scene({ director, telemetry, low, onPick, onHover, bare }) {
     const model = useMemo(() => {
         const m = buildOtelo({ low });
         director.model = m;
@@ -190,7 +201,8 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
 
     return (
         <>
-            <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />
+            {!bare && <color attach="background" args={[light ? '#e6ecf1' : '#04070a']} />}
+            {bare && <CursorLight />}
             <fog attach="fog" args={[light ? '#e6ecf1' : '#04070a', 16, 40]} />
             <ambientLight intensity={light ? 0.55 : 0.12} />
             <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
@@ -200,7 +212,9 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
             <directionalLight position={[-6, 4, -5]} intensity={light ? 1.0 : 2.2} color={light ? '#bfefff' : '#38d9ff'} />
             <directionalLight position={[5, 2, -6]} intensity={1.0} color="#7c6cff" />
             <pointLight position={[0, 0.6, 2.5]} intensity={light ? 0.6 : 3} distance={6} color="#4de8ff" />
-            <Environment resolution={256} frames={1} environmentIntensity={0.55}>
+            <Environment resolution={256} frames={1} environmentIntensity={bare ? 0.9 : 0.55}>
+                <Lightformer form="rect" intensity={4} position={[4, 5, 6]} rotation={[0, Math.PI / 4, 0]} scale={[4, 6, 1]} />
+                <Lightformer form="rect" intensity={1.2} color="#9fd8ff" position={[0, 1, 8]} scale={[12, 1.2, 1]} />
                 <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
                 <Lightformer form="rect" intensity={2} color="#bfefff" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
                 <Lightformer form="rect" intensity={1.5} color="#ffe6d0" position={[6, 3, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
@@ -213,14 +227,14 @@ function Scene({ director, telemetry, low, onPick, onHover }) {
                 onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
             <ScanSheet director={director} light={light} />
 
-            <group position-y={floor}>
+            {!bare && <group position-y={floor}>
                 <mesh rotation-x={-Math.PI / 2} receiveShadow position-y={-0.005}>
                     <circleGeometry args={[40, 64]} />
                     <meshStandardMaterial color={light ? '#dde5eb' : '#05090c'} roughness={light ? 0.7 : 0.38} metalness={light ? 0.05 : 0.6} />
                 </mesh>
                 <Grid infiniteGrid fadeDistance={26} fadeStrength={2.2} cellSize={0.5} sectionSize={2.5}
                     cellColor={light ? '#c3d0da' : '#0c2f37'} sectionColor={light ? '#0891b2' : '#14b8c8'} cellThickness={0.6} sectionThickness={1} position-y={0.002} />
-            </group>
+            </group>}
             <Sparkles count={low ? 30 : 70} scale={[14, 7, 14]} position-y={2} size={2.2} speed={0.25} opacity={light ? 0.5 : 0.35} color={light ? '#0891b2' : '#7fefff'} />
 
             <Driver director={director} telemetry={telemetry} model={model} />
@@ -240,7 +254,7 @@ export function Effects({ low }) {
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false }) {
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : 1.5);
     const wrap = useRef();
@@ -260,7 +274,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 dpr={dpr}
                 frameloop={active ? 'always' : 'never'}
                 eventSource={eventSource}
-                gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+                gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, alpha: bare }}
                 camera={{ fov: 36, near: 0.05, far: 120, position: shot.pos }}
                 onCreated={({ gl, camera }) => {
                     gl.localClippingEnabled = true;
@@ -269,7 +283,7 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 }}
             >
                 <PerformanceMonitor onDecline={() => setDpr(1)} />
-                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} />
+                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
                 <Effects low={low} />

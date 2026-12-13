@@ -178,3 +178,16 @@ html.light .hero-accent { background: linear-gradient(95deg, #0891b2, #0d9488); 
 .nav-icon { display: inline-flex; height: 44px; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-soft); transition: color .2s, background-color .2s; }
 .nav-icon:hover { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
 .nav-icon:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+
+/* giant word behind the robot (home) */
+.giant-word {
+    font-family: var(--font-display); font-weight: 700; line-height: 0.8; letter-spacing: -0.06em; white-space: nowrap;
+    font-size: clamp(9rem, 38vw, 44rem);
+    color: transparent;
+    -webkit-text-stroke: 2px color-mix(in srgb, var(--color-cyan) 60%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-cyan) 24%, transparent), transparent 80%);
+    -webkit-background-clip: text; background-clip: text;
+    animation: giantIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes giantIn { from { opacity: 0; transform: translateY(6%) scale(0.94); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@media (max-width: 899px) { .giant-word { transform-origin: center; margin-top: -30vh; } }
