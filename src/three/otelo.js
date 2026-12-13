@@ -534,6 +534,41 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     };
     const worldTriad = triad(70); overlay.add(worldTriad);
     const probeTriad = triad(55); f6o.add(probeTriad);
+    /* DH frames R0..R6: one small x-y-z triad per frame, its z axis named */
+    const zLabel = (txt) => {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#2563eb'; g.beginPath(); g.roundRect(4, 8, 120, 48, 14); g.fill();
+        g.fillStyle = '#ffffff'; g.font = '600 34px "Geist Variable", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 33);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, toneMapped: false }));
+        sp.scale.set(52, 26, 1); sp.renderOrder = 15;
+        return sp;
+    };
+    // thick arrows (lines are 1 px and vanish on the hologram floor)
+    const fatTriad = len => {
+        const g = new THREE.Group();
+        [[V(1, 0, 0), 0xff4d5e], [V(0, 1, 0), 0x22c55e], [V(0, 0, 1), 0x3b82f6]].forEach(([dir, c]) => {
+            const mat = new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, toneMapped: false });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, len * 0.8, 10), mat);
+            shaft.position.y = len * 0.4;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(7, len * 0.2, 14), mat);
+            tip.position.y = len * 0.9;
+            const a = new THREE.Group(); a.add(shaft, tip);
+            a.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+            [shaft, tip].forEach(m => { m.renderOrder = 14; });
+            g.add(a);
+        });
+        return g;
+    };
+    const dhFrames = new THREE.Group(); dhFrames.visible = false; overlay.add(dhFrames);
+    const dhTriads = Array.from({ length: 7 }, (_, j) => {
+        const len = j === 0 ? 110 : 80 + j * 12;
+        const g = fatTriad(len);
+        g.matrixAutoUpdate = false;
+        const lab = zLabel(`z${j}`); lab.position.set(0, 0, len + 18); g.add(lab);
+        dhFrames.add(g);
+        return g;
+    });
 
     let cone = null;
     function buildCone() {
@@ -717,6 +752,9 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         anchorsLocal.probe = O.clone().addScaledVector(z(5), -120);
         anchorsLocal.housing = V(0, 0, HOUSE_Z + HOUSE_H + 40);
         updateCables(T, q);
+        dhTriads[0].matrix.copy(m4(K.Z0));
+        T.forEach((Tj, j) => dhTriads[j + 1].matrix.copy(m4(Tj)));
+        dhTriads.forEach(g => { g.matrixWorldNeedsUpdate = true; });
         api.T = T;
     }
     /** anchor positions in the group's space (scene units, y up) */
@@ -739,7 +777,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         const s = state.show;
         axesGroup.visible = s.axes;
         rcmDot.visible = rcmHalo.visible = s.axes || s.rcm;
-        worldTriad.visible = s.frames; probeTriad.visible = s.frames;
+        worldTriad.visible = false; probeTriad.visible = false; dhFrames.visible = !!s.frames;
         beam.visible = s.beam; rings.visible = !!s.glow; lightCone.visible = !!s.glow;
         if (cone) cone.visible = s.cone;
         clinic.visible = s.patient && state.scene === 'clinic';

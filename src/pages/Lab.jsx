@@ -68,8 +68,10 @@ export default function Lab() {
     }, []);
     const telemetry = useMemo(createTelemetry, []);
     const tel = useTelemetry(telemetry);
-    const [tab, setTab] = useState(params.get('tab') || 'joints');
+    const [tab, setTabRaw] = useState(params.get('tab') || 'joints');
     const [show, setShow] = useState(director.show);
+    // opening the DH table shows the DH frames in 3D
+    const setTab = (id) => { setTabRaw(id); if (id === 'dh') { director.scene = 'studio'; setScene('studio'); director.fly({ pos: [6.2, 1.2, 6.6], target: [0, -0.6, 0] }); { const sh = { ...director.show, frames: true, patient: false }; director.show = sh; setShow(sh); } } };
     const [scene, setScene] = useState(director.scene);
     const [xray, setXray] = useState(false);
     const [alphaDeg, setAlphaDeg] = useState(42.7);
@@ -123,19 +125,19 @@ export default function Lab() {
                 </div>
             )}
 
-            <div className={`pointer-events-none absolute left-1/2 top-20 z-20 -translate-x-1/2 transition-[left] duration-500 max-lg:hidden ${panelOpen ? 'lg:left-[calc(50%+187px)]' : ''}`}>
+            <div className={`pointer-events-none absolute left-1/2 top-20 z-20 -translate-x-1/2 transition-[left] duration-500 max-lg:hidden ${panelOpen ? 'lg:left-[calc(50%+207px)]' : ''}`}>
                 <StatusPill tel={tel} className="glass-strong" />
             </div>
 
             {/* ---------- control panel ---------- */}
             <aside className={`absolute z-30 flex flex-col glass-strong transition-transform duration-500
-                lg:bottom-4 lg:left-4 lg:top-20 lg:w-[350px] lg:rounded-2xl
+                lg:bottom-4 lg:left-4 lg:top-20 lg:w-[390px] lg:rounded-2xl
                 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[52%] max-lg:rounded-t-3xl ${panelOpen ? '' : 'lg:-translate-x-[110%]'}`} aria-label={t('Controls', 'Commandes')}>
                 <div className="flex items-center gap-1 border-b border-line p-2" role="tablist">
-                    {[['joints', 'sliders', t('Motors', 'Moteurs')], ['doctor', 'hand', t('Steer', 'Piloter')], ['scene', 'eye', t('Display', 'Affichage')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
+                    {[['joints', 'sliders', t('Motors', 'Moteurs')], ['dh', 'grid', t('DH table', 'Tableau DH')], ['doctor', 'hand', t('Steer', 'Piloter')], ['scene', 'eye', t('Display', 'Affichage')], ['data', 'pulse', t('Data', 'Données')]].map(([id, icon, label]) => (
                         <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[0.82rem] font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
-                            <Icon name={icon} className="h-4 w-4" />{label}
+                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-[0.76rem] font-medium transition-colors ${id === 'data' ? 'lg:hidden' : ''} ${tab === id ? 'bg-cyan/15 text-cyan' : 'text-soft hover:bg-fg/5 hover:text-fg'}`}>
+                            <Icon name={icon} className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap">{label}</span>
                         </button>
                     ))}
                     <button className="ml-1 hidden h-8 w-8 place-items-center rounded-lg text-mute hover:text-fg lg:grid" onClick={() => { setPanelOpen(false); director.shotOffset = [0, 0]; }} aria-label={t('Hide panel', 'Masquer le panneau')}><Icon name="arrowL" className="h-4 w-4" /></button>
@@ -179,6 +181,7 @@ export default function Lab() {
                             </div>
                         </div>
                     )}
+                    {tab === 'dh' && <DHTab director={director} tel={tel} t={t} lang={lang} alphaDeg={alphaDeg} setAlpha={setAlpha} show={show} toggleShow={toggleShow} highlight={highlight} />}
                     {tab === 'doctor' && <DoctorTab director={director} tel={tel} t={t} lang={lang} />}
                     {tab === 'scene' && (
                         <div className="space-y-6">
@@ -234,7 +237,7 @@ export default function Lab() {
             )}
 
             {/* ---------- demos + camera, with a line saying what is happening ---------- */}
-            <div className={`absolute left-1/2 z-30 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-500 lg:bottom-4 max-lg:top-[calc(52%-3.6rem)] ${panelOpen ? 'lg:left-[calc(50%+187px)]' : ''}`}>
+            <div className={`absolute left-1/2 z-30 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-500 lg:bottom-4 max-lg:top-[calc(52%-3.6rem)] ${panelOpen ? 'lg:left-[calc(50%+207px)]' : ''}`}>
                 <p key={tel.anim || 'none'} className="glass-strong rounded-full px-4 py-1.5 text-center text-[0.82rem] text-soft max-lg:hidden" style={{ animation: 'fadeUp .4s var(--ease-out-expo) both' }}>
                     {tel.anim && DEMOS[tel.anim] ? <><strong className="text-fg">{DEMOS[tel.anim][L]} : </strong>{DEMOS[tel.anim][3 + L]}</> : t('Start a demo, or move the motors on the left. Drag the 3D to turn it.', 'Lancez une démo, ou bougez les moteurs à gauche. Glissez la 3D pour la tourner.')}
                 </p>
@@ -426,5 +429,85 @@ function DoctorTab({ director, tel, t, lang }) {
                 <input type="range" className="range" min="-10" max="20" step="0.5" value={push} style={{ '--p': `${(push + 10) / 30 * 100}%` }} onChange={e => { setPush(+e.target.value); apply(psi, +e.target.value); }} />
             </label>
         </div>
+    );
+}
+
+/* ---------- modified DH table (Khalil-Kleinfinger): the joint variables and α are editable ---------- */
+function DHTab({ director, tel, t, lang, alphaDeg, setAlpha, show, toggleShow, highlight }) {
+    const rows = K.dhTable(tel.q, tel.alpha);
+    const deg = v => v / D;
+    const setQ = (j, v) => {
+        const [lo, hi] = LIMITS[j];
+        if (!Number.isFinite(v)) return;
+        director.stop();
+        const q = director.q.slice();
+        q[j] = fromDisp(Math.max(lo, Math.min(hi, v)), j);
+        director.q = q;
+        highlight(j, 1200);
+    };
+    // which cell of row j is the joint variable: θ for revolute, r for prismatic
+    const cell = (j, kind, value, unit) => {
+        const variable = (kind === 'th' && !K.SIGMA[j]) || (kind === 'r' && K.SIGMA[j]);
+        const isAlpha = kind === 'al' && (j === 3 || j === 4);
+        const v = kind === 'r' || kind === 'd' ? value : deg(value);
+        const shown = Math.abs(v) < 5e-4 ? 0 : v;
+        if (variable) {
+            const [lo, hi, step] = LIMITS[j];
+            return <NumIn value={toDisp(tel.q, j)} min={lo} max={hi} step={step} onCommit={x => setQ(j, x)} color={JOINT_COLORS[j]} label={`${K.JOINT_NAMES[j]}`} unit={unit} />;
+        }
+        if (isAlpha) return <NumIn value={alphaDeg} min={20} max={44} step={0.1} onCommit={x => Number.isFinite(x) && setAlpha(Math.max(20, Math.min(44, x)))} color="var(--color-amber)" label="α" unit="°" />;
+        return <span className="num text-mute">{fmt(shown, kind === 'r' || kind === 'd' ? 0 : 1, lang)}{unit}</span>;
+    };
+    return (
+        <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-soft">{t('Modified DH table (Khalil-Kleinfinger), the one in the report. Coloured cells are the joint variables: type a value, the 3D robot moves. The yellow cells are the wrist angle α.', 'Tableau DH modifié (Khalil-Kleinfinger), celui du rapport. Les cases en couleur sont les variables articulaires : tapez une valeur, le robot 3D bouge. Les cases jaunes sont l’angle du poignet α.')}</p>
+            <div className="overflow-x-auto rounded-xl border border-line">
+                <table className="w-full text-center text-[0.8rem]">
+                    <thead className="bg-fg/[0.04] text-xs text-soft">
+                        <tr><th className="px-1.5 py-2 font-semibold">j</th><th className="px-1.5 py-2 font-semibold">σ<sub>j</sub></th><th className="px-1.5 py-2 font-semibold">α<sub>j</sub></th><th className="px-1.5 py-2 font-semibold">d<sub>j</sub></th><th className="px-1.5 py-2 font-semibold">θ<sub>j</sub></th><th className="px-1.5 py-2 font-semibold">r<sub>j</sub></th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                        {rows.map(([al, d, th, r], j) => (
+                            <tr key={j}>
+                                <td className="px-1.5 py-1.5"><span className="font-semibold" style={{ color: JOINT_COLORS[j] }}>{j + 1}</span><span className="block text-[0.62rem] text-mute">{K.JOINT_NAMES[j]}</span></td>
+                                <td className="px-1.5 py-1.5 num text-mute">{K.SIGMA[j]}</td>
+                                <td className="px-1 py-1.5">{cell(j, 'al', al, '°')}</td>
+                                <td className="px-1 py-1.5">{cell(j, 'd', d, '')}</td>
+                                <td className="px-1 py-1.5">{cell(j, 'th', th, '°')}</td>
+                                <td className="px-1 py-1.5">{cell(j, 'r', r, '')}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <p className="text-xs text-mute">{t('Lengths in mm, angles in degrees. σ = 1: prismatic (slides), σ = 0: revolute (turns). The other cells are fixed by the mechanics.', 'Longueurs en mm, angles en degrés. σ = 1 : prismatique (glisse), σ = 0 : rotoïde (tourne). Les autres cases sont fixées par la mécanique.')}</p>
+            <Toggle on={!!show.frames} onClick={() => toggleShow('frames')} label={t('Show the DH frames in 3D', 'Afficher les repères DH en 3D')} desc={t('red x, green y, blue z; each z is labelled z0 … z6', 'x rouge, y vert, z bleu ; chaque z est nommé z0 … z6')} />
+            {tel.T6 && (
+                <div>
+                    <p className="mb-1.5 text-xs font-semibold text-soft">⁰T₆ = {t('probe pose (result of the table)', 'pose de la sonde (résultat du tableau)')}</p>
+                    <div className="grid grid-cols-4 gap-x-2 gap-y-1 rounded-lg border border-line bg-ink/20 p-2.5 num text-[0.72rem]">
+                        {tel.T6.flatMap((row, i) => row.map((v, j) => (
+                            <span key={`${i}${j}`} className={`text-right ${j === 3 && i < 3 ? 'text-cyan' : 'text-soft'}`}>{fmt(Math.abs(v) < 5e-4 ? 0 : v, j === 3 ? 1 : 3, lang)}</span>
+                        )))}
+                    </div>
+                </div>
+            )}
+            <button className="chip" onClick={() => { director.goto(PRESETS.report); setAlpha(42.7); }}><Icon name="reset" className="h-3.5 w-3.5" />{t('Reset the table', 'Réinitialiser le tableau')}</button>
+        </div>
+    );
+}
+
+/* number box that only applies the value on Enter / leaving the box, so typing "-" or "1." is not lost */
+function NumIn({ value, min, max, step, onCommit, color, label, unit }) {
+    const [draft, setDraft] = useState(null);
+    const shown = draft ?? (Math.round(value * 10) / 10).toString();
+    const commit = () => { if (draft !== null) { onCommit(parseFloat(draft.replace(',', '.'))); setDraft(null); } };
+    return (
+        <label className="inline-flex items-center rounded-md px-1 py-0.5 ring-1 ring-inset" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, '--tw-ring-color': `color-mix(in srgb, ${color} 45%, transparent)` }} title={`${label} (${min} … ${max}${unit})`}>
+            <input type="text" inputMode="decimal" value={shown} aria-label={`${label}, ${min} … ${max}`}
+                onChange={e => setDraft(e.target.value)} onBlur={commit}
+                onKeyDown={e => { if (e.key === 'Enter') { commit(); e.currentTarget.blur(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); onCommit(Math.max(min, Math.min(max, value + (e.key === 'ArrowUp' ? 1 : -1) * (step || 1)))); } }}
+                className="num w-12 bg-transparent text-center font-semibold text-fg outline-none" style={{ color }} />
+        </label>
     );
 }
