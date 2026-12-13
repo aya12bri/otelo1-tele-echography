@@ -36,7 +36,7 @@ const CHAPTERS = {
 export default function Home() {
     const { lang, t } = useLang();
     useTitle('Tele-echography robot, in 3D', 'Robot de télé-échographie, en 3D');
-    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, parallax: true, autoSpin: 0.12, shotOffset: window.innerWidth < 900 ? [0, 0.2] : [0.2, 0] }), []);
+    const director = useMemo(() => createDirector({ shot: SHOTS.hero, scene: 'studio', show: { ...SHOW }, parallax: true, autoSpin: 0.12, shotOffset: window.innerWidth < 900 ? [0, 0.27] : [0.2, 0] }), []);
     const telemetry = useMemo(createTelemetry, []);
     const tel = useTelemetry(telemetry);
     const [chapter, setChapter] = useState('hero');
@@ -58,11 +58,11 @@ export default function Home() {
         setChapter(name);
         let shot = SHOTS[c.shot];
         if (mobile) {
-            const k = 1.25;
+            const k = 1.45;
             shot = { target: shot.target, pos: shot.pos.map((v, i) => shot.target[i] + (v - shot.target[i]) * k) };
         }
         d.fly(shot);
-        d.shotOffset = mobile ? [0, 0.2] : [c.off, 0];
+        d.shotOffset = mobile ? [0, 0.27] : [c.off, 0];
         d.autoSpin = c.spin || 0;
         d.parallax = !!c.parallax;
         d.highlight = c.hl ?? -1;
@@ -163,7 +163,7 @@ export default function Home() {
                     <div data-hero-text className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-ink via-ink/90 to-transparent md:hidden" />
                         <div className={`relative max-w-3xl transition-all duration-[1400ms] ease-out-expo ${booted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-                            <p className="mono text-[0.78rem] font-medium uppercase tracking-[0.42em] text-cyan">{t('Tele-echography robot', 'Robot de télé-échographie')}</p>
+                            <p className="mono text-[0.7rem] font-medium uppercase tracking-[0.3em] text-cyan md:text-[0.78rem] md:tracking-[0.42em]">{t('Tele-echography robot', 'Robot de télé-échographie')}</p>
                             <h1 className="mt-7 text-[clamp(2.6rem,5.4vw,5.2rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
                                 <span className="md:whitespace-nowrap">{t('The expert is far away.', 'L’expert est loin.')}</span><br />
                                 <span className="hero-accent md:whitespace-nowrap">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
