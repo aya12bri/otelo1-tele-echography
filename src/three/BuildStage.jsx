@@ -81,7 +81,8 @@ function World({ ctl, low }) {
         return m;
     }, [low]);
     useEffect(() => { model.setTheme(theme); }, [model, theme]);
-    const bench = useMemo(() => buildBench(-0.12), []);
+    // the robot stands on a 4.5 cm silicone phantom, itself on the mat
+    const bench = useMemo(() => buildBench(-0.53, { phantom: 0.45 }), []);
 
     // sort every object of the robot into an assembly layer
     const units = useMemo(() => {
@@ -191,7 +192,7 @@ function World({ ctl, low }) {
             <Environment files="/hdr/studio.hdr" environmentIntensity={light ? 0.9 : 0.5} />
             <primitive object={model.group} />
             <primitive object={bench} />
-            <ContactShadows position={[0, 0.01, 0]} scale={16} resolution={low ? 256 : 1024} blur={2.2} far={6} opacity={0.55} color="#1a1410" />
+            <ContactShadows position={[0, 0.008, 0]} scale={[4.7, 3.7]} resolution={low ? 256 : 1024} blur={2.2} far={6} opacity={0.55} color="#1a1410" />
         </>
     );
 }

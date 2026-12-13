@@ -11,8 +11,25 @@ const tex = (w, h, draw, rep = [1, 1]) => {
 };
 const sh = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 
-export function buildBench(top = -5.4) {
+export function buildBench(top = -5.4, { phantom = 0 } = {}) {
     const g = new THREE.Group();
+    // ultrasound training phantom (silicone abdomen block): the robot stands on it, like on a patient,
+    // so the probe presses into it instead of going through the table
+    if (phantom > 0) {
+        const skin = tex(512, 512, (c, w, h) => {
+            c.fillStyle = '#e2b99a'; c.fillRect(0, 0, w, h);
+            for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(${150 + Math.random() * 60},${100 + Math.random() * 40},${80 + Math.random() * 30},${Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+        });
+        const pm = new THREE.MeshPhysicalMaterial({ map: skin, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color('#ffd9c4') });
+        const block = sh(new THREE.Mesh(new RoundedBoxGeometry(4.8, phantom, 3.8, 4, Math.min(0.18, phantom / 2.2)), pm));
+        block.position.set(0, -phantom / 2, 0); g.add(block);
+        // grey base tray of the phantom
+        const tray = sh(new THREE.Mesh(new RoundedBoxGeometry(5.1, 0.08, 4.1, 2, 0.03), new THREE.MeshStandardMaterial({ color: '#5b6168', roughness: 0.5, metalness: 0.3 })));
+        tray.position.set(0, -phantom - 0.04 + 0.001, 0); g.add(tray);
+        // a little gel where the probe touches
+        const gel = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshPhysicalMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.35, roughness: 0.05, clearcoat: 1 }));
+        gel.rotation.x = -Math.PI / 2; gel.position.y = 0.004; g.add(gel);
+    }
     // butcher-block top
     const wood = tex(1024, 256, (c, w, h) => {
         c.fillStyle = '#b98a58'; c.fillRect(0, 0, w, h);
@@ -72,7 +89,7 @@ export function buildBench(top = -5.4) {
         const s = new THREE.Group();
         s.add(sh(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 14), chrome)));
         const b = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), chrome)); b.rotation.z = Math.PI / 2; b.position.set(0.18, -0.02, 0); s.add(b);
-        s.position.set(-7.5 + Math.random() * 1.6, top + 0.12, -2.5 + Math.random() * 1.2); s.rotation.y = Math.random() * 6; g.add(s);
+        s.position.set(-7.5 + Math.random() * 1.6, top + 0.06, -2.5 + Math.random() * 1.2); s.rotation.y = Math.random() * 6; g.add(s);
     }
     // digital caliper
     const cal = new THREE.Group();
