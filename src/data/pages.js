@@ -1,11 +1,12 @@
 /* the site in 4 sections; pages in reading order (menu + "next page" link) */
 export const GROUPS = [
+    { to: '/', icon: 'play', en: 'Home', fr: 'Accueil' },
     { to: '/mission', icon: 'island', en: 'Simulation', fr: 'Simulation' },
     { to: '/build', icon: 'wrench', en: 'The robot', fr: 'Le robot' },
     { to: '/lab', icon: 'cube', en: 'Try it', fr: 'Essayer' }
 ];
 export const PAGES = [
-    { to: '/', group: null, icon: 'play', en: 'Story', fr: 'Histoire', den: 'The robot in one scroll', dfr: 'Le robot en un défilement' },
+    { to: '/', group: '/', icon: 'play', en: 'Story', fr: 'Histoire', den: 'The robot in one scroll', dfr: 'Le robot en un défilement' },
     { to: '/mission', group: '/mission', icon: 'island', en: 'Remote exam', fr: 'Examen à distance', den: 'Watch it in 3D', dfr: 'À voir en 3D' },
     { to: '/build', group: '/build', icon: 'wrench', en: 'Parts', fr: 'Pièces', den: 'Exploded 3D model', dfr: 'Modèle 3D éclaté' },
     { to: '/robot', group: '/build', icon: 'camera', en: 'Real photos', fr: 'Vraies photos', den: 'The robot in the lab', dfr: 'Le robot au labo' },

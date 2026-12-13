@@ -480,6 +480,22 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         return m;
     })();
     f6o.add(beam);
+    const rings = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+        const r = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 72), new THREE.MeshBasicMaterial({ color: 0x7fefff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        r.position.z = 3; r.userData.k = k; rings.add(r);
+    }
+    f6o.add(rings);
+    const coneGeo = new THREE.CylinderGeometry(7, 52, 80, 48, 1, true);
+    coneGeo.rotateX(Math.PI / 2); coneGeo.translate(0, 0, 40);
+    const lightCone = new THREE.Mesh(coneGeo, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: { uColor: { value: new THREE.Color('#4de8ff') } },
+        vertexShader: `varying float vZ; varying vec3 vN; varying vec3 vV; void main(){ vZ = position.z / 80.0; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform vec3 uColor; varying float vZ; varying vec3 vN; varying vec3 vV; void main(){ float edge = 1.0 - abs(dot(vN, vV)); float a = (0.10 + 0.35 * pow(edge, 2.0)) * smoothstep(0.0, 0.12, vZ) * (1.0 - vZ * 0.55); gl_FragColor = vec4(uColor * 1.6, a); }`
+    }));
+    lightCone.renderOrder = 9;
+    f6o.add(lightCone);
 
     const axesGroup = new THREE.Group();
     overlay.add(axesGroup);
@@ -716,7 +732,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
         axesGroup.visible = s.axes;
         rcmDot.visible = rcmHalo.visible = s.axes || s.rcm;
         worldTriad.visible = s.frames; probeTriad.visible = s.frames;
-        beam.visible = s.beam;
+        beam.visible = s.beam; rings.visible = !!s.glow; lightCone.visible = !!s.glow;
         if (cone) cone.visible = s.cone;
         clinic.visible = s.patient && state.scene === 'clinic';
         holoPatient.visible = s.patient && state.scene === 'studio';
@@ -730,6 +746,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     function tick(time) {
         holoMat.uniforms.uTime.value = time;
         holoSkin.uniforms.uTime.value = time;
+        rings.children.forEach(r => { const f = (time * 0.45 + r.userData.k / 3) % 1; r.scale.setScalar(18 + 90 * f); r.material.opacity = 0.9 * (1 - f) * Math.min(1, f * 6); });
         wire.material.uniforms.uTime.value = time;
         rcmHalo.scale.setScalar(1 + 0.25 * Math.sin(time * 3));
     }

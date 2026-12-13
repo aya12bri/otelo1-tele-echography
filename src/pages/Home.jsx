@@ -13,11 +13,11 @@ import { lenis } from '../App.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SHOW = { axes: false, beam: false, cone: false, frames: false, patient: false, housing: true, rcm: false };
+const SHOW = { axes: false, beam: false, glow: true, cone: false, frames: false, patient: true, housing: true, rcm: false };
 
 /* close camera shots: the robot fills the screen */
 const SHOTS = {
-    hero:    { pos: [8.4, 4.3, 9.6], target: [0, 1.95, 0] },
+    hero:    { pos: [10.6, 4.6, 12.2], target: [0, 2.05, 0] },
     motors:  { pos: [-8.6, 4.8, 8.2], target: [0, 2.0, 0] },
     tilt:    { pos: [7.6, 1.6, 7.2], target: [0, 1.6, 0] },
     delay:   { pos: [10.8, 2.8, 1.0], target: [0, 2.0, 0] },
@@ -28,7 +28,7 @@ const SHOTS = {
 /* what the 3D does in each chapter; `big` is the giant word drawn behind the robot */
 const CHAPTERS = {
     hero:    { off: 0.2, anim: 'exam', spin: 0.12, parallax: true },
-    motors:  { off: -0.12, anim: 'exam', spin: 0.08, big: '6', bigX: '24vw', callouts: ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'] },
+    motors:  { off: 0.2, anim: 'exam', spin: 0.08, callouts: ['P1', 'P2', 'R1', 'R2', 'R3', 'P3'] },
     tilt:    { off: 0, anim: 'pivot', big: '85°' },
     delay:   { off: 0, anim: 'exam', spin: 0.1, big: '1 s' },
     point:   { off: 0, anim: 'pivot', big: '0 mm', callouts: ['RCM'], show: { rcm: true } },
@@ -114,7 +114,7 @@ export default function Home() {
                     {big && <span key={big} className="giant-word" style={{ marginLeft: mobile ? 0 : CHAPTERS[chapter].bigX || 0 }}>{big}</span>}
                 </div>
                 <Suspense fallback={null}>
-                    <Stage director={director} telemetry={telemetry} bare className="absolute inset-0"
+                    <Stage director={director} telemetry={telemetry} bare floor={false} className="absolute inset-0"
                         eventSource={typeof document !== 'undefined' ? document.getElementById('root') : undefined} />
                 </Suspense>
                 <Callouts director={director} active={mobile ? [] : CHAPTERS[chapter].callouts || []} />
@@ -142,16 +142,15 @@ export default function Home() {
                     <div data-hero-text className="mx-auto w-full max-w-[1400px] px-5 md:px-8">
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink via-ink/85 to-transparent md:hidden" />
                         <div className={`relative max-w-3xl transition-all duration-[1400ms] ease-out-expo ${booted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-                            <p className="mono text-[0.7rem] font-medium uppercase tracking-[0.3em] text-cyan md:text-[0.78rem] md:tracking-[0.42em]">{t('Tele-echography robot', 'Robot de télé-échographie')}</p>
-                            <h1 className="mt-7 text-[clamp(2.6rem,5.4vw,5.2rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
+                            <h1 className="text-[clamp(2.6rem,5.4vw,5.2rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
                                 <span className="md:whitespace-nowrap">{t('The expert is far away.', 'L’expert est loin.')}</span><br />
                                 <span className="hero-accent md:whitespace-nowrap">{t('Their hands are here.', 'Ses mains sont ici.')}</span>
                             </h1>
                             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-                                <Magnetic><button className="btn btn-primary btn-hero" onClick={() => go('motors')}>{t('Discover OTELO 1', 'Découvrir OTELO 1')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
+                                <Magnetic><button className="btn btn-primary btn-hero" onClick={() => go('motors')}>{t('Discover', 'Découvrir')}<Icon name="down" className="h-4 w-4" /></button></Magnetic>
                                 <Link to="/mission" className="group inline-flex items-center gap-3.5 font-medium text-fg">
                                     <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-fg/80 transition-all group-hover:scale-105 group-hover:border-cyan group-hover:text-cyan"><Icon name="play" className="ml-0.5 h-4 w-4" /></span>
-                                    <span className="text-[1.05rem] transition-colors group-hover:text-cyan">{t('Watch the simulation', 'Voir la simulation')}</span>
+                                    <span className="text-[1.05rem] transition-colors group-hover:text-cyan">{t('Simulation', 'Simulation')}</span>
                                 </Link>
                             </div>
                         </div>

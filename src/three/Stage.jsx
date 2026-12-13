@@ -187,7 +187,7 @@ function CursorLight() {
     return <pointLight ref={ref} position={[0, 3.2, 6]} intensity={14} distance={16} decay={1.6} color="#d9f7ff" />;
 }
 
-function Scene({ director, telemetry, low, onPick, onHover, bare }) {
+function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFloor = true }) {
     const model = useMemo(() => {
         const m = buildOtelo({ low });
         director.model = m;
@@ -210,6 +210,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare }) {
                     shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={8} shadow-camera-bottom={-7} shadow-camera-near={1} shadow-camera-far={30} />
                 <directionalLight position={[-7, 5, -6]} intensity={0.9} color="#dfe9ff" />
                 <Environment files="/hdr/studio.hdr" environmentIntensity={1.0} />
+                {withFloor ? <>
                 <ContactShadows position={[0, -0.025, 0]} scale={16} resolution={low ? 256 : 1024} blur={2.6} far={7} opacity={0.85} color="#000000" />
                 <mesh rotation-x={-Math.PI / 2} position-y={-0.03} receiveShadow>
                     <circleGeometry args={[60, 64]} />
@@ -218,6 +219,11 @@ function Scene({ director, telemetry, low, onPick, onHover, bare }) {
                 </mesh>
                 <spotLight position={[0, 9, 2]} angle={0.5} penumbra={1} intensity={35} decay={1.6} distance={22} color="#ffffff" />
                 <fog attach="fog" args={['#000000', 11, 24]} />
+                </> : <>
+                    <directionalLight position={[-6, 3.5, -7]} intensity={3.2} color="#3fe0ff" />
+                    <directionalLight position={[7, 2.5, -5]} intensity={1.6} color="#2bb8ff" />
+                    <pointLight position={[0, 0.4, 1.2]} intensity={4} distance={5} decay={1.6} color="#4de8ff" />
+                </>}
             </> : <>
                 <ambientLight intensity={light ? 0.55 : 0.12} />
                 <hemisphereLight args={['#ffffff', '#b7c4cf', light ? 0.6 : 0]} />
@@ -258,20 +264,20 @@ function Scene({ director, telemetry, low, onPick, onHover, bare }) {
     );
 }
 
-export function Effects({ low, bare }) {
+export function Effects({ low, bare, glow = false }) {
     // kept light on purpose: one bloom pass + vignette + tone mapping, no ambient occlusion or MSAA
     const light = useTheme() === 'light';
     return (
         <EffectComposer multisampling={0} disableNormalPass={!(bare && !low)}>
             {bare && !low ? <N8AO halfRes aoRadius={0.5} distanceFalloff={0.6} intensity={2.2} color="black" /> : <></>}
-            {!low && !bare ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
+            {!low && (!bare || glow) ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
             <Vignette offset={0.22} darkness={light ? 0.3 : 0.8} />
             <ToneMapping mode={ToneMappingMode.AGX} />
         </EffectComposer>
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true }) {
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : bare ? 1.75 : 1.5);
     const wrap = useRef();
@@ -300,10 +306,10 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                 }}
             >
                 <PerformanceMonitor onDecline={() => setDpr(1)} />
-                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} />
+                <Scene director={director} telemetry={telemetry} low={low} onPick={onPick} onHover={onHover} bare={bare} floor={floor} />
                 {orbit && <OrbitControls makeDefault target={shot.target} enableDamping dampingFactor={0.08}
                     minDistance={1.4} maxDistance={20} enableZoom={orbitZoom} maxPolarAngle={Math.PI * 0.94} />}
-                <Effects low={low} bare={bare} />
+                <Effects low={low} bare={bare} glow={bare && !floor} />
             </Canvas>
         </div>
     );
