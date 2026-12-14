@@ -155,8 +155,6 @@ export function buildMission({ low = false, ultrasound } = {}) {
     const realPatient = human('/models/people/patient.glb', { fallback: patient.wrap, rest: lieDown });
     realPatient.root.position.set(0.7, TABLE_TOP + 0.13, 0); table.add(realPatient.root);
     patient.torso.material = patient.M.skin;
-    const shirt = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.1, 4, 12), std('#e0a33a')));
-    shirt.scale.set(1.27, 1, 0.83); shirt.position.y = 0.5; patient.spine.add(shirt);
     // OTELO slot: the robot's RCM sits on the abdomen
     const robotSlot = new THREE.Group();
     robotSlot.position.set(-0.32, TABLE_TOP + 0.255, 0); table.add(robotSlot);

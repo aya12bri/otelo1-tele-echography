@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import KinChain, { CHAIN_COLORS } from './KinChain.jsx';
-import { animStep } from '../three/otelo.js';
+import { examPose } from '../lib/solo.js';
 import { fmt } from '../lib/i18n.jsx';
 import * as K from '../lib/kin.js';
 
@@ -13,7 +13,7 @@ const val = (q, j) => (K.SIGMA[j] ? q[j] : K.wrap(q[j]) / D);
    live: read the poses from the 3D simulation (sim.gq / sim.rq); otherwise run its own clock. */
 export function useGesture({ sim, oneWay, run = true }) {
     const [p, setP] = useState(() => {
-        const q = animStep('exam', 0, [0, 0, 0, Math.PI, 0, 5]);
+        const q = examPose(0, [0, 0, 0, Math.PI, 0, 5]);
         return { gq: q, rq: q };
     });
     useEffect(() => {
@@ -26,8 +26,8 @@ export function useGesture({ sim, oneWay, run = true }) {
             last = now;
             if (sim) { if (sim.gq) setP({ gq: sim.gq, rq: sim.rq }); return; }
             const t = (now - t0) / 1000;
-            prevG = animStep('exam', t, prevG);
-            prevR = animStep('exam', Math.max(0, t - oneWay), prevR);
+            prevG = examPose(t, prevG);
+            prevR = examPose(Math.max(0, t - oneWay), prevR);
             setP({ gq: prevG, rq: prevR });
         };
         raf = requestAnimationFrame(loop);

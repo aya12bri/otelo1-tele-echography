@@ -10,6 +10,9 @@ import { createDirector, createTelemetry } from '../three/director.js';
 import { SHOTS, SHOW } from '../components/Story.jsx';
 import { useTheme } from '../lib/theme.js';
 import { useReveal } from '../lib/reveal.js';
+import KinChain, { CHAIN_COLORS } from '../components/KinChain.jsx';
+import { useGesture } from '../components/GestureChain.jsx';
+import { SOLO, SOLO_BASE } from '../lib/solo.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
 
 gsap.registerPlugin(ScrollTrigger);
@@ -104,7 +107,8 @@ export default function Home() {
     useEffect(() => { applyRef.current(view); }, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // hover a motor in the list: the 3D robot moves only that one
-    const wiggle = j => { clearInterval(cycle.current); director.play('wiggle', { joint: j, from: director.q.slice() }); director.highlight = j; };
+    const [solo, setSolo] = useState(-1);
+    const wiggle = j => { setSolo(j); clearInterval(cycle.current); director.play('wiggle', { joint: j, from: director.q.slice() }); director.highlight = j; };
 
     useGSAP(() => {
         // which part is on screen -> what the 3D shows
@@ -239,6 +243,7 @@ export default function Home() {
                             </div>
                             <LinkDiagram net={net} t={t} />
                         </div>
+                        <NetChain net={net} t={t} />
                         <div data-stagger className="mt-3 grid gap-3 sm:grid-cols-2">
                             <div className="box p-5">
                                 <p className="text-sm text-mute">{t('Delay', 'Délai')}</p>
@@ -255,8 +260,9 @@ export default function Home() {
 
                     {/* 5. robot */}
                     <Part id="robot" n={5} title={t('The robot', 'Le robot')}
-                        intro={t('6 motors move the probe. Point at one to see it move in 3D.', '6 moteurs bougent la sonde. Pointez-en un pour le voir bouger en 3D.')}>
+                        intro={t('6 motors move the probe. Point at one: it moves in 3D and on the kinematic chain.', '6 moteurs bougent la sonde. Pointez-en un : il bouge en 3D et sur la chaîne cinématique.')}>
                         <div data-stagger className="grid gap-3">
+                            <SoloChain j={solo} t={t} />
                             {[
                                 ['move', '3 translations (it slides)', '3 translations (elle glisse)', [[0, 'P1', 'left / right', 'gauche / droite'], [1, 'P2', 'forward / back', 'avant / arrière'], [5, 'P3', 'presses on the skin', 'appuie sur la peau']]],
                                 ['rotate', '3 rotations (it turns)', '3 rotations (elle tourne)', [[2, 'R1', 'direction of the tilt', 'direction de l’inclinaison'], [3, 'R2', 'how much it tilts', 'combien elle penche'], [4, 'R3', 'spins the probe on itself', 'fait tourner la sonde sur elle-même']]]
@@ -267,7 +273,7 @@ export default function Home() {
                                         {rows.map(([j, n, a, b]) => (
                                             <li key={n}>
                                                 <button onMouseEnter={() => wiggle(j)} onFocus={() => wiggle(j)} onClick={() => wiggle(j)} className="box-row flex w-full items-center gap-4 px-3 py-2 text-left">
-                                                    <span className="w-8 font-semibold text-cyan">{n}</span><span className="flex-1 text-soft">{t(a, b)}</span><Icon name="play" className="h-3.5 w-3.5 text-mute" />
+                                                    <span className="w-8 font-semibold" style={{ color: CHAIN_COLORS[j] }}>{n}</span><span className="flex-1 text-soft">{t(a, b)}</span><Icon name="play" className="h-3.5 w-3.5 text-mute" />
                                                 </button>
                                             </li>
                                         ))}
@@ -305,6 +311,44 @@ export default function Home() {
                 </div>
             </section>
         </main>
+    );
+}
+
+/* the exam gesture on the kinematic chain: blue dashes = the expert's hand, solid = OTELO 1, one network delay later */
+function NetChain({ net, t }) {
+    const wrap = useRef();
+    const [vis, setVis] = useState(false);
+    useEffect(() => { const io = new IntersectionObserver(e => setVis(e[0].isIntersecting)); io.observe(wrap.current); return () => io.disconnect(); }, []);
+    const { gq, rq } = useGesture({ oneWay: net === 'sat' ? 0.5 : 0.02, run: vis });
+    return (
+        <div ref={wrap} data-rise className="box mt-3 p-4">
+            <h3 className="font-semibold">{t('The same gesture, on the kinematic chain', 'Le même geste, sur la chaîne cinématique')}</h3>
+            <div className="mt-2 aspect-[4/3]"><KinChain q={rq} ghost={gq} compact t={t} /></div>
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-soft">
+                <span className="flex items-center gap-2"><span className="w-6 border-t-2 border-dashed border-[#0ea5e9]" />{t('expert’s hand', 'main de l’expert')}</span>
+                <span className="flex items-center gap-2"><span className="h-1 w-6 rounded bg-fg/70" />OTELO 1 ({net === 'sat' ? t('0.5 s later', '0,5 s après') : t('20 ms later', '20 ms après')})</span>
+            </p>
+        </div>
+    );
+}
+
+/* the chain with one joint moving alone (the one the reader points at) */
+function SoloChain({ j, t }) {
+    const [q, setQ] = useState(SOLO_BASE);
+    useEffect(() => {
+        if (j < 0) { setQ(SOLO_BASE); return; }
+        let raf; const t0 = performance.now();
+        const loop = () => { setQ(SOLO[j].move(SOLO_BASE.slice(), (performance.now() - t0) / 1000)); raf = requestAnimationFrame(loop); };
+        raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+    }, [j]);
+    return (
+        <div className="box p-4">
+            <div className="aspect-[4/3]"><KinChain q={q} hl={j} ghost={j >= 0 ? SOLO_BASE : null} wide={j >= 0} viewTo={j >= 0 ? SOLO[j].view : { az: -0.62, el: 0.42 }} t={t} /></div>
+            <p className="mt-1 text-center text-sm text-soft">{j >= 0
+                ? <><b style={{ color: CHAIN_COLORS[j] }}>{['P1', 'P2', 'R1', 'R2', 'R3', 'P3'][j]}</b> : {t(...SOLO[j].say)}</>
+                : t('The kinematic chain of OTELO 1. Point at a motor below.', 'La chaîne cinématique d’OTELO 1. Pointez un moteur ci-dessous.')}</p>
+        </div>
     );
 }
 

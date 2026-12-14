@@ -7,6 +7,7 @@ import { PRESETS, LIMITS } from '../three/otelo.js';
 import { useTelemetry } from '../components/hud.jsx';
 import KinChain, { CHAIN_COLORS as JOINT_COLORS } from '../components/KinChain.jsx';
 import * as K from '../lib/kin.js';
+import { SOLO, SOLO_BASE } from '../lib/solo.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
 
 
@@ -17,16 +18,6 @@ const Stage = lazy(() => import('../three/Stage.jsx'));
 const D = Math.PI / 180;
 const NAMES = K.JOINT_NAMES;
 const VIEW_DEFAULT = { az: -0.62, el: 0.42 };
-const SOLO_BASE = [0, 0, 30 * D, 100 * D, 0, 5];
-// each joint alone: how it moves, the best view to see it, and what to notice
-const SOLO = [
-    { move: (q, t) => (q[0] = 25 * Math.sin(t * 1.6), q), view: { az: -0.62, el: 0.8 }, say: ['the whole wrist slides along x.', 'tout le poignet glisse selon x.'] },
-    { move: (q, t) => (q[1] = 25 * Math.sin(t * 1.6), q), view: { az: -0.62, el: 0.8 }, say: ['the whole wrist slides along y.', 'tout le poignet glisse selon y.'] },
-    { move: (q, t) => (q[2] += t * 0.9, q), view: { az: -0.62, el: 1.32 }, say: ['seen from above: the probe turns around the vertical, its tip stays on the red point.', 'vue de dessus : la sonde tourne autour de la verticale, sa pointe reste sur le point rouge.'] },
-    { move: (q, t) => (q[3] = (95 + 75 * Math.sin(t * 1.2)) * D, q), view: { az: -1.6, el: 0.14 }, say: ['seen from the side: the probe tilts from vertical to 85°, its tip stays on the red point.', 'vue de côté : la sonde s’incline de la verticale à 85°, sa pointe reste sur le point rouge.'] },
-    { move: (q, t) => (q[4] += t * 1.2, q), view: { az: -0.62, el: 0.5 }, say: ['the probe spins on its own axis: watch the blue image plane turn.', 'la sonde tourne sur son axe : regardez le plan d’image bleu tourner.'] },
-    { move: (q, t) => (q[5] = 5 + 15 * Math.sin(t * 1.6), q), view: { az: -1.6, el: 0.14 }, say: ['the probe goes in and out along its axis: it presses more or less.', 'la sonde avance et recule sur son axe : elle appuie plus ou moins.'] }
-];
 const CLOSE = { pos: [6.2, 1.4, 6.6], target: [0, -0.4, 0] };
 const VIEW = {
     intro: { shot: { pos: [10.6, 4.6, 12.2], target: [0, 2.0, 0] }, frames: false },

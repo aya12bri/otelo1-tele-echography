@@ -15,6 +15,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import * as K from '../lib/kin.js';
+import { examPose } from '../lib/solo.js';
 
 const D = Math.PI / 180;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -832,12 +833,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
    Animations as pure functions: q(t) for a time t in seconds.
    --------------------------------------------------------- */
 export function animStep(type, t, prev, alpha = K.ALPHA, extra = {}) {
-    if (type === 'exam') {
-        const theta = (24 + 14 * Math.sin(t * 0.7)) * D;
-        const phi = t * 0.45, psi = 0.5 * Math.sin(t * 0.33);
-        const q1 = 12 * Math.sin(t * 0.25), q2 = 9 * Math.sin(t * 0.31 + 1), q6 = 6 + 3 * Math.sin(t * 1.1);
-        return K.solveDirection(theta, phi, psi, q1, q2, q6, prev, alpha);
-    }
+    if (type === 'exam') return examPose(t, prev, alpha);
     if (type === 'slides') {
         const q = (extra.from || prev).slice();
         q[0] = 18 * Math.sin(t * 1.2); q[1] = 18 * Math.sin(t * 1.2 + Math.PI / 2);
