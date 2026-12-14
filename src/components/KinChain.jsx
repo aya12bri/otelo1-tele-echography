@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as K from '../lib/kin.js';
 
 /* The kinematic chain of OTELO 1, drawn like the textbook figure (Al Bassit 2003, Vieyres 2006):
@@ -45,41 +45,54 @@ function arc(c, a, b, r, n = 24) {
     });
 }
 
-export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f }) {
+function buildScene(q, al) {
+    const T = K.frames(q, al);
+    const z = T.map(M => [M[0][2], M[1][2], M[2][2]]);
+    const c = [q[0] * S, q[1] * S, 0];                     // the fixed point (RCM), on the skin
+    const J = [2, 3, 4].map(i => sub(c, sc(z[i], L)));     // R1, R2, R3 on a sphere around the RCM
+    const u6 = z[5];
+    const p3 = add(c, sc(u6, -38 + q[5] * 1.4));           // P3 carriage slides along the probe
+    const faces = [
+        ...box([q[0] * S, YR, HB], [1, 0, 0], 34, 24, 24, 0),
+        ...box([q[0] * S, q[1] * S, HB], [0, 1, 0], 34, 24, 24, 1),
+        ...cyl(J[0], z[2], 36, 12, 2),
+        ...cyl(J[1], z[3], 36, 12, 3),
+        ...cyl(J[2], z[4], 36, 12, 4),
+        ...box(p3, u6, 34, 18, 18, 5)
+    ];
+    const links = [
+        { pts: [[q[0] * S, YR, HB], [q[0] * S, q[1] * S, HB]] },                       // P1 -> P2
+        { pts: [[q[0] * S, q[1] * S, HB - 12], add(J[0], sc(z[2], -18))] },              // P2 -> R1 (column)
+        { pts: arc(c, sc(z[2], -1), sc(z[3], -1), L) },                                   // R1 -> R2 (arc α)
+        { pts: arc(c, sc(z[3], -1), sc(z[4], -1), L) },                                   // R2 -> R3 (arc α)
+        { pts: [add(J[2], sc(u6, 18)), add(p3, sc(u6, -15))] },                           // R3 -> P3
+        { pts: [add(p3, sc(u6, 15)), add(c, sc(u6, q[5]))], probe: true }                 // probe
+    ];
+    const axes = J.map((p, k) => ({ pts: [add(p, sc(z[k + 2], -34)), add(c, sc(z[k + 2], 18))], k }));
+    const alphaAt = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.42, 1)[1], arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.42, 1)[1]];
+    const alphaArcs = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.34, 12), arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.34, 12)];
+    const anchors = [[q[0] * S, YR, HB], [q[0] * S, q[1] * S, HB], ...J, p3];
+    // modified DH frames (Khalil): z_j on the axis of joint j, x_j along the common normal
+    const xs = T.map(M => [M[0][0], M[1][0], M[2][0]]);
+    const dh = anchors.map((p, j) => ({ p, z: z[j], x: xs[j] }));
+    return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J, dh };
+}
+
+export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f, ghost = null, trail = null, fan = false, viewTo = null }) {
     const [view, setView] = useState({ az: -0.62, el: 0.42 });
+    // glide to a requested view (top, side...) so a single motion is easy to see
+    useEffect(() => {
+        if (!viewTo) return;
+        let raf, k = 0; const from = { ...viewRef.current };
+        const step = () => { k = Math.min(1, k + 0.05); const e = 1 - (1 - k) ** 3;
+            setView({ az: from.az + (viewTo.az - from.az) * e, el: from.el + (viewTo.el - from.el) * e }); if (k < 1) raf = requestAnimationFrame(step); };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [viewTo]);
+    const viewRef = useRef(view); viewRef.current = view;
     const drag = useRef(null);
-    const scene = useMemo(() => {
-        const T = K.frames(q, al);
-        const z = T.map(M => [M[0][2], M[1][2], M[2][2]]);
-        const c = [q[0] * S, q[1] * S, 0];                     // the fixed point (RCM), on the skin
-        const J = [2, 3, 4].map(i => sub(c, sc(z[i], L)));     // R1, R2, R3 on a sphere around the RCM
-        const u6 = z[5];
-        const p3 = add(c, sc(u6, -38 + q[5] * 1.4));           // P3 carriage slides along the probe
-        const faces = [
-            ...box([q[0] * S, YR, HB], [1, 0, 0], 34, 24, 24, 0),
-            ...box([q[0] * S, q[1] * S, HB], [0, 1, 0], 34, 24, 24, 1),
-            ...cyl(J[0], z[2], 36, 12, 2),
-            ...cyl(J[1], z[3], 36, 12, 3),
-            ...cyl(J[2], z[4], 36, 12, 4),
-            ...box(p3, u6, 34, 18, 18, 5)
-        ];
-        const links = [
-            { pts: [[q[0] * S, YR, HB], [q[0] * S, q[1] * S, HB]] },                       // P1 -> P2
-            { pts: [[q[0] * S, q[1] * S, HB - 12], add(J[0], sc(z[2], -18))] },              // P2 -> R1 (column)
-            { pts: arc(c, sc(z[2], -1), sc(z[3], -1), L) },                                   // R1 -> R2 (arc α)
-            { pts: arc(c, sc(z[3], -1), sc(z[4], -1), L) },                                   // R2 -> R3 (arc α)
-            { pts: [add(J[2], sc(u6, 18)), add(p3, sc(u6, -15))] },                           // R3 -> P3
-            { pts: [add(p3, sc(u6, 15)), add(c, sc(u6, q[5]))], probe: true }                 // probe
-        ];
-        const axes = J.map((p, k) => ({ pts: [add(p, sc(z[k + 2], -34)), add(c, sc(z[k + 2], 18))], k }));
-        const alphaAt = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.42, 1)[1], arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.42, 1)[1]];
-        const alphaArcs = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.34, 12), arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.34, 12)];
-        const anchors = [[q[0] * S, YR, HB], [q[0] * S, q[1] * S, HB], ...J, p3];
-        // modified DH frames (Khalil): z_j on the axis of joint j, x_j along the common normal
-        const xs = T.map(M => [M[0][0], M[1][0], M[2][0]]);
-        const dh = anchors.map((p, j) => ({ p, z: z[j], x: xs[j] }));
-        return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J, dh };
-    }, [q, al]);
+    const scene = useMemo(() => buildScene(q, al), [q, al]);
+    const ghostScene = useMemo(() => (ghost ? buildScene(ghost, al) : null), [ghost, al]);
 
     // camera: turn around the vertical axis (az), then tilt (el)
     const { az, el } = view;
@@ -112,7 +125,9 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
     const wAx = [[[1, 0, 0], 'x0'], [[0, 1, 0], 'y0'], [[0, 0, 1], 'z0']];
 
     const pts = [];
-    for (const x of [-72, 72]) for (const y of [YR - 6, 55]) for (const zz of [-35, HB + 30]) pts.push(P([x, y, zz]));
+    // while one joint moves alone (ghost shown) the frame must hold every pose of the wrist
+    const BX = ghost ? 125 : 72, BY = ghost ? 125 : 55;
+    for (const x of [-BX, BX]) for (const y of [Math.min(YR - 6, -BY), BY]) for (const zz of [-35, HB + 30]) pts.push(P([x, y, zz]));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const pad = 8, vb = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad];
     const onDown = e => { drag.current = { x: e.clientX, y: e.clientY, ...view }; e.currentTarget.setPointerCapture(e.pointerId); };
@@ -142,6 +157,15 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
             {scene.axes.map(a => <path key={a.k} d={line(a.pts)} stroke={CHAIN_COLORS[a.k + 2]} strokeOpacity=".55" strokeWidth="1.2" strokeDasharray="4 3" />)}
             {/* links */}
             {scene.links.map((l, i) => <path key={i} d={line(l.pts)} fill="none" stroke={l.probe ? 'var(--color-fg)' : 'color-mix(in srgb, var(--color-fg) 62%, transparent)'} strokeWidth={l.probe ? 3 : 4.5} strokeLinecap="round" strokeLinejoin="round" />)}
+            {/* ghost of the starting pose */}
+            {ghostScene && ghostScene.links.map((l, i) => <path key={'g' + i} d={line(l.pts)} fill="none" stroke="var(--color-fg)" strokeOpacity=".22" strokeWidth={l.probe ? 2 : 3} strokeDasharray="5 4" strokeLinecap="round" />)}
+            {ghostScene && ghostScene.anchors.map((p, j) => { const s = P(p); return <circle key={'ga' + j} cx={s[0]} cy={s[1]} r="5" fill="none" stroke={CHAIN_COLORS[j]} strokeOpacity=".5" strokeDasharray="2 2" />; })}
+            {/* path followed by the top of the probe */}
+            {trail && trail.length > 1 && <path d={line(trail)} fill="none" stroke="var(--color-cyan)" strokeWidth="2" strokeOpacity=".8" strokeLinecap="round" strokeLinejoin="round" />}
+            {/* the ultrasound image plane: shows the spin of R3 */}
+            {fan && (() => { const tip = add(scene.c, sc(scene.z[5], q[5])), x6 = scene.dh[5].x, z6 = scene.z[5];
+                const pts = [tip, ...Array.from({ length: 13 }, (_, i) => { const a = (-35 + i * 70 / 12) * Math.PI / 180; return add(tip, add(sc(z6, Math.cos(a) * 52), sc(x6, Math.sin(a) * 52))); })];
+                return <path d={line(pts) + 'Z'} fill="color-mix(in srgb, var(--color-cyan) 22%, transparent)" stroke="var(--color-cyan)" strokeWidth="1" />; })()}
             {/* α between the wrist axes */}
             {scene.alphaArcs.map((a, i) => <path key={i} d={line(a)} fill="none" stroke="var(--color-fg)" strokeOpacity=".5" strokeWidth="1" />)}
             {scene.alphaAt.map((p, i) => { const s = P(p); return <text key={i} x={s[0]} y={s[1]} className="fill-[var(--color-soft)]" fontSize="10" fontStyle="italic" textAnchor="middle" dominantBaseline="middle">α</text>; })}

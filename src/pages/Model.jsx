@@ -16,6 +16,17 @@ const Stage = lazy(() => import('../three/Stage.jsx'));
 
 const D = Math.PI / 180;
 const NAMES = K.JOINT_NAMES;
+const VIEW_DEFAULT = { az: -0.62, el: 0.42 };
+const SOLO_BASE = [0, 0, 30 * D, 100 * D, 0, 5];
+// each joint alone: how it moves, the best view to see it, and what to notice
+const SOLO = [
+    { move: (q, t) => (q[0] = 25 * Math.sin(t * 1.6), q), view: { az: -0.62, el: 0.8 }, say: ['the whole wrist slides along x.', 'tout le poignet glisse selon x.'] },
+    { move: (q, t) => (q[1] = 25 * Math.sin(t * 1.6), q), view: { az: -0.62, el: 0.8 }, say: ['the whole wrist slides along y.', 'tout le poignet glisse selon y.'] },
+    { move: (q, t) => (q[2] += t * 0.9, q), view: { az: -0.62, el: 1.32 }, say: ['seen from above: the probe turns around the vertical, its tip stays on the red point.', 'vue de dessus : la sonde tourne autour de la verticale, sa pointe reste sur le point rouge.'] },
+    { move: (q, t) => (q[3] = (95 + 75 * Math.sin(t * 1.2)) * D, q), view: { az: -1.6, el: 0.14 }, say: ['seen from the side: the probe tilts from vertical to 85°, its tip stays on the red point.', 'vue de côté : la sonde s’incline de la verticale à 85°, sa pointe reste sur le point rouge.'] },
+    { move: (q, t) => (q[4] += t * 1.2, q), view: { az: -0.62, el: 0.5 }, say: ['the probe spins on its own axis: watch the blue image plane turn.', 'la sonde tourne sur son axe : regardez le plan d’image bleu tourner.'] },
+    { move: (q, t) => (q[5] = 5 + 15 * Math.sin(t * 1.6), q), view: { az: -1.6, el: 0.14 }, say: ['the probe goes in and out along its axis: it presses more or less.', 'la sonde avance et recule sur son axe : elle appuie plus ou moins.'] }
+];
 const CLOSE = { pos: [6.2, 1.4, 6.6], target: [0, -0.4, 0] };
 const VIEW = {
     intro: { shot: { pos: [10.6, 4.6, 12.2], target: [0, 2.0, 0] }, frames: false },
@@ -59,12 +70,38 @@ export default function Model() {
     // each part has its own camera view
     useEffect(() => { const v = VIEW[part]; director.fly(v.shot); showFrames(v.frames); }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const q = tel.q;
+    // one joint moves alone, the others stay still: the clearest way to see what each joint does
+    const [solo, setSoloS] = useState(null);
+    const [qa, setQa] = useState(null);
+    const [trail, setTrail] = useState(null);
+    const setSolo = j => {
+        setSoloS(j); setTrail(null);
+        if (j === null) { setQa(null); hover(-1); return; }
+        setMode('chain'); hover(j);
+    };
+    useEffect(() => {
+        if (solo === null) return;
+        const B = SOLO_BASE, t0 = performance.now(); let raf, tr = [];
+        const loop = () => {
+            const t = (performance.now() - t0) / 1000, qq = SOLO[solo].move(B.slice(), t);
+            const T = K.frames(qq, K.ALPHA), z6 = [T[5][0][2], T[5][1][2], T[5][2][2]];
+            tr.push([qq[0] * 1.6 - z6[0] * 70, qq[1] * 1.6 - z6[1] * 70, -z6[2] * 70]);
+            if (tr.length > 150) tr = tr.slice(-150);
+            director.stop(); director.q = qq; director.highlight = solo;
+            setQa(qq); setTrail(tr.slice());
+            raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+    }, [solo]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (part !== 'try') setSolo(null); }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const q = qa || tel.q;
     const content = {
         dh: <DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} hl={hl} hover={hover} />,
         mgd: <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />,
         mgi: <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />,
-        try: <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} setJoint={setJoint} director={director} hl={hl} hover={hover} />
+        try: <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={q => { setSolo(null); setQ(q); }} setJoint={(j, v) => { setSolo(null); setJoint(j, v); }} director={director} hl={hl} hover={hover} solo={solo} setSolo={setSolo} />
     }[part];
     return (
         <main id="main" className="relative isolate pb-10">
@@ -95,7 +132,14 @@ export default function Model() {
                     <div className="box relative h-[40svh] overflow-hidden p-0 md:sticky md:top-[9rem] md:h-[calc(100svh-10.5rem)]">
                         {/* the kinematic chain (like the textbook figure) and the 3D robot: one big, the other small */}
                         <div className={`absolute transition-all duration-500 ${mode === 'chain' ? 'inset-0 pb-12 pt-12' : 'pointer-events-none inset-0 opacity-0'}`}>
-                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t} />
+                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t}
+                                ghost={solo !== null ? SOLO_BASE : null} trail={trail} fan={part === 'try'} viewTo={solo !== null ? SOLO[solo].view : VIEW_DEFAULT} />
+                            {solo !== null && <div className="pointer-events-none absolute inset-x-3 bottom-14 z-10 md:inset-x-4">
+                                <div className="glass-strong mx-auto max-w-md rounded-2xl px-4 py-2.5 text-center text-sm">
+                                    <b style={{ color: JOINT_COLORS[solo] }}>{t('Only ', 'Seule ')}{NAMES[solo]}{t(' moves', ' bouge')}</b>
+                                    <span className="text-soft"> · {t(...SOLO[solo].say)}</span>
+                                </div>
+                            </div>}
                         </div>
                         <div className={`absolute transition-all duration-500 ${mode === '3d' ? 'inset-0' : 'pointer-events-none inset-0 opacity-0'}`}>
                             <Suspense fallback={null}>
@@ -413,7 +457,7 @@ const ROLES = [
     ['pushes the probe on the skin', 'appuie la sonde sur la peau']
 ];
 
-function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
+function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover, solo, setSolo }) {
     const [target, setTarget] = useState(null);
     const [res, setRes] = useState(null);
     const challenges = [
@@ -423,14 +467,29 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
     ];
     const { theta, phi } = K.probeDirection(q, al);
     const go = (c, k) => { setTarget(k); setRes(null); setQ(K.solveDirection(c.th * D, c.ph * D, 0, 0, 0, 5, q, al)); };
-    const demo = a => { setTarget(null); director.play(a, a === 'cross' ? { dur: 7 } : {}); setRes(a); };
+    const demo = a => { setSolo(null); setTarget(null); director.play(a, a === 'cross' ? { dur: 7 } : {}); setRes(a); };
     const ph = ((phi / D) % 360 + 540) % 360 - 180;
     const Val = ({ k, v }) => <span className="rounded-lg bg-fg/[0.05] px-2.5 py-1.5"><span className="text-mute">{k} </span><span className="num font-semibold">{v}</span></span>;
     return (
         <Section id="try" n="4" title={t('Try with the robot alone', 'Essayer avec le robot seul')}
-            lead={t('On the right, the robot drawn as its kinematic chain, like in the papers. Three steps: know the 6 joints, move them one by one, then let the inverse model (MGI) find them for you.', 'À droite, le robot dessiné comme sa chaîne cinématique, comme dans les articles. Trois étapes : connaître les 6 liaisons, les bouger une par une, puis laisser le modèle inverse (MGI) les trouver pour vous.')}>
+            lead={t('On the right, the robot drawn as its kinematic chain, like in the papers. First watch each motion alone; then move the joints yourself; then let the inverse model (MGI) find them for you.', 'À droite, le robot dessiné comme sa chaîne cinématique, comme dans les articles. D’abord, regardez chaque mouvement seul ; puis bougez les liaisons vous-même ; enfin, laissez le modèle inverse (MGI) les trouver pour vous.')}>
+            {/* step 0: see each motion alone, on the simplified schema */}
+            <Box title={<Step n="1">{t('See each motion alone', 'Voir chaque mouvement seul')}</Step>}>
+                <p className="mb-3 text-sm text-soft">{t('Pick a joint: only this one moves, on the kinematic chain, with the best view. Dashed: the start pose. Blue line: path of the probe.', 'Choisissez une liaison : elle seule bouge, sur la chaîne cinématique, avec la meilleure vue. En pointillés : la pose de départ. Trait bleu : le chemin de la sonde.')}</p>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {NAMES.map((n, j) => (
+                        <button key={n} onClick={() => setSolo(solo === j ? null : j)} aria-pressed={solo === j}
+                            className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors ${solo === j ? 'text-white' : 'border-line hover:border-fg/30'}`}
+                            style={solo === j ? { background: JOINT_COLORS[j], borderColor: JOINT_COLORS[j] } : undefined}>
+                            <span style={solo === j ? undefined : { color: JOINT_COLORS[j] }}><Icon name={solo === j ? 'stop' : 'play'} className="h-4 w-4" /></span>{n}
+                        </button>
+                    ))}
+                </div>
+                {solo !== null && <p className="mt-3 text-sm"><b style={{ color: JOINT_COLORS[solo] }}>{NAMES[solo]}</b><span className="text-soft"> : {t(...SOLO[solo].say)}</span></p>}
+            </Box>
+
             {/* step 1: the 6 joints */}
-            <Box title={<Step n="1">{t('The 6 joints, from the frame to the probe', 'Les 6 liaisons, du cadre à la sonde')}</Step>}>
+            <Box title={<Step n="2">{t('The 6 joints, from the frame to the probe', 'Les 6 liaisons, du cadre à la sonde')}</Step>}>
                 <ol className="grid gap-1.5">
                     {NAMES.map((n, j) => (
                         <li key={n} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)}
@@ -446,7 +505,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
             </Box>
 
             {/* step 2: move them */}
-            <Box title={<Step n="2">{t('Move each joint (forward model)', 'Bougez chaque liaison (modèle direct)')}</Step>}>
+            <Box title={<Step n="3">{t('Move each joint (forward model)', 'Bougez chaque liaison (modèle direct)')}</Step>}>
                 <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {[0, 1, 5, 2, 3, 4].map(j => <div key={j} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)}><JointInput j={j} q={q} setJoint={setJoint} lang={lang} /></div>)}
                 </div>
@@ -458,7 +517,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
             </Box>
 
             {/* step 3: the inverse model */}
-            <Box title={<Step n="3">{t('Ask for a direction (inverse model)', 'Demandez une direction (modèle inverse)')}</Step>}>
+            <Box title={<Step n="4">{t('Ask for a direction (inverse model)', 'Demandez une direction (modèle inverse)')}</Step>}>
                 <p className="mb-3 text-sm text-soft">{t('Pick a target: the MGI computes R1, R2, R3 and the robot goes there.', 'Choisissez une cible : le MGI calcule R1, R2, R3 et le robot y va.')}</p>
                 <div className="grid gap-2">
                     {challenges.map((c, k) => (
@@ -478,7 +537,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
                     {[['exam', 'play', 'Exam', 'Examen'], ['pivot', 'rotate', 'Fixed point', 'Point fixe'], ['cross', 'alert', 'Singularity', 'Singularité']].map(([a, ic, en, fr]) => (
                         <button key={a} onClick={() => demo(a)} className={`chip ${res === a ? 'on' : ''}`}><Icon name={ic} className="h-3.5 w-3.5" />{t(en, fr)}</button>
                     ))}
-                    <button onClick={() => { director.stop(); setRes(null); setTarget(null); director.goto(PRESETS.report); }} className="chip"><Icon name="reset" className="h-3.5 w-3.5" />{t('Reset', 'Remettre')}</button>
+                    <button onClick={() => { setSolo(null); director.stop(); setRes(null); setTarget(null); director.goto(PRESETS.report); }} className="chip"><Icon name="reset" className="h-3.5 w-3.5" />{t('Reset', 'Remettre')}</button>
                 </div>
             </Box>
             <Link to="/lab" data-rise className="box group flex items-center gap-5 p-6 transition-colors hover:border-cyan">
