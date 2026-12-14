@@ -337,8 +337,26 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     const topBox = rbox(118, 96, 30, 6, M.green, 2);
     topBox.position.set(-72, 34, HOUSE_Z + HOUSE_H + 15);
     housing.add(topBox);
-    [-110, 25, 140].forEach(x => housing.add(screw(V(x, -128.2, HOUSE_Z + 22), V(0, -1, 0), 3.6)));
-    [-110, 140].forEach(x => housing.add(screw(V(x, -128.2, HOUSE_Z + HOUSE_H - 18), V(0, -1, 0), 3.6)));
+    [-84, 25, 140].forEach(x => housing.add(screw(V(x, -128.2, HOUSE_Z + 22), V(0, -1, 0), 3.6)));
+    [-84, 140].forEach(x => housing.add(screw(V(x, -128.2, HOUSE_Z + HOUSE_H - 18), V(0, -1, 0), 3.6)));
+    (() => {
+        // front control strip: power button, status LEDs and a service port
+        const zc = HOUSE_Z + HOUSE_H * 0.55, x0 = -56;
+        const plate = shadowy(new THREE.Mesh(new THREE.BoxGeometry(42, 2.4, 60), M.dark));
+        plate.position.set(x0, -128.9, zc); housing.add(plate);
+        const btn = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 8, 4, 24), M.metal);
+        btn.position.set(x0, -131, zc + 14); housing.add(btn);
+        const ringL = new THREE.Mesh(new THREE.TorusGeometry(8.6, 0.9, 6, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        ringL.rotation.x = Math.PI / 2; ringL.position.set(x0, -130.4, zc + 14); housing.add(ringL);
+        [[-9, 0x22c55e], [0, 0xf59e0b], [9, 0x38bdf8]].forEach(([dx, c]) => {
+            const led = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: c }));
+            led.position.set(x0 + dx, -130.2, zc - 4); housing.add(led);
+        });
+        const port = new THREE.Mesh(new THREE.BoxGeometry(16, 3, 7), M.metal);
+        port.position.set(x0, -130.4, zc - 19); housing.add(port);
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(11, 1, 2.6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+        slot.position.set(x0, -132, zc - 19); housing.add(slot);
+    })();
     housing.add(screw(V(-158.5, 0, HOUSE_Z + 30), V(-1, 0, 0), 3.6));
     (() => {
         const tex = canvasTex(640, 170, (g) => {
@@ -371,7 +389,7 @@ export function buildOtelo({ low = false, holoColor = '#4de8ff' } = {}) {
     const mainCable = tube([V(105, -50, HZ + 80), V(105, -45, HZ + 120), V(50, 5, HZ + 160), V(-110, 70, HZ + 150),
         V(-235, 110, HZ + 40), V(-285, 150, HZ - 170), V(-250, 230, -60), V(-120, 330, -110), V(80, 360, -140)], 22, M.blackBraid, 180);
     housing.add(mainCable);
-    housing.add(bar(V(-150, -112, HOUSE_Z + 16), V(-262, -112, HOUSE_Z + 16), 16, 10, M.green, V(0, 0, 1)));
+    housing.add(bar(V(-112, -112, HOUSE_Z + 16), V(-262, -112, HOUSE_Z + 16), 16, 10, M.green, V(0, 0, 1)));
     const knob = cyl(13, 14, M.dark); knob.rotation.x = Math.PI / 2; knob.position.set(-262, -105, HOUSE_Z + 16); housing.add(knob);
     const RODS = [V(-262, -112, 0), V(172, -112, 0), V(40, 150, 0)];
     RODS.forEach((r, i) => {

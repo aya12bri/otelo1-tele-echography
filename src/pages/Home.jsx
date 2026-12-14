@@ -129,6 +129,7 @@ export default function Home() {
                 {/* the sticky layer lives in an absolute box the size of this block, so it stops exactly at its end */}
                 <div className="absolute inset-0">
                 <div className="sticky top-0 h-[100svh] overflow-hidden">
+                    <HomeBackdrop />
                     <div data-panel className="panel-in absolute inset-0">
                         <Suspense fallback={null}>
                             <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" /></div>
@@ -422,3 +423,28 @@ function LinkDiagram({ net, t }) {
         </svg>
     );
 }
+
+/* Quiet backdrop behind the 3D robot: a dot grid, an ultrasound fan and a glow. */
+function HomeBackdrop() {
+    return (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div className="absolute inset-0 opacity-[0.35]" style={{ backgroundImage: 'radial-gradient(color-mix(in srgb, var(--color-fg) 22%, transparent) 1px, transparent 1.3px)', backgroundSize: '26px 26px', maskImage: 'radial-gradient(ellipse 70% 65% at 60% 50%, #000 30%, transparent 80%)', WebkitMaskImage: 'radial-gradient(ellipse 70% 65% at 60% 50%, #000 30%, transparent 80%)' }} />
+            <div className="absolute left-[60%] top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan/10 blur-3xl" />
+            <svg viewBox="-500 -120 1000 620" preserveAspectRatio="xMidYMid meet" className="absolute left-[60%] top-[8%] h-[92%] w-auto -translate-x-1/2 text-cyan">
+                <defs>
+                    <linearGradient id="hb-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
+                        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d="M0 0 L-300 470 A560 560 0 0 0 300 470 Z" fill="url(#hb-fade)" opacity="0.35" />
+                {[110, 190, 270, 350, 430, 510].map((r, i) => {
+                    const a = 0.567, x = r * Math.sin(a), y = r * Math.cos(a);
+                    return <path key={r} d={`M${-x} ${y} A${r} ${r} 0 0 0 ${x} ${y}`} fill="none" stroke="currentColor" strokeOpacity={0.22 - i * 0.03} strokeWidth="1.4" strokeDasharray={i % 2 ? '4 8' : undefined} />;
+                })}
+                <path d="M0 0 L-300 470 M0 0 L300 470" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.2" />
+            </svg>
+        </div>
+    );
+}
+
