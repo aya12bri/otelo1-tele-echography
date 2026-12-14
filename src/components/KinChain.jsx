@@ -78,7 +78,7 @@ function buildScene(q, al) {
     return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J, dh };
 }
 
-export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f, ghost = null, trail = null, fan = false, viewTo = null }) {
+export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f, ghost = null, trail = null, fan = false, viewTo = null, workspace = false }) {
     const [view, setView] = useState({ az: -0.62, el: 0.42 });
     // glide to a requested view (top, side...) so a single motion is easy to see
     useEffect(() => {
@@ -157,6 +157,15 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
             {scene.axes.map(a => <path key={a.k} d={line(a.pts)} stroke={CHAIN_COLORS[a.k + 2]} strokeOpacity=".55" strokeWidth="1.2" strokeDasharray="4 3" />)}
             {/* links */}
             {scene.links.map((l, i) => <path key={i} d={line(l.pts)} fill="none" stroke={l.probe ? 'var(--color-fg)' : 'color-mix(in srgb, var(--color-fg) 62%, transparent)'} strokeWidth={l.probe ? 3 : 4.5} strokeLinecap="round" strokeLinejoin="round" />)}
+            {/* workspace: the square the contact point can reach (P1, P2) and the bowl of probe directions (R1, R2) */}
+            {workspace && <g>
+                <path d={line([[-25 * S, -25 * S, 0], [25 * S, -25 * S, 0], [25 * S, 25 * S, 0], [-25 * S, 25 * S, 0]]) + 'Z'} fill="color-mix(in srgb, var(--color-cyan) 16%, transparent)" stroke="var(--color-cyan)" strokeWidth="1.4" />
+                {(() => { const th = 2 * al, R = 95, rim = Array.from({ length: 49 }, (_, i) => { const a = i / 48 * Math.PI * 2; return add(scene.c, [Math.sin(th) * Math.cos(a) * R, Math.sin(th) * Math.sin(a) * R, Math.cos(th) * R]); });
+                    return <>
+                        {[0, 6, 12, 18, 24, 30, 36, 42].map(i => <path key={i} d={line([scene.c, rim[i]])} stroke="#10b981" strokeOpacity=".45" strokeWidth="1" />)}
+                        <path d={line(rim)} fill="color-mix(in srgb, #10b981 10%, transparent)" stroke="#10b981" strokeWidth="1.6" />
+                    </>; })()}
+            </g>}
             {/* ghost of the starting pose */}
             {ghostScene && ghostScene.links.map((l, i) => <path key={'g' + i} d={line(l.pts)} fill="none" stroke="var(--color-fg)" strokeOpacity=".22" strokeWidth={l.probe ? 2 : 3} strokeDasharray="5 4" strokeLinecap="round" />)}
             {ghostScene && ghostScene.anchors.map((p, j) => { const s = P(p); return <circle key={'ga' + j} cx={s[0]} cy={s[1]} r="5" fill="none" stroke={CHAIN_COLORS[j]} strokeOpacity=".5" strokeDasharray="2 2" />; })}

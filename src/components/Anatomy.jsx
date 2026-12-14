@@ -2,19 +2,13 @@ import { useState } from 'react';
 import KinChain, { CHAIN_COLORS } from './KinChain.jsx';
 import { PRESETS } from '../three/otelo.js';
 import Icon from './Icon.jsx';
-import { Link } from 'react-router';
-import { PHOTOS } from '../data/photos.js';
 
-/* a zoom on the real photo, with a ring on the part */
-function Crop({ ph, L }) {
-    const P = PHOTOS.find(p => p.id === ph[0]);
+/* the part in the 3D model of the site: the part in colour, the rest of the robot as glass */
+function Part3D({ id, name }) {
     return (
-        <Link to={'/robot#' + ph[0]} className="group relative mb-3 block aspect-[16/9] overflow-hidden rounded-lg border border-line bg-black" title={ph[3][L]}
-            style={{ backgroundImage: `url(${P.src}.webp)`, backgroundSize: '280% auto', backgroundPosition: `${ph[1]}% ${ph[2]}%` }}>
-            <span className="absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan shadow-[0_0_0_3px_rgb(0_0_0/.35)]" style={{ left: ph[1] + '%', top: ph[2] + '%' }} />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-1.5 pt-5 text-[0.72rem] text-white/90">{ph[3][L]}</span>
-            <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[0.66rem] text-white/90 opacity-0 transition-opacity group-hover:opacity-100">{L ? 'Voir la photo' : 'See the photo'}</span>
-        </Link>
+        <div className="mb-3 aspect-[16/10] overflow-hidden rounded-lg border border-line bg-[radial-gradient(ellipse_at_50%_45%,#2a3340,#12161c)]">
+            <img src={`/img/parts/${id}.webp`} alt={name} loading="lazy" width="640" height="400" className="h-full w-full object-cover" />
+        </div>
     );
 }
 
@@ -28,12 +22,12 @@ const GROUPS = [
         name: ['Actuators', 'Actionneurs'],
         what: ['They move the robot: one motor per joint, 6 in all.', 'Ils font bouger le robot : un moteur par articulation, 6 en tout.'],
         items: [
-            { j: 0, layer: 'drives', ph: ['inside', 21, 42, ['Lead screw of a slide, turned by its stepper motor', 'Vis d’une glissière, entraînée par son moteur pas à pas']], name: ['P1 motor', 'Moteur de P1'], kind: ['Stepper motor + lead screw', 'Moteur pas à pas + vis'], role: ['Slides the probe along x (±25 mm).', 'Fait glisser la sonde selon x (±25 mm).'] },
-            { j: 1, layer: 'drives', ph: ['inside', 65, 52, ['Carriage of the second slide', 'Chariot de la seconde glissière']], name: ['P2 motor', 'Moteur de P2'], kind: ['Stepper motor + lead screw', 'Moteur pas à pas + vis'], role: ['Slides the probe along y (±25 mm).', 'Fait glisser la sonde selon y (±25 mm).'] },
-            { j: 2, layer: 'wrist', ph: ['front', 46, 47, ['Pink motor under the housing', 'Moteur rose sous le boîtier']], name: ['R1 motor', 'Moteur de R1'], kind: ['Direct-drive motor (pink, under the housing)', 'Moteur direct (rose, sous le boîtier)'], role: ['Turns the wrist about the vertical: the direction the probe leans.', 'Tourne le poignet autour de la verticale : la direction où la sonde penche.'] },
-            { j: 3, layer: 'wrist', ph: ['motor', 47, 24, ['The big aluminium cylinder', 'Le grand cylindre en aluminium']], name: ['R2 motor', 'Moteur de R2'], kind: ['Direct-drive motor (big cylinder)', 'Moteur direct (gros cylindre)'], role: ['Tilts the probe, from 0° to 85.4°.', 'Incline la sonde, de 0° à 85,4°.'] },
-            { j: 4, layer: 'wrist', ph: ['motor', 56, 58, ['Blue label “Harmonic Drive”', 'Étiquette bleue « Harmonic Drive »']], name: ['R3 motor', 'Moteur de R3'], kind: ['Harmonic Drive motor + reducer', 'Moteur Harmonic Drive + réducteur'], role: ['Spins the probe on its axis: turns the image plane.', 'Fait tourner la sonde sur son axe : tourne le plan de coupe.'] },
-            { j: 5, layer: 'probe', ph: ['front', 67, 79, ['Brass cup where the probe slides', 'Godet où coulisse la sonde']], name: ['P3 motor', 'Moteur de P3'], kind: ['Stepper motor', 'Moteur pas à pas'], role: ['Pushes the probe on the skin (3 cm stroke).', 'Appuie la sonde sur la peau (course 3 cm).'] }
+            { j: 0, layer: 'drives', img: 'p1', name: ['P1 motor', 'Moteur de P1'], kind: ['Stepper motor + lead screw', 'Moteur pas à pas + vis'], role: ['Slides the probe along x (±25 mm).', 'Fait glisser la sonde selon x (±25 mm).'] },
+            { j: 1, layer: 'drives', img: 'p2', name: ['P2 motor', 'Moteur de P2'], kind: ['Stepper motor + lead screw', 'Moteur pas à pas + vis'], role: ['Slides the probe along y (±25 mm).', 'Fait glisser la sonde selon y (±25 mm).'] },
+            { j: 2, layer: 'wrist', img: 'r1', name: ['R1 motor', 'Moteur de R1'], kind: ['Direct-drive motor (pink, under the housing)', 'Moteur direct (rose, sous le boîtier)'], role: ['Turns the wrist about the vertical: the direction the probe leans.', 'Tourne le poignet autour de la verticale : la direction où la sonde penche.'] },
+            { j: 3, layer: 'wrist', img: 'r2', name: ['R2 motor', 'Moteur de R2'], kind: ['Direct-drive motor (big cylinder)', 'Moteur direct (gros cylindre)'], role: ['Tilts the probe, from 0° to 85.4°.', 'Incline la sonde, de 0° à 85,4°.'] },
+            { j: 4, layer: 'wrist', img: 'r3', name: ['R3 motor', 'Moteur de R3'], kind: ['Harmonic Drive motor + reducer', 'Moteur Harmonic Drive + réducteur'], role: ['Spins the probe on its axis: turns the image plane.', 'Fait tourner la sonde sur son axe : tourne le plan de coupe.'] },
+            { j: 5, layer: 'probe', img: 'p3', name: ['P3 motor', 'Moteur de P3'], kind: ['Stepper motor', 'Moteur pas à pas'], role: ['Pushes the probe on the skin (3 cm stroke).', 'Appuie la sonde sur la peau (course 3 cm).'] }
         ]
     },
     {
@@ -41,9 +35,9 @@ const GROUPS = [
         name: ['Sensors', 'Capteurs'],
         what: ['They measure: where the robot is, how hard it presses, what it sees.', 'Ils mesurent : où est le robot, combien il appuie, ce qu’il voit.'],
         items: [
-            { j: 5, layer: 'probe', ph: ['side', 43, 64, ['Probe holder: the sensor is under the probe', 'Porte-sonde : le capteur est sous la sonde']], name: ['Force sensor', 'Capteur d’effort'], kind: ['Under the probe, in the brass cup', 'Sous la sonde, dans le godet en laiton'], role: ['Measures the contact force on the patient: safety, and feedback for the expert.', 'Mesure la force d’appui sur le patient : sécurité, et retour pour l’expert.'] },
-            { j: -1, layer: 'drives', ph: ['inside', 24, 35, ['Sensorex position sensor along a slide', 'Capteur de position Sensorex le long d’une glissière']], name: ['Position sensors', 'Capteurs de position'], kind: ['Sensorex sensors along the slides (photo); one per joint in the model', 'Capteurs Sensorex le long des glissières (photo) ; un par articulation dans le modèle'], role: ['Give q1 … q6. With the forward model (MGD) they give the probe pose.', 'Donnent q1 … q6. Avec le MGD, ils donnent la pose de la sonde.'] },
-            { j: 5, layer: 'probe', name: ['Ultrasound probe', 'Sonde échographique'], kind: ['The main sensor', 'Le capteur principal'], role: ['Makes the image sent live to the expert.', 'Fait l’image envoyée en direct à l’expert.'] }
+            { j: 5, layer: 'probe', img: 'force', name: ['Force sensor', 'Capteur d’effort'], kind: ['Under the probe, in the brass cup', 'Sous la sonde, dans le godet en laiton'], role: ['Measures the contact force on the patient: safety, and feedback for the expert.', 'Mesure la force d’appui sur le patient : sécurité, et retour pour l’expert.'] },
+            { j: -1, layer: 'drives', img: 'pos', name: ['Position sensors', 'Capteurs de position'], kind: ['Along the slides (shown: their guide shafts); one per joint', 'Le long des glissières (ici : leurs arbres de guidage) ; un par articulation'], role: ['Give q1 … q6. With the forward model (MGD) they give the probe pose.', 'Donnent q1 … q6. Avec le MGD, ils donnent la pose de la sonde.'] },
+            { j: 5, layer: 'probe', img: 'probe', name: ['Ultrasound probe', 'Sonde échographique'], kind: ['The main sensor', 'Le capteur principal'], role: ['Makes the image sent live to the expert.', 'Fait l’image envoyée en direct à l’expert.'] }
         ]
     },
     {
@@ -51,8 +45,8 @@ const GROUPS = [
         name: ['Control', 'Commande'],
         what: ['It links sensors and motors, and talks to the expert station.', 'Elle relie capteurs et moteurs, et parle au poste expert.'],
         items: [
-            { j: -1, layer: 'electronics', ph: ['inside', 13, 59, ['Terminal block and wires inside the housing', 'Bornier et fils dans le boîtier']], name: ['Control board', 'Carte de commande'], kind: ['Not visible on the photos: in the control cabinet or the housing', 'Pas visible sur les photos : dans l’armoire de commande ou le boîtier'], role: ['Reads the sensors, computes the joint values (MGI) and drives the 6 motors.', 'Lit les capteurs, calcule les valeurs articulaires (MGI) et pilote les 6 moteurs.'] },
-            { j: -1, layer: 'electronics', ph: ['front', 71, 29, ['Cable gland: the single cable enters here', 'Presse-étoupe : le câble unique entre ici']], name: ['Wiring and main cable', 'Câblage et câble principal'], kind: ['Cable gland on the housing', 'Presse-étoupe sur le boîtier'], role: ['Power, motor signals, probe image and force data.', 'Alimentation, signaux moteurs, image de la sonde et effort.'] }
+            { j: -1, layer: 'electronics', img: 'board', name: ['Control board', 'Carte de commande'], kind: ['Inside the housing (simplified)', 'Dans le boîtier (simplifié)'], role: ['Reads the sensors, computes the joint values (MGI) and drives the 6 motors.', 'Lit les capteurs, calcule les valeurs articulaires (MGI) et pilote les 6 moteurs.'] },
+            { j: -1, layer: 'electronics', img: 'wiring', name: ['Wiring and main cable', 'Câblage et câble principal'], kind: ['Cable gland on the housing', 'Presse-étoupe sur le boîtier'], role: ['Power, motor signals, probe image and force data.', 'Alimentation, signaux moteurs, image de la sonde et effort.'] }
         ]
     },
     {
@@ -60,12 +54,12 @@ const GROUPS = [
         name: ['Structure', 'Structure'],
         what: ['Parts that do not move by themselves: they hold and guide.', 'Pièces qui ne bougent pas seules : elles portent et guident.'],
         items: [
-            { j: -1, layer: 'frame', ph: ['front', 41, 87, ['White ring on the skin', 'Anneau blanc sur la peau']], name: ['Skin ring', 'Anneau de contact'], kind: ['White ring, held by the assistant', 'Anneau blanc, tenu par l’assistant'], role: ['Rests on the belly. Its centre is the fixed point (RCM).', 'Repose sur le ventre. Son centre est le point fixe (RCM).'] },
-            { j: -1, layer: 'frame', ph: ['front', 8, 40, ['Handle rods held by the assistant', 'Tiges-poignées tenues par l’assistant']], name: ['Rods, feet and handle', 'Tiges, pieds et poignée'], kind: ['3 aluminium rods', '3 tiges en aluminium'], role: ['Hold the housing above the ring.', 'Tiennent le boîtier au-dessus de l’anneau.'] },
-            { j: 0, layer: 'plate', ph: ['inside', 58, 22, ['Polished guide shaft', 'Arbre de guidage poli']], name: ['Base plate and rails', 'Plaque de base et rails'], kind: ['Guides of P1 and P2', 'Guides de P1 et P2'], role: ['Keep the slides straight.', 'Gardent les glissières bien droites.'] },
-            { j: 3, layer: 'wrist', ph: ['front', 51, 53, ['L-bracket holding R2 at the angle α', 'Équerre qui tient R2 à l’angle α']], name: ['Angled bracket', 'Support coudé'], kind: ['Fixed angle α = 42.7°', 'Angle fixe α = 42,7°'], role: ['Sets the angle between R1, R2 and R3: all three axes meet at the RCM.', 'Fixe l’angle entre R1, R2 et R3 : les trois axes se coupent au RCM.'] },
-            { j: 5, layer: 'probe', ph: ['front', 67, 79, ['Brass probe holder', 'Support de sonde en laiton']], name: ['Brass cup', 'Godet en laiton'], kind: ['Probe holder', 'Porte-sonde'], role: ['Holds the probe; the probe slides in it (P3).', 'Tient la sonde, qui coulisse dedans (P3).'] },
-            { j: -1, layer: 'shell', ph: ['label', 48, 43, ['Top of the housing and lab label', 'Dessus du boîtier et étiquette du labo']], name: ['Cover and top box', 'Capot et boîtier'], kind: ['Green cover', 'Capot vert'], role: ['Closes and protects the inside.', 'Ferme et protège l’intérieur.'] }
+            { j: -1, layer: 'frame', img: 'ring', name: ['Skin ring', 'Anneau de contact'], kind: ['White ring, held by the assistant', 'Anneau blanc, tenu par l’assistant'], role: ['Rests on the belly. Its centre is the fixed point (RCM).', 'Repose sur le ventre. Son centre est le point fixe (RCM).'] },
+            { j: -1, layer: 'frame', img: 'rods', name: ['Rods, feet and handle', 'Tiges, pieds et poignée'], kind: ['3 aluminium rods', '3 tiges en aluminium'], role: ['Hold the housing above the ring.', 'Tiennent le boîtier au-dessus de l’anneau.'] },
+            { j: 0, layer: 'plate', img: 'plate', name: ['Base plate and rails', 'Plaque de base et rails'], kind: ['Guides of P1 and P2', 'Guides de P1 et P2'], role: ['Keep the slides straight.', 'Gardent les glissières bien droites.'] },
+            { j: 3, layer: 'wrist', img: 'bracket', name: ['Angled bracket', 'Support coudé'], kind: ['Fixed angle α = 42.7°', 'Angle fixe α = 42,7°'], role: ['Sets the angle between R1, R2 and R3: all three axes meet at the RCM.', 'Fixe l’angle entre R1, R2 et R3 : les trois axes se coupent au RCM.'] },
+            { j: 5, layer: 'probe', img: 'cup', name: ['Brass cup', 'Godet en laiton'], kind: ['Probe holder', 'Porte-sonde'], role: ['Holds the probe; the probe slides in it (P3).', 'Tient la sonde, qui coulisse dedans (P3).'] },
+            { j: -1, layer: 'shell', img: 'cover', name: ['Cover and top box', 'Capot et boîtier'], kind: ['Green cover', 'Capot vert'], role: ['Closes and protects the inside.', 'Ferme et protège l’intérieur.'] }
         ]
     }
 ];
@@ -134,7 +128,7 @@ export default function Anatomy({ t, lang, onShow }) {
                                         <li key={key} tabIndex={0} onMouseEnter={() => on(key, it.j)} onMouseLeave={off} onFocus={() => on(key, it.j)} onBlur={off}
                                             className={`flex flex-col rounded-xl border p-4 transition-colors ${hot === key ? 'bg-fg/[0.05]' : 'border-line bg-fg/[0.02]'}`}
                                             style={{ borderLeft: `3px solid ${g.color}`, ...(hot === key ? { borderColor: g.color } : {}) }}>
-                                            {it.ph ? <Crop ph={it.ph} L={L} /> : null}
+                                            <Part3D id={it.img} name={it.name[L]} />
                                             <div className="flex items-start justify-between gap-2">
                                                 <strong className="font-semibold text-fg">{it.name[L]}</strong>
                                                 <span className="mono flex-none rounded-md px-2 py-0.5 text-[0.72rem] font-semibold"
@@ -153,7 +147,7 @@ export default function Anatomy({ t, lang, onShow }) {
                             </ul>
                         </section>
                     ))}
-                    <p className="text-sm text-mute">{t('Photos: the real robot at the Polytech Orléans lab (click to see the whole photo). Motors, board and sensors are simplified in the 3D model.', 'Photos : le vrai robot au labo de Polytech Orléans (cliquez pour voir la photo entière). Moteurs, carte et capteurs sont simplifiés dans le modèle 3D.')}</p>
+                    <p className="text-sm text-mute">{t('Images: the 3D model of this site, the part in colour and the rest of the robot as glass. Motors, board and sensors are simplified in the model.', 'Images : le modèle 3D du site, la pièce en couleur et le reste du robot en transparence. Moteurs, carte et capteurs sont simplifiés dans le modèle.')}</p>
                 </div>
             </div>
         </div>

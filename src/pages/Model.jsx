@@ -33,12 +33,14 @@ const VIEW = {
     dh: { shot: CLOSE, frames: true },
     mgd: { shot: { pos: [8.2, 3.2, 9.0], target: [0, 1.2, 0] }, frames: true },
     mgi: { shot: { pos: [7.2, 2.4, 7.8], target: [0, 0.8, 0] }, frames: false },
+    ws: { shot: { pos: [9.4, 7.0, 10.2], target: [0, 1.4, 0] }, frames: false },
     try: { shot: { pos: [9.4, 5.0, 10.2], target: [0, 2.0, 0] }, frames: false }
 };
 const PARTS = [
     ['dh', 'Frames and DH tables', 'Repères et tableaux DH'],
     ['mgd', 'Forward model (MGD)', 'Modèle direct (MGD)'],
     ['mgi', 'Inverse model (MGI)', 'Modèle inverse (MGI)'],
+    ['ws', 'Workspace', 'Espace de travail'],
     ['try', 'Try with the robot', 'Essayer avec le robot']
 ];
 const disp = (q, j) => (K.SIGMA[j] ? q[j] : K.wrap(q[j]) / D);
@@ -101,6 +103,7 @@ export default function Model() {
         dh: <DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} hl={hl} hover={hover} />,
         mgd: <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />,
         mgi: <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />,
+        ws: <Workspace t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />,
         try: <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={q => { setSolo(null); setQ(q); }} setJoint={(j, v) => { setSolo(null); setJoint(j, v); }} director={director} hl={hl} hover={hover} solo={solo} setSolo={setSolo} />
     }[part];
     return (
@@ -121,7 +124,7 @@ export default function Model() {
                         </button>
                     ))}
                     <Link to="/lab" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-soft hover:bg-fg/5 hover:text-fg">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-fg/10 text-[0.7rem] font-semibold">5</span>{t('Application', 'Application')}<Icon name="arrow" className="h-3.5 w-3.5" />
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-fg/10 text-[0.7rem] font-semibold">6</span>{t('Application', 'Application')}<Icon name="arrow" className="h-3.5 w-3.5" />
                     </Link>
                 </div>
             </nav>
@@ -132,7 +135,7 @@ export default function Model() {
                     <div className="box relative h-[40svh] overflow-hidden p-0 md:sticky md:top-[9rem] md:h-[calc(100svh-10.5rem)]">
                         {/* the kinematic chain (like the textbook figure) and the 3D robot: one big, the other small */}
                         <div className={`absolute transition-all duration-500 ${mode === 'chain' ? 'inset-0 pb-12 pt-12' : 'pointer-events-none inset-0 opacity-0'}`}>
-                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t}
+                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t} workspace={part === 'ws'}
                                 ghost={solo !== null ? SOLO_BASE : null} trail={trail} fan={part === 'try'} viewTo={solo !== null ? SOLO[solo].view : VIEW_DEFAULT} />
                             {solo !== null && <div className="pointer-events-none absolute inset-x-3 bottom-14 z-10 md:inset-x-4">
                                 <div className="glass-strong mx-auto max-w-md rounded-2xl px-4 py-2.5 text-center text-sm">
@@ -235,6 +238,103 @@ function JointInput({ j, q, setJoint, lang }) {
 }
 const Step = ({ n, children }) => <span className="flex items-center gap-2"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs font-semibold text-on-accent">{n}</span>{children}</span>;
 const sym = (s) => <span className="font-semibold text-fg">{s}</span>;
+
+/* ---------- workspace: what the probe can reach ---------- */
+function Workspace({ t, lang, q, al, setQ }) {
+    const { theta, phi } = K.probeDirection(q, al);
+    const TMAX = 2 * al / D;                                    // 85.4°: R2 opens the two angles α fully
+    const th = theta / D, ph = phi;
+    // polar map of the probe direction: centre = vertical, edge = 90°
+    const PR = 120, pc = 140, pr = d => d / 90 * PR;
+    const dot = [pc + pr(th) * Math.cos(ph), pc - pr(th) * Math.sin(ph)];
+    const aim = e => {
+        const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 280 - pc, y = -((e.clientY - b.top) / b.height * 280 - pc);
+        const tt = Math.min(TMAX - 0.5, Math.hypot(x, y) / PR * 90), pp = Math.atan2(y, x);
+        setQ(K.solveDirection(Math.max(tt, 0.5) * D, pp, 0, q[0], q[1], q[5], q, al));
+    };
+    // top view of the contact point: 50 mm × 50 mm
+    const SQ = 200, mm = v => (v + 25) / 50 * SQ;
+    // click in the square: viewBox is (-14 -14, SQ+28), the square spans 0..SQ
+    const place = e => {
+        const b = e.currentTarget.getBoundingClientRect(), k = (SQ + 28) / b.width;
+        const x = ((e.clientX - b.left) * k - 14) / SQ * 50 - 25, y = 25 - ((e.clientY - b.top) * k - 14) / SQ * 50;
+        const n = q.slice(); n[0] = Math.max(-25, Math.min(25, Math.round(x * 2) / 2)); n[1] = Math.max(-25, Math.min(25, Math.round(y * 2) / 2)); setQ(n);
+    };
+    const reach = th <= TMAX + 0.2;
+    return (
+        <Section id="ws" n="4" title={t('The workspace', 'L’espace de travail')}
+            lead={t('The workspace is everything the probe can reach. For OTELO 1 it has three parts: where the probe touches, which way it points, and how hard it presses. On the right: the blue square and the green bowl.', 'L’espace de travail, c’est tout ce que la sonde peut atteindre. Pour OTELO 1, il a trois parties : où la sonde touche, dans quelle direction elle pointe, et combien elle appuie. À droite : le carré bleu et le bol vert.')}>
+            <Box title={<Step n="1">{t('Three parts, three groups of joints', 'Trois parties, trois groupes de liaisons')}</Step>}>
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[460px] text-left text-sm">
+                        <thead className="text-mute"><tr>{[t('What', 'Quoi'), t('Joints', 'Liaisons'), t('Reach', 'Étendue'), t('Shape', 'Forme')].map(h => <th key={h} className="border-b border-line px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+                        <tbody className="divide-y divide-line">
+                            <tr><td className="px-3 py-2.5 font-medium">{t('Contact point on the skin', 'Point de contact sur la peau')}</td><td className="px-3 py-2.5"><b style={{ color: JOINT_COLORS[0] }}>P1, P2</b></td><td className="num px-3 py-2.5">±25 mm × ±25 mm</td><td className="px-3 py-2.5 text-soft">{t('a 5 cm square', 'un carré de 5 cm')}</td></tr>
+                            <tr><td className="px-3 py-2.5 font-medium">{t('Probe direction', 'Direction de la sonde')}</td><td className="px-3 py-2.5"><b style={{ color: JOINT_COLORS[2] }}>R1</b>, <b style={{ color: JOINT_COLORS[3] }}>R2</b></td><td className="num px-3 py-2.5">θ 0 … {fmt(TMAX, 1, lang)}°, φ 0 … 360°</td><td className="px-3 py-2.5 text-soft">{t('a bowl around the vertical', 'un bol autour de la verticale')}</td></tr>
+                            <tr><td className="px-3 py-2.5 font-medium">{t('Image plane', 'Plan de coupe')}</td><td className="px-3 py-2.5"><b style={{ color: JOINT_COLORS[4] }}>R3</b></td><td className="num px-3 py-2.5">0 … 360°</td><td className="px-3 py-2.5 text-soft">{t('a full turn', 'un tour complet')}</td></tr>
+                            <tr><td className="px-3 py-2.5 font-medium">{t('Pressure (depth)', 'Appui (profondeur)')}</td><td className="px-3 py-2.5"><b style={{ color: JOINT_COLORS[5] }}>P3</b></td><td className="num px-3 py-2.5">−10 … +20 mm</td><td className="px-3 py-2.5 text-soft">{t('a 3 cm stroke', 'une course de 3 cm')}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-soft">{t('The tip of the probe never leaves the fixed point (RCM): the wrist only changes the direction. So the workspace is small in position but wide in orientation, which is what an echography needs.', 'La pointe de la sonde ne quitte jamais le point fixe (RCM) : le poignet ne change que la direction. L’espace de travail est donc petit en position mais large en orientation, et c’est ce qu’il faut pour une échographie.')}</p>
+            </Box>
+
+            <Box title={<Step n="2">{t('The map of directions: click to aim the probe', 'La carte des directions : cliquez pour orienter la sonde')}</Step>}>
+                <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+                    <svg viewBox="0 0 280 280" className="w-full max-w-[320px] cursor-crosshair justify-self-center" onClick={aim} role="img" aria-label={t('Map of the reachable probe directions', 'Carte des directions atteignables par la sonde')}>
+                        <circle cx={pc} cy={pc} r={pr(90)} fill="none" stroke="var(--color-line)" strokeDasharray="3 4" />
+                        <circle cx={pc} cy={pc} r={pr(TMAX)} fill="color-mix(in srgb, #10b981 14%, transparent)" stroke="#10b981" strokeWidth="1.6" />
+                        {[30, 60].map(d => <g key={d}><circle cx={pc} cy={pc} r={pr(d)} fill="none" stroke="var(--color-line)" /><text x={pc + 3} y={pc - pr(d) - 3} fontSize="9" fill="var(--color-mute)">{d}°</text></g>)}
+                        <text x={pc + pr(TMAX) * 0.72 + 4} y={pc + pr(TMAX) * 0.72 + 4} fontSize="9.5" fontWeight="600" fill="#10b981">θmax {fmt(TMAX, 1, lang)}°</text>
+                        <path d={`M${pc - PR - 6} ${pc}H${pc + PR + 6}M${pc} ${pc - PR - 6}V${pc + PR + 6}`} stroke="var(--color-line)" />
+                        <text x={pc + PR + 2} y={pc - 5} fontSize="9" fill="var(--color-mute)" textAnchor="end">φ 0°</text>
+                        <text x={pc + 4} y={pc - PR - 1} fontSize="9" fill="var(--color-mute)">φ 90°</text>
+                        <circle cx={pc} cy={pc} r="9" fill="color-mix(in srgb, #ef4444 25%, transparent)" stroke="#ef4444" />
+                        <text x={pc - 12} y={pc + 20} fontSize="9" fontWeight="600" fill="#ef4444" textAnchor="end">{t('singular', 'singulier')}</text>
+                        <path d={`M${pc} ${pc}L${dot[0]} ${dot[1]}`} stroke="var(--color-fg)" strokeOpacity=".5" strokeDasharray="2 3" />
+                        <circle cx={dot[0]} cy={dot[1]} r="7" fill={reach ? 'var(--color-cyan)' : '#ef4444'} stroke="#fff" strokeWidth="2" />
+                    </svg>
+                    <div className="space-y-2 text-sm">
+                        <p className="text-soft">{t('Centre: probe vertical. Edge: probe flat. Distance from the centre = tilt θ, angle = direction φ.', 'Centre : sonde verticale. Bord : sonde à plat. Distance au centre = inclinaison θ, angle = direction φ.')}</p>
+                        <p><span className="inline-block h-2.5 w-2.5 rounded-full bg-[#10b981]" /> <b>{t('Green disk', 'Disque vert')}</b><span className="text-soft"> : {t('reachable, up to θ = 2α.', 'atteignable, jusqu’à θ = 2α.')}</span></p>
+                        <p><span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444]" /> <b>{t('Red centre', 'Centre rouge')}</b><span className="text-soft"> : {t('singularity, R1 and R3 on the same axis.', 'singularité, R1 et R3 sur le même axe.')}</span> <Link to="/singularity" className="text-cyan hover:underline">{t('Why', 'Pourquoi')} →</Link></p>
+                        <p className="rounded-lg bg-fg/[0.05] px-3 py-2"><span className="text-mute">{t('Now: ', 'Maintenant : ')}</span><span className="num font-semibold">θ = {fmt(th, 1, lang)}°, φ = {fmt(((ph / D) % 360 + 360) % 360, 0, lang)}°</span></p>
+                    </div>
+                </div>
+            </Box>
+
+            <Box title={<Step n="3">{t('The contact point and the pressure', 'Le point de contact et l’appui')}</Step>}>
+                <div className="grid items-center gap-5 sm:grid-cols-[auto_auto_minmax(0,1fr)]">
+                    <svg viewBox={`-14 -14 ${SQ + 28} ${SQ + 28}`} className="w-44 cursor-crosshair justify-self-center" onClick={place}
+                        role="img" aria-label={t('Top view of the contact point', 'Vue de dessus du point de contact')}>
+                        <rect x="0" y="0" width={SQ} height={SQ} rx="6" fill="color-mix(in srgb, var(--color-cyan) 12%, transparent)" stroke="var(--color-cyan)" strokeWidth="1.5" />
+                        <path d={`M${SQ / 2} 0V${SQ}M0 ${SQ / 2}H${SQ}`} stroke="var(--color-line)" />
+                        <text x={SQ / 2} y="-4" fontSize="10" fill="var(--color-mute)" textAnchor="middle">50 mm</text>
+                        <circle cx={mm(q[0])} cy={SQ - mm(q[1])} r="7" fill="#ef4444" stroke="#fff" strokeWidth="2" />
+                    </svg>
+                    <svg viewBox="0 0 60 200" className="h-44 justify-self-center" role="img" aria-label={t('Stroke of P3', 'Course de P3')}>
+                        <rect x="22" y="0" width="16" height="200" rx="5" fill="color-mix(in srgb, #f59e0b 14%, transparent)" stroke="#f59e0b" />
+                        <path d={`M14 ${(10 / 30) * 200}H46`} stroke="var(--color-fg)" strokeDasharray="2 2" />
+                        <rect x="18" y={((q[5] + 10) / 30) * 200 - 4} width="24" height="8" rx="2" fill="#f59e0b" />
+                    </svg>
+                    <div className="space-y-2 text-sm text-soft">
+                        <p>{t('Click the square: P1 and P2 move the contact point (top view).', 'Cliquez dans le carré : P1 et P2 déplacent le point de contact (vue de dessus).')}</p>
+                        <p>{t('Orange bar: P3, from −10 mm (lifted) to +20 mm (pressed). Dashed line: skin.', 'Barre orange : P3, de −10 mm (levée) à +20 mm (appuyée). Pointillés : la peau.')}</p>
+                        <p className="rounded-lg bg-fg/[0.05] px-3 py-2"><span className="num font-semibold text-fg">q1 = {fmt(q[0], 1, lang)} mm, q2 = {fmt(q[1], 1, lang)} mm, q6 = {fmt(q[5], 1, lang)} mm</span></p>
+                    </div>
+                </div>
+            </Box>
+
+            <Box title={<Step n="4">{t('And outside the workspace?', 'Et en dehors de l’espace de travail ?')}</Step>}>
+                <ul className="space-y-2 text-sm leading-relaxed text-soft">
+                    <li><b className="text-fg">{t('Further than 2.5 cm: ', 'Plus loin que 2,5 cm : ')}</b>{t('the assistant moves the whole robot on the belly. The robot only does the fine motion.', 'l’assistant déplace tout le robot sur le ventre. Le robot ne fait que le mouvement fin.')}</li>
+                    <li><b className="text-fg">{t('More tilted than 85.4°: ', 'Plus incliné que 85,4° : ')}</b>{t('impossible, R2 is at its limit (both angles α are open). This is set by the design: θmax = 2α.', 'impossible, R2 est en butée (les deux angles α sont ouverts). C’est fixé par la conception : θmax = 2α.')}</li>
+                    <li><b className="text-fg">{t('Near vertical: ', 'Près de la verticale : ')}</b>{t('reachable, but R1 and R3 line up and the robot must turn them very fast to change direction.', 'atteignable, mais R1 et R3 s’alignent et le robot doit les tourner très vite pour changer de direction.')}</li>
+                </ul>
+            </Box>
+        </Section>
+    );
+}
 
 /* ---------- 1. frames and the modified DH table ---------- */
 const COLS = [
@@ -471,7 +571,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover, solo, setSol
     const ph = ((phi / D) % 360 + 540) % 360 - 180;
     const Val = ({ k, v }) => <span className="rounded-lg bg-fg/[0.05] px-2.5 py-1.5"><span className="text-mute">{k} </span><span className="num font-semibold">{v}</span></span>;
     return (
-        <Section id="try" n="4" title={t('Try with the robot alone', 'Essayer avec le robot seul')}
+        <Section id="try" n="5" title={t('Try with the robot alone', 'Essayer avec le robot seul')}
             lead={t('On the right, the robot drawn as its kinematic chain, like in the papers. First watch each motion alone; then move the joints yourself; then let the inverse model (MGI) find them for you.', 'À droite, le robot dessiné comme sa chaîne cinématique, comme dans les articles. D’abord, regardez chaque mouvement seul ; puis bougez les liaisons vous-même ; enfin, laissez le modèle inverse (MGI) les trouver pour vous.')}>
             {/* step 0: see each motion alone, on the simplified schema */}
             <Box title={<Step n="1">{t('See each motion alone', 'Voir chaque mouvement seul')}</Step>}>

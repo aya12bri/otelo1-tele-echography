@@ -14,7 +14,7 @@ const STEP = Object.fromEntries(BUILD_STEPS.map((s, i) => [s.id, i]));
 const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
 
 /* simplified internals of the housing (illustrative, robot frame, mm, z up) */
-function buildInternals() {
+export function buildInternals() {
     const drives = new THREE.Group(), elec = new THREE.Group();
     const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.3, ...o });
     const dark = std('#26292e'), alu = std('#c9cdd2', { metalness: 0.9, roughness: 0.25 }), steel = std('#aeb5bd', { metalness: 0.95, roughness: 0.2 });
