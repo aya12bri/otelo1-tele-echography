@@ -45,6 +45,20 @@ export default function App() {
         addEventListener('scroll', onScroll, { passive: true });
         return () => { ts.forEach(clearTimeout); removeEventListener('scroll', onScroll); };
     }, [pathname]);
+    // the page always opens at the top (no jump back to where it was before a reload)
+    useEffect(() => { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; }, []);
+    // clicking the logo or a menu link of the page already open brings you back to its top
+    useEffect(() => {
+        const onClick = e => {
+            const a = e.target.closest && e.target.closest('a[href]');
+            if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            const u = new URL(a.href, location.href);
+            if (u.origin !== location.origin || u.pathname !== location.pathname || u.hash) return;
+            if (lenis) lenis.scrollTo(0, { duration: 1.2 }); else scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        document.addEventListener('click', onClick);
+        return () => document.removeEventListener('click', onClick);
+    }, []);
     useEffect(() => {
         if (hash) {
             const el = document.querySelector(hash);
