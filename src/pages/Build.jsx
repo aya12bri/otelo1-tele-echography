@@ -5,17 +5,11 @@ import { BUILD_STEPS } from '../data/build.js';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { Heading, Reveal, Card } from '../components/fx.jsx';
+import Anatomy from '../components/Anatomy.jsx';
+import { lenis } from '../App.jsx';
 
 const LAST = BUILD_STEPS.length - 1;
 
-const JOINTS = [
-    ['P1', 'prismatic', 'var(--color-cyan)', 'Slide along x', 'Glisser selon x', '±25 mm', 'Stepper motor', 'Moteur pas à pas'],
-    ['P2', 'prismatic', 'var(--color-cyan)', 'Slide along y', 'Glisser selon y', '±25 mm', 'Stepper motor', 'Moteur pas à pas'],
-    ['R1', 'revolute', 'var(--color-sky)', 'Turn the wrist about the vertical', 'Tourner le poignet autour de la verticale', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
-    ['R2', 'revolute', 'var(--color-violet)', 'Tilt the probe (sets the tilt alone)', 'Incliner la sonde (règle seul l’inclinaison)', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
-    ['R3', 'revolute', 'var(--color-orange)', 'Spin the probe on its axis', 'Faire tourner la sonde sur son axe', '360°', 'Direct-drive motor', 'Moteur à entraînement direct'],
-    ['P3', 'prismatic', 'var(--color-teal)', 'Push the probe (contact force)', 'Appuyer la sonde (force de contact)', '−10 … +20 mm', 'Stepper motor + force sensor', 'Moteur pas à pas + capteur d’effort']
-];
 
 export default function Build() {
     const { lang, t } = useLang();
@@ -43,6 +37,11 @@ export default function Build() {
         const id = setTimeout(() => setStep(s => s + 1), 3400);
         return () => clearTimeout(id);
     }, [playing, step]);
+    const show = id => {
+        const i = BUILD_STEPS.findIndex(b => b.id === id);
+        go(i); setCutaway(!!BUILD_STEPS[i].inside); setExplode(BUILD_STEPS[i].inside ? 0 : 35);
+        if (lenis) lenis.scrollTo(0, { duration: 1.1 }); else scrollTo({ top: 0, behavior: 'smooth' });
+    };
     const go = i => { setPlaying(false); setStep(Math.max(0, Math.min(LAST, i))); };
     useEffect(() => {
         const k = e => {
@@ -99,6 +98,7 @@ export default function Build() {
                             {step === LAST ? t('Start again', 'Recommencer') : t('Add next part', 'Ajouter la suite')}<Icon name="arrow" className="h-4 w-4" />
                         </button>
                         <button className="chip" onClick={() => { setPlaying(false); setStep(LAST); }}>{t('Show all', 'Tout montrer')}</button>
+                        <button className="chip" onClick={() => document.getElementById('anatomie').scrollIntoView({ behavior: 'smooth' })}><Icon name="signal" className="h-3.5 w-3.5" />{t('Sensors & actuators', 'Capteurs et actionneurs')}</button>
                     </div>
                 </div>
 
@@ -117,6 +117,27 @@ export default function Build() {
                 <p className="pointer-events-none absolute bottom-5 left-8 z-10 text-xs text-mute max-lg:hidden">{t('Drag to turn · ← → to change layer', 'Glisser pour tourner · ← → pour changer de couche')}</p>
             </section>
 
+            {/* ---------- anatomy ---------- */}
+            <section id="anatomie" className="scroll-mt-20 border-t border-line py-24">
+                <div className="mx-auto max-w-[1280px] px-6">
+                    <p className="kicker text-violet">{t('Anatomy', 'Anatomie')}</p>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Sensors, actuators and every part', 'Capteurs, actionneurs et chaque pièce')}</Heading>
+                    <Anatomy t={t} lang={lang} onShow={show} />
+                    <Reveal className="mt-14 grid gap-4 md:grid-cols-3">
+                        {[
+                            ['/lab', 'cube', 'Move each joint in the 3D lab', 'Bouger chaque articulation dans le labo 3D'],
+                            ['/robot', 'camera', 'Compare with the real photos', 'Comparer avec les vraies photos'],
+                            ['/singularity', 'alert', 'Why R1 and R3 can line up', 'Pourquoi R1 et R3 peuvent s’aligner']
+                        ].map(([to, ic, en, fr]) => (
+                            <Card as={Link} key={to} to={to} className="hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
+                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
+                                <span className="flex-1 font-medium">{t(en, fr)}</span>
+                                <Icon name="arrow" className="h-4 w-4 text-mute transition-transform group-hover:translate-x-1" />
+                            </Card>
+                        ))}
+                    </Reveal>
+                </div>
+            </section>
             {/* ---------- how the model was made ---------- */}
             <section className="relative border-t border-line py-24">
                 <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
@@ -140,44 +161,6 @@ export default function Build() {
                 </div>
             </section>
 
-            {/* ---------- anatomy ---------- */}
-            <section className="border-t border-line py-24">
-                <div className="mx-auto max-w-[1280px] px-6">
-                    <p className="kicker text-violet">{t('Anatomy', 'Anatomie')}</p>
-                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('Six motors, one chain', 'Six moteurs, une chaîne')}</Heading>
-                    <div className="mt-10 overflow-x-auto rounded-2xl border border-line">
-                        <table className="w-full min-w-[640px] text-left text-sm">
-                            <thead className="bg-fg/[0.04] text-mute">
-                                <tr>{[t('Joint', 'Articulation'), t('Type', 'Type'), t('Role', 'Rôle'), t('Range (model)', 'Course (modèle)'), t('Actuator', 'Actionneur')].map(h => <th key={h} className="mono px-5 py-3 text-[0.68rem] font-normal uppercase tracking-[0.14em]">{h}</th>)}</tr>
-                            </thead>
-                            <tbody className="divide-y divide-line">
-                                {JOINTS.map(([j, type, c, en, fr, range, aen, afr]) => (
-                                    <tr key={j}>
-                                        <td className="px-5 py-3.5"><span className="mono rounded-md px-2 py-1 text-xs font-semibold" style={{ color: c, background: `color-mix(in srgb, ${c} 12%, transparent)` }}>{j}</span></td>
-                                        <td className="px-5 py-3.5 text-soft">{type === 'prismatic' ? t('Prismatic (slide)', 'Prismatique (glissière)') : t('Revolute (rotation)', 'Rotoïde (rotation)')}</td>
-                                        <td className="px-5 py-3.5 text-fg">{t(en, fr)}</td>
-                                        <td className="mono px-5 py-3.5 text-soft">{range}</td>
-                                        <td className="px-5 py-3.5 text-soft">{t(aen, afr)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    <Reveal className="mt-8 grid gap-4 md:grid-cols-3">
-                        {[
-                            ['/lab', 'cube', 'Move each joint in the 3D lab', 'Bouger chaque articulation dans le labo 3D'],
-                            ['/robot', 'camera', 'Compare with the real photos', 'Comparer avec les vraies photos'],
-                            ['/singularity', 'alert', 'Why R1 and R3 can line up', 'Pourquoi R1 et R3 peuvent s’aligner']
-                        ].map(([to, ic, en, fr]) => (
-                            <Card as={Link} key={to} to={to} className="hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">
-                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span>
-                                <span className="flex-1 font-medium">{t(en, fr)}</span>
-                                <Icon name="arrow" className="h-4 w-4 text-mute transition-transform group-hover:translate-x-1" />
-                            </Card>
-                        ))}
-                    </Reveal>
-                </div>
-            </section>
         </main>
     );
 }
