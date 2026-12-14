@@ -3,13 +3,14 @@ import { Link, useSearchParams } from 'react-router';
 import { lenis } from '../App.jsx';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
+import { IllProblem, IllPeople, IllLoop, IllNetwork } from '../components/Illustrations.jsx';
 
 /* "Understand in 2 minutes": the 5 parts of the story as full-screen slides.
    Change slide with the arrows on the sides of the page, the keyboard (← →) or a swipe. */
 
 const SLIDES = [
     {
-        img: '/img/home/link.webp', icon: 'alert',
+        ill: IllProblem, icon: 'alert',
         en: 'The problem', fr: 'Le problème',
         len: 'Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.',
         lfr: 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.',
@@ -21,7 +22,7 @@ const SLIDES = [
         ken: 'The idea: move the expert’s hand, not the patient.', kfr: 'L’idée : faire voyager la main de l’expert, pas le patient.'
     },
     {
-        img: '/img/home/split.webp', icon: 'users',
+        ill: IllPeople, icon: 'users',
         en: 'Who does what', fr: 'Qui fait quoi',
         len: 'Three people. Only one is a specialist, and they are not in the room.',
         lfr: 'Trois personnes. Une seule est spécialiste, et elle n’est pas dans la salle.',
@@ -32,7 +33,7 @@ const SLIDES = [
         ]
     },
     {
-        img: '/img/home/room.webp', icon: 'hand',
+        ill: IllLoop, icon: 'hand',
         en: 'How it works', fr: 'Comment ça marche',
         len: 'A loop that repeats many times per second, for the whole exam.',
         lfr: 'Une boucle qui se répète plusieurs fois par seconde, pendant tout l’examen.',
@@ -47,7 +48,7 @@ const SLIDES = [
         kfr: 'En même temps, un appel vidéo permet à l’expert de parler au patient et de guider l’infirmière.'
     },
     {
-        img: '/img/home/expert.webp', icon: 'satellite',
+        ill: IllNetwork, icon: 'satellite',
         en: 'The connection', fr: 'La connexion',
         len: 'The two rooms are linked by a network. Gestures go one way, images come back the other way.',
         lfr: 'Les deux salles sont reliées par un réseau. Les gestes partent dans un sens, les images reviennent dans l’autre.',
@@ -55,7 +56,7 @@ const SLIDES = [
         ken: 'The longer the delay, the more slowly the expert moves.', kfr: 'Plus le délai est long, plus l’expert bouge lentement.'
     },
     {
-        img: '/img/home/robot.webp', icon: 'robot',
+        img: '/img/photo-side.webp', photo: true, icon: 'robot',
         en: 'The robot', fr: 'Le robot',
         len: 'OTELO 1 sits on the patient’s belly. Six motors tilt, turn and press the probe.',
         lfr: 'OTELO 1 est posé sur le ventre du patient. Six moteurs inclinent, tournent et appuient la sonde.',
@@ -159,8 +160,10 @@ export default function Understand() {
                         </div>
 
                         <figure className={`relative overflow-hidden rounded-[1.75rem] border border-line shadow-2xl transition-all duration-700 max-md:order-first ${k === i ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
-                            <img src={s.img} alt="" loading={k === start ? 'eager' : 'lazy'} decoding="async" className="aspect-[4/3] w-full object-cover max-md:aspect-[16/10]" />
-                            <span className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-xl bg-ink/70 text-cyan backdrop-blur"><Icon name={s.icon} className="h-5 w-5" /></span>
+                            {s.ill
+                                ? <div className="aspect-[4/3] w-full bg-fg/[0.03] p-2 backdrop-blur-xl max-md:aspect-[16/12]"><s.ill t={t} /></div>
+                                : <img src={s.img} alt={t('The real OTELO 1 robot, in the lab', 'Le vrai robot OTELO 1, au labo')} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover max-md:aspect-[16/10]" />}
+                            {s.photo && <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/75 px-3 py-1 text-xs font-medium backdrop-blur">{t('The real robot', 'Le vrai robot')}</figcaption>}
                         </figure>
                     </section>
                 ))}
