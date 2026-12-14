@@ -6,6 +6,7 @@ import { makePerson, lyingPerson, sit } from './people.js';
 import { human, ik, lieDown, sitDown, relaxArms, holdRobot } from './humans.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const FINGER_CURL = -0.95;
 const at = (o, p) => { for (const k in p) o[k].copy(p[k]); return o; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o });
 const shadow = m => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -347,13 +348,18 @@ export function buildMission({ low = false, ultrasound } = {}) {
     expert.root.position.z = -0.1; expert.root.rotation.y = Math.PI; chair.add(expert.root);
     doctor.armR.sh.rotation.set(-1.15, 0, -0.15); doctor.armR.el.rotation.x = -0.55;
     doctor.armL.sh.rotation.set(-1.0, 0, 0.2); doctor.armL.el.rotation.x = -0.7;
+    // the fake probe: shaped like a real one, held in the expert's fist (origin = middle of the grip)
     const fictive = new THREE.Group(); group.add(fictive);
-    const fp = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 10), std('#4f545c')));
-    fp.position.y = 0.08; fictive.add(fp);
-    const fpTip = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: '#4de8ff', toneMapped: false }));
-    fictive.add(fpTip);
+    const fpGrip = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.09, 4, 12), std('#e9ecef', { roughness: 0.45 })));
+    fictive.add(fpGrip);
+    const fpHead = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.028), std('#3a4048', { roughness: 0.5 })));
+    fpHead.position.y = -0.085; fictive.add(fpHead);
+    const fpTip = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.008, 0.024), new THREE.MeshBasicMaterial({ color: '#4de8ff', toneMapped: false }));
+    fpTip.position.y = -0.112; fictive.add(fpTip);
+    const fpCable = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 6), std('#2a2d31'));
+    fpCable.position.y = 0.075; fpCable.scale.y = 0.4; fictive.add(fpCable);
     const fpBase = boxM(0.2, 0.04, 0.16, std('#2a2d31'));
-    room.add(fpBase); fpBase.position.set(0.17, 0.8, -0.86);
+    room.add(fpBase); fpBase.position.set(0.2, 0.8, -0.76);
 
     /* ---------- other places with no specialist and no ground network: a ship at sea, a mountain post ---------- */
     const islandParts = [island, lagoon, foam, foam2];
@@ -496,6 +502,16 @@ export function buildMission({ low = false, ultrasound } = {}) {
     anchors.groundLabel = new THREE.Object3D(); anchors.groundLabel.position.set(-2, 7.3, -4); group.add(anchors.groundLabel);
 
     /* ---------- per-frame update ---------- */
+    // the expert's right hand closes around the probe (biped finger bones bend around their local z)
+    let fingerRest = null;
+    const qz = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+    function curlFingers(B) {
+        const names = [1, 2, 3, 4].flatMap(f => ['', '1', '2'].map(k => `RFinger${f}${k}`)).filter(n => B[n]);
+        const thumb = ['RFinger0', 'RFinger01', 'RFinger02'].filter(n => B[n]);
+        if (!fingerRest) fingerRest = new Map([...names, ...thumb].map(n => [n, B[n].quaternion.clone()]));
+        names.forEach((n, i) => B[n].quaternion.copy(fingerRest.get(n)).multiply(qz.setFromAxisAngle(Z, FINGER_CURL * (i % 3 ? 1.15 : 0.9))));
+        thumb.forEach((n, i) => B[n].quaternion.copy(fingerRest.get(n)).multiply(qz.setFromAxisAngle(Z, i ? FINGER_CURL * 0.9 : 0)));
+    }
     const handPos = new THREE.Vector3(), handT = new THREE.Vector3(), poleT = new THREE.Vector3();
     // the nurse holds the robot only once it is on the belly; before that she stands, arms down
     let nurseHold = 1, lastT = 0;
@@ -539,16 +555,21 @@ export function buildMission({ low = false, ultrasound } = {}) {
         doctor.armR.sh.rotation.z = -0.15 + Math.cos(g.phi) * g.theta * 0.25;
         if (expert.ready) {
             const B = expert.bones;
-            room.localToWorld(handT.set(0.17 + Math.sin(g.phi) * g.theta * 0.06, 0.9, -0.84 + Math.cos(g.phi) * g.theta * 0.06));
-            room.localToWorld(poleT.set(0.6, 0.4, 0.2));
+            // right hand: a fist around the probe's grip; the probe tilts with the gesture
+            room.localToWorld(handT.set(0.2 + Math.sin(g.phi) * g.theta * 0.05, 0.99, -0.74 + Math.cos(g.phi) * g.theta * 0.05));
+            room.localToWorld(poleT.set(0.7, 0.4, 0.2));
             ik(B.RUpperArm, B.RForearm, B.RHand, handT, poleT);
-            room.localToWorld(handT.set(-0.2, 0.8, -0.9)); room.localToWorld(poleT.set(-0.6, 0.4, 0.2));
+            room.localToWorld(handT.set(-0.25, 0.81, -0.86)); room.localToWorld(poleT.set(-0.6, 0.4, 0.2));
             ik(B.LUpperArm, B.LForearm, B.LHand, handT, poleT);
-            B.RHand.getWorldPosition(handPos);
+            curlFingers(B);
+            // the grip sits inside the fist: between the knuckles and the curled finger tips
+            B.RFinger2.getWorldPosition(handPos);
+            B.RFinger22.getWorldPosition(poleT);
+            handPos.lerp(poleT, 0.5);
         } else doctor.armR.hand.getWorldPosition(handPos);
-        fictive.position.copy(handPos).add(V(0, expert.ready ? -0.03 : -0.06, 0));
+        fictive.position.copy(handPos);
         fictive.rotation.set(0, 0, 0);
-        fictive.rotateY(g.phi); fictive.rotateX(g.theta * 0.8);
+        fictive.rotateY(g.phi); fictive.rotateX(g.theta * 0.6);
         // breathing patient, idle assistant
         patient.spine.scale.z = 1 + Math.sin(t * 1.4) * 0.015;
         assistant.head.rotation.y = Math.sin(t * 0.3) * 0.15;

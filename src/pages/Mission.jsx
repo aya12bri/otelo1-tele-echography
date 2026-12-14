@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import MissionStage, { NETS } from '../three/MissionStage.jsx';
-import GestureChain, { ChainCard } from '../components/GestureChain.jsx';
+import GestureChain from '../components/GestureChain.jsx';
 import { createUltrasound } from '../three/ultrasound.js';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
@@ -254,11 +254,6 @@ export default function Mission() {
                     </div>
                     {playing && <div className="mt-2 h-0.5 w-full overflow-hidden rounded bg-fg/10"><div key={step} className="h-full bg-cyan" style={{ animation: `grow ${AUTO_MS}ms linear both` }} /></div>}
                 </div>
-
-                {/* during the exam: the same gesture drawn as the kinematic chain */}
-                {S.exam && split && <div className="absolute bottom-6 right-6 z-10 w-[240px] max-md:hidden" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                    <ChainCard sim={sim} t={t} />
-                </div>}
 
                 {/* all the steps, in order (large screens) */}
                 <nav aria-label={t('Steps', 'Étapes')} className={`absolute right-6 top-36 z-10 hidden w-[290px] transition-opacity duration-300 ${split ? 'pointer-events-none opacity-0' : 'xl:block'}`}>
