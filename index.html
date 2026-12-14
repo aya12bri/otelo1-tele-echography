@@ -24,6 +24,17 @@
 </head>
 <body>
     <div id="root"></div>
+    <script>
+        // If the app code fails to load (e.g. opened during a deploy), reload once instead of staying blank.
+        setTimeout(function () {
+            var r = document.getElementById('root');
+            if (r && !r.firstChild) {
+                var k = 'otelo-boot-reload', last = +(sessionStorage.getItem(k) || 0);
+                if (Date.now() - last > 30000) { sessionStorage.setItem(k, Date.now()); location.reload(); }
+                else r.innerHTML = '<p style="font:16px system-ui;text-align:center;margin-top:40vh">The page did not load. <a href="/" onclick="location.reload(true);return false">Reload</a></p>';
+            }
+        }, 9000);
+    </script>
     <noscript>OTELO 1 needs JavaScript for its 3D views.</noscript>
     <script type="module" src="/src/main.jsx"></script>
 </body>
