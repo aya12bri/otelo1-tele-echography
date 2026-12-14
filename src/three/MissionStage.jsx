@@ -88,6 +88,7 @@ function World({ sim, ultrasound, low, onFrame }) {
         const gq = animStep('exam', t, robot.state.q);
         const rq = animStep('exam', Math.max(0, t - lat), robot.state.q);
         const iq = animStep('exam', Math.max(0, t - 2 * lat), robot.state.q);
+        sim.gq = gq; sim.rq = rq;                 // for the kinematic chain drawn over the scene
         const gesture = K.probeDirection(gq, K.ALPHA);
         robot.group.visible = sim.robotOn;
         if (sim.robotOn) {

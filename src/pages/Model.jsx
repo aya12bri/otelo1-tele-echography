@@ -136,7 +136,7 @@ export default function Model() {
                         {/* the kinematic chain (like the textbook figure) and the 3D robot: one big, the other small */}
                         <div className={`absolute transition-all duration-500 ${mode === 'chain' ? 'inset-0 pb-12 pt-12' : 'pointer-events-none inset-0 opacity-0'}`}>
                             <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t} workspace={part === 'ws'}
-                                ghost={solo !== null ? SOLO_BASE : null} trail={trail} fan={part === 'try'} viewTo={solo !== null ? SOLO[solo].view : VIEW_DEFAULT} />
+                                ghost={solo !== null ? SOLO_BASE : null} wide={solo !== null} trail={trail} fan={part === 'try'} viewTo={solo !== null ? SOLO[solo].view : VIEW_DEFAULT} />
                             {solo !== null && <div className="pointer-events-none absolute inset-x-3 bottom-14 z-10 md:inset-x-4">
                                 <div className="glass-strong mx-auto max-w-md rounded-2xl px-4 py-2.5 text-center text-sm">
                                     <b style={{ color: JOINT_COLORS[solo] }}>{t('Only ', 'Seule ')}{NAMES[solo]}{t(' moves', ' bouge')}</b>
@@ -575,7 +575,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover, solo, setSol
             lead={t('On the right, the robot drawn as its kinematic chain, like in the papers. First watch each motion alone; then move the joints yourself; then let the inverse model (MGI) find them for you.', 'À droite, le robot dessiné comme sa chaîne cinématique, comme dans les articles. D’abord, regardez chaque mouvement seul ; puis bougez les liaisons vous-même ; enfin, laissez le modèle inverse (MGI) les trouver pour vous.')}>
             {/* step 0: see each motion alone, on the simplified schema */}
             <Box title={<Step n="1">{t('See each motion alone', 'Voir chaque mouvement seul')}</Step>}>
-                <p className="mb-3 text-sm text-soft">{t('Pick a joint: only this one moves, on the kinematic chain, with the best view. Dashed: the start pose. Blue line: path of the probe.', 'Choisissez une liaison : elle seule bouge, sur la chaîne cinématique, avec la meilleure vue. En pointillés : la pose de départ. Trait bleu : le chemin de la sonde.')}</p>
+                <p className="mb-3 text-sm text-soft">{t('Pick a joint: only this one moves, on the kinematic chain, with the best view. Blue dashes: the start pose. Cyan line: path of the probe.', 'Choisissez une liaison : elle seule bouge, sur la chaîne cinématique, avec la meilleure vue. Tirets bleus : la pose de départ. Trait cyan : le chemin de la sonde.')}</p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {NAMES.map((n, j) => (
                         <button key={n} onClick={() => setSolo(solo === j ? null : j)} aria-pressed={solo === j}

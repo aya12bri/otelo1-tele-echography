@@ -78,7 +78,7 @@ function buildScene(q, al) {
     return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J, dh };
 }
 
-export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f, ghost = null, trail = null, fan = false, viewTo = null, workspace = false }) {
+export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f, ghost = null, trail = null, fan = false, viewTo = null, workspace = false, wide = false }) {
     const [view, setView] = useState({ az: -0.62, el: 0.42 });
     // glide to a requested view (top, side...) so a single motion is easy to see
     useEffect(() => {
@@ -126,7 +126,7 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
 
     const pts = [];
     // while one joint moves alone (ghost shown) the frame must hold every pose of the wrist
-    const BX = ghost ? 125 : 72, BY = ghost ? 125 : 55;
+    const BX = wide ? 125 : 72, BY = wide ? 125 : 55;
     for (const x of [-BX, BX]) for (const y of [Math.min(YR - 6, -BY), BY]) for (const zz of [-35, HB + 30]) pts.push(P([x, y, zz]));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const pad = 8, vb = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad];
@@ -166,9 +166,6 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
                         <path d={line(rim)} fill="color-mix(in srgb, #10b981 10%, transparent)" stroke="#10b981" strokeWidth="1.6" />
                     </>; })()}
             </g>}
-            {/* ghost of the starting pose */}
-            {ghostScene && ghostScene.links.map((l, i) => <path key={'g' + i} d={line(l.pts)} fill="none" stroke="var(--color-fg)" strokeOpacity=".22" strokeWidth={l.probe ? 2 : 3} strokeDasharray="5 4" strokeLinecap="round" />)}
-            {ghostScene && ghostScene.anchors.map((p, j) => { const s = P(p); return <circle key={'ga' + j} cx={s[0]} cy={s[1]} r="5" fill="none" stroke={CHAIN_COLORS[j]} strokeOpacity=".5" strokeDasharray="2 2" />; })}
             {/* path followed by the top of the probe */}
             {trail && trail.length > 1 && <path d={line(trail)} fill="none" stroke="var(--color-cyan)" strokeWidth="2" strokeOpacity=".8" strokeLinecap="round" strokeLinejoin="round" />}
             {/* the ultrasound image plane: shows the spin of R3 */}
@@ -184,6 +181,9 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
                     stroke={hl === f.j ? 'var(--color-fg)' : 'rgb(0 0 0 / .35)'} strokeWidth={hl === f.j ? 1.2 : 0.5} strokeLinejoin="round"
                     onPointerEnter={onHover ? () => onHover(f.j) : undefined} onPointerLeave={onHover ? () => onHover(-1) : undefined} />
             ))}
+            {/* ghost of the starting pose */}
+            {ghostScene && ghostScene.links.map((l, i) => <path key={'g' + i} d={line(l.pts)} fill="none" stroke="#0ea5e9" strokeOpacity=".75" strokeWidth={l.probe ? 2.4 : 3} strokeDasharray="6 4" strokeLinecap="round" />)}
+            {ghostScene && ghostScene.anchors.map((p, j) => { const s = P(p); return <circle key={'ga' + j} cx={s[0]} cy={s[1]} r="6" fill="none" stroke="#0ea5e9" strokeOpacity=".8" strokeDasharray="2 2" />; })}
             {/* the fixed point */}
             <circle cx={c2[0]} cy={c2[1]} r="4" fill="#ef4444" stroke="#fff" strokeWidth="1" />
             <text x={c2[0] - 8} y={c2[1] + 15} fontSize="10" fontWeight="700" fill="#ef4444" textAnchor="end">RCM</text>
