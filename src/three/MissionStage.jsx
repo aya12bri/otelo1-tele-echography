@@ -73,10 +73,10 @@ function World({ sim, ultrasound, low, onFrame }) {
     const { gl, scene } = useThree();
     useEffect(() => {
         // compile every material once, robot included, so nothing freezes when it first appears
-        const v = robot.group.visible;
-        robot.group.visible = true;
+        const v = robot.group.visible, pl = world.place;
+        robot.group.visible = true; world.setPlace('all');
         try { gl.compile(scene, camera); } catch { /* ignore */ }
-        robot.group.visible = v;
+        robot.group.visible = v; world.setPlace(pl);
     }, [gl, scene, camera, world, robot]);
     useEffect(() => { world.setTheme(theme); robot.setTheme(theme); }, [theme, world, robot]);
     useEffect(() => {
@@ -102,6 +102,7 @@ function World({ sim, ultrasound, low, onFrame }) {
         const iq = animStep('exam', Math.max(0, t - 2 * lat), robot.state.q);
         sim.gq = gq; sim.rq = rq;                 // for the kinematic chain drawn over the scene
         const gesture = K.probeDirection(gq, K.ALPHA);
+        if (sim.place && world.place !== sim.place) world.setPlace(sim.place);
         robot.group.visible = sim.robotOn;
         if (sim.robotOn) {
             robot.setQ(sim.exam ? rq : [0, 0, 0, Math.PI, 0, 0]);

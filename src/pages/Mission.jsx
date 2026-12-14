@@ -10,13 +10,11 @@ import { Heading, Reveal, Card } from '../components/fx.jsx';
 const STEPS = [
     {
         shot: 'overview', link: false, robot: false, exam: false, labels: ['island', 'hospital', 'satLabel'],
-        en: ['A patient, far from any specialist', 'Here he lives on an island. It could be a ship at sea, a mountain village or a desert: anywhere with no specialist and no ground network.'],
-        fr: ['Un patient, loin de tout spécialiste', 'Ici, il vit sur une île. Ça pourrait être un bateau en mer, un village de montagne ou un désert : partout où il n’y a ni spécialiste ni réseau terrestre.']
+        en: ['A patient, far from any specialist', null], fr: ['Un patient, loin de tout spécialiste', null], dyn: ['', 'intro']
     },
     {
         shot: 'arrive', link: false, robot: false, exam: false, labels: ['island'],
-        en: ['He comes to the health post', 'A small clinic with a nurse, but no sonographer.'],
-        fr: ['Il vient au poste de santé', 'Un petit centre avec une infirmière, mais pas d’échographiste.']
+        en: [null, null], fr: [null, null], dyn: ['come', 'comeTxt']
     },
     {
         shot: 'post', link: false, robot: false, exam: false, labels: ['patient', 'assistant', 'relative'],
@@ -40,8 +38,8 @@ const STEPS = [
     },
     {
         shot: 'link', split: true, link: true, robot: true, exam: true, labels: [], active: 1,
-        en: ['The expert moves a fake probe', 'Each hand movement is sent to the island.'],
-        fr: ['L’expert bouge une fausse sonde', 'Chaque mouvement de la main part vers l’île.']
+        en: ['The expert moves a fake probe', 'Each hand movement is sent to the patient.'],
+        fr: ['L’expert bouge une fausse sonde', 'Chaque mouvement de la main part vers le patient.']
     },
     {
         shot: 'link', split: true, link: true, robot: true, exam: true, labels: [], active: 0,
@@ -65,13 +63,12 @@ const STEPS = [
     },
     {
         shot: 'final', link: true, robot: true, exam: true, labels: ['island', 'hospital', 'satLabel', 'groundLabel'],
-        en: ['Diagnosis, no travel', 'Nobody took a boat. Only the data travelled.'],
-        fr: ['Diagnostic, sans voyage', 'Personne n’a pris le bateau. Seules les données ont voyagé.']
+        en: ['Diagnosis, no travel', null], fr: ['Diagnostic, sans voyage', null], dyn: ['', 'end']
     }
 ];
 
 const LABELS = {
-    island: ['Island health post', 'Poste de santé insulaire', 'var(--color-teal)'],
+    island: [null, null, 'var(--color-teal)'],
     hospital: ['Expert hospital', 'Hôpital expert', 'var(--color-sky)'],
     patient: ['Patient', 'Patient', 'var(--color-amber)'],
     assistant: ['Nurse (not a sonographer)', 'Infirmière (pas échographiste)', 'var(--color-teal)'],
@@ -85,6 +82,28 @@ const LABELS = {
 
 const AUTO_MS = 11000;
 
+/* where the patient is: anywhere with no specialist and no ground network */
+const WHERE_TO = {
+    island: {
+        ic: 'island', btn: ['Island', 'Île'], at: ['On the island', 'Sur l’île'], post: ['Island health post', 'Poste de santé insulaire'],
+        intro: ['He lives on an island. The nearest expert is hundreds of km away, across the sea.', 'Il vit sur une île. L’expert le plus proche est à des centaines de km, de l’autre côté de la mer.'],
+        come: ['He comes to the health post', 'Il vient au poste de santé'], comeTxt: ['A small clinic with a nurse, but no sonographer.', 'Un petit centre avec une infirmière, mais pas d’échographiste.'],
+        end: ['Nobody took a boat. Only the data travelled.', 'Personne n’a pris le bateau. Seules les données ont voyagé.']
+    },
+    ship: {
+        ic: 'ship', btn: ['Ship', 'Bateau'], at: ['On the ship', 'Sur le bateau'], post: ['Ship’s sick bay', 'Infirmerie du bateau'],
+        intro: ['He is a sailor, days away from any port. At sea there is no 4G: only the satellite.', 'Il est marin, à des jours de tout port. En mer, pas de 4G : seulement le satellite.'],
+        come: ['He goes to the sick bay', 'Il va à l’infirmerie'], comeTxt: ['The ship has a nurse on board, but no sonographer.', 'Le bateau a une infirmière à bord, mais pas d’échographiste.'],
+        end: ['The ship did not turn back. Only the data travelled.', 'Le bateau n’a pas fait demi-tour. Seules les données ont voyagé.']
+    },
+    mountain: {
+        ic: 'mountain', btn: ['Mountain', 'Montagne'], at: ['In the mountains', 'À la montagne'], post: ['Mountain health post', 'Poste de santé de montagne'],
+        intro: ['He lives in a mountain village. The road to the hospital takes hours, and is often closed by snow.', 'Il vit dans un village de montagne. La route vers l’hôpital prend des heures, et la neige la ferme souvent.'],
+        come: ['He comes to the health post', 'Il vient au poste de santé'], comeTxt: ['A small clinic with a nurse, but no sonographer.', 'Un petit centre avec une infirmière, mais pas d’échographiste.'],
+        end: ['Nobody drove down the mountain. Only the data travelled.', 'Personne n’a descendu la montagne. Seules les données ont voyagé.']
+    }
+};
+
 /* the 12 steps, grouped in 4 phases, and where each one happens */
 const PHASES = [
     { en: 'Arrival', fr: 'L’arrivée', steps: [0, 1, 2, 3], ic: 'island' },
@@ -95,9 +114,9 @@ const PHASES = [
 const phaseOf = i => PHASES.findIndex(p => p.steps.includes(i));
 const WHERE = ['both', 'island', 'island', 'island', 'both', 'both', 'hospital', 'island', 'hospital', 'hospital', 'island', 'both'];
 const PLACE = {
-    island: ['island', 'teal', 'On the island', 'Sur l’île'],
+    island: ['island', 'teal', null, null],
     hospital: ['hospital', 'sky', 'At the hospital', 'À l’hôpital'],
-    both: ['satellite', 'cyan', 'Island + hospital', 'Île + hôpital']
+    both: ['satellite', 'cyan', 'Patient + hospital', 'Patient + hôpital']
 };
 const tint = c => ({ color: `var(--color-${c})`, background: `color-mix(in srgb, var(--color-${c}) 12%, transparent)` });
 
@@ -109,6 +128,9 @@ export default function Mission() {
     const sim = useMemo(() => ({ step: 0, shot: 'overview', net: 'sat', linkOn: false, robotOn: false, exam: false, flying: true, revealT0: null, labels: new Map(), labelsOn: [] }), []);
     const [step, setStep] = useState(0);
     const [net, setNet] = useState('sat');
+    const [place, setPlace] = useState('island');
+    const W = WHERE_TO[place];
+    const text = (st, k) => st.dyn && st.dyn[k] ? W[st.dyn[k]][L === 'fr' ? 1 : 0] : st[L][k];
     const [playing, setPlaying] = useState(true);
     const inset = useRef();
     const clock = useRef(0);
@@ -124,6 +146,13 @@ export default function Mission() {
         const b = setTimeout(() => setDip(false), 520);
         return () => { clearTimeout(a); clearTimeout(b); };
     }, [want, split, sim]);
+
+    const choosePlace = p => {
+        if (p === place) return;
+        setDip(true);
+        setTimeout(() => { sim.place = p; setPlace(p); }, 260);
+        setTimeout(() => setDip(false), 560);
+    };
 
     useEffect(() => {
         sim.step = step; sim.shot = S.shot; sim.flying = true;
@@ -165,20 +194,28 @@ export default function Mission() {
             <section className="relative h-[100svh] min-h-[620px] overflow-hidden" aria-label={t('Simulation', 'Simulation')}>
                 <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} split={split} className="absolute inset-0" />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] bg-ink transition-opacity duration-[260ms] ease-in-out" style={{ opacity: dip ? 1 : 0 }} />
-                {split && <SplitOverlay t={t} net={net} active={S.active ?? -1} />}
+                {split && <SplitOverlay t={t} W={W} net={net} active={S.active ?? -1} />}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {Object.entries(LABELS).map(([k, [en, fr, c, flip]]) => (
                         <div key={k} className={flip ? 'callout flip' : 'callout'} style={{ '--c': c, opacity: 0 }} ref={el => { if (el) sim.labels.set(k, el); else sim.labels.delete(k); }}>
                             <span className="dot" /><span className="leader" />
-                            <span className="tag glass rounded-lg px-3 py-1.5 text-xs font-medium text-fg">{L === 'fr' ? fr : en}</span>
+                            <span className="tag glass rounded-lg px-3 py-1.5 text-xs font-medium text-fg">{k === 'island' ? t(...W.post) : (L === 'fr' ? fr : en)}</span>
                         </div>
                     ))}
                 </div>
 
-                {/* network choice */}
-                <div className="absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+                {/* where the patient is + network choice */}
+                <div className="absolute inset-x-0 top-20 z-10 flex flex-wrap justify-center gap-2 px-4">
+                    <div className="glass-strong inline-flex rounded-full p-1" role="group" aria-label={t('Where is the patient?', 'Où est le patient ?')}>
+                        {Object.entries(WHERE_TO).map(([k, w]) => (
+                            <button key={k} onClick={() => choosePlace(k)} aria-pressed={place === k}
+                                className={`rounded-full px-4 py-2 text-[0.8rem] font-medium transition-colors max-sm:px-3 max-sm:text-[0.7rem] ${place === k ? 'bg-fg text-ink' : 'text-soft hover:text-fg'}`}>
+                                {t(...w.btn)}
+                            </button>
+                        ))}
+                    </div>
                     <div className="glass-strong inline-flex rounded-full p-1" role="group" aria-label={t('Network', 'Réseau')}>
-                        {[['sat', 'satellite', 'Remote island · satellite', 'Île isolée · satellite'], ['ground', 'signal', 'Reachable area · 4G / fibre', 'Zone couverte · 4G / fibre']].map(([k, ic, en, fr]) => (
+                        {[['sat', 'satellite', 'Satellite', 'Satellite'], ['ground', 'signal', 'If there were 4G / fibre', 'S’il y avait la 4G / fibre']].map(([k, ic, en, fr]) => (
                             <button key={k} onClick={() => setNet(k)} aria-pressed={net === k}
                                 className={`flex items-center gap-2 rounded-full px-4 py-2 text-[0.8rem] font-medium transition-colors max-sm:px-3 max-sm:text-[0.7rem] ${net === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>
                                 <Icon name={ic} className="h-4 w-4 max-sm:hidden" />{t(en, fr)}
@@ -193,10 +230,10 @@ export default function Mission() {
                         <div className="flex flex-wrap items-center gap-2 text-[0.78rem] font-medium">
                             <span className="rounded-full bg-cyan px-2.5 py-1 text-on-accent">{t('Step', 'Étape')} {step + 1} / {STEPS.length}</span>
                             <span className="rounded-full px-2.5 py-1" style={tint('cyan')}>{t(PHASES[phaseOf(step)].en, PHASES[phaseOf(step)].fr)}</span>
-                            {(() => { const [ic, c, en, fr] = PLACE[WHERE[step]]; return <span className="flex items-center gap-1.5 rounded-full px-2.5 py-1" style={tint(c)}><Icon name={ic} className="h-3.5 w-3.5" />{t(en, fr)}</span>; })()}
+                            {(() => { const [ic, c, en, fr] = PLACE[WHERE[step]]; if (WHERE[step] === 'island') return <span className="flex items-center gap-1.5 rounded-full px-2.5 py-1" style={tint(c)}><Icon name={W.ic} className="h-3.5 w-3.5" />{t(...W.at)}</span>; return <span className="flex items-center gap-1.5 rounded-full px-2.5 py-1" style={tint(c)}><Icon name={ic} className="h-3.5 w-3.5" />{t(en, fr)}</span>; })()}
                         </div>
-                        <h1 className="mt-2 font-display text-[clamp(1.3rem,2.4vw,1.75rem)] font-semibold leading-tight">{S[L][0]}</h1>
-                        <p className="mt-2.5 text-[0.92rem] leading-relaxed text-soft max-sm:text-[0.84rem]">{S[L][1]}</p>
+                        <h1 className="mt-2 font-display text-[clamp(1.3rem,2.4vw,1.75rem)] font-semibold leading-tight">{text(S, 0)}</h1>
+                        <p className="mt-2.5 text-[0.92rem] leading-relaxed text-soft max-sm:text-[0.84rem]">{text(S, 1)}</p>
                     </div>
                     <div className="mt-3 flex items-center gap-2">
                         <button className="chip h-10 w-10 justify-center p-0 disabled:opacity-40" onClick={() => { setPlaying(false); go(step - 1); }} disabled={step === 0} aria-label={t('Previous step', 'Étape précédente')}><Icon name="arrowL" className="h-4 w-4" /></button>
@@ -233,7 +270,7 @@ export default function Mission() {
                                     <button key={i} onClick={() => { setPlaying(false); go(i); }} aria-current={i === step ? 'step' : undefined}
                                         className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[0.82rem] leading-snug transition-colors ${i === step ? 'bg-cyan/15 font-semibold text-fg' : i < step ? 'text-soft hover:bg-fg/5' : 'text-mute hover:bg-fg/5 hover:text-soft'}`}>
                                         <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.66rem] font-semibold ${i === step ? 'bg-cyan text-on-accent' : i < step ? 'bg-cyan/25 text-cyan' : 'border border-fg/20'}`}>{i < step ? <Icon name="check" className="h-3 w-3" /> : i + 1}</span>
-                                        {STEPS[i][L][0]}
+                                        {text(STEPS[i], 0)}
                                     </button>
                                 ))}
                             </div>
@@ -321,9 +358,9 @@ export default function Mission() {
 }
 
 /* captions for the split screen + the link between the two rooms */
-function SplitOverlay({ t, net, active }) {
+function SplitOverlay({ t, W, net, active }) {
     const sat = net === 'sat';
-    const who = [t('Island: the nurse and OTELO 1', 'Île : l’infirmière et OTELO 1'), t('Hospital: the expert', 'Hôpital : l’expert')];
+    const who = [`${t(...W.btn)}${t(': ', ' : ')}${t('the nurse and OTELO 1', 'l’infirmière et OTELO 1')}`, t('Hospital: the expert', 'Hôpital : l’expert')];
     return (
         <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
             <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-fg/30 max-md:inset-x-0 max-md:inset-y-auto max-md:top-1/2 max-md:h-px max-md:w-full max-md:translate-x-0" />

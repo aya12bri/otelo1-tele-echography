@@ -355,6 +355,107 @@ export function buildMission({ low = false, ultrasound } = {}) {
     const fpBase = boxM(0.2, 0.04, 0.16, std('#2a2d31'));
     room.add(fpBase); fpBase.position.set(0.17, 0.8, -0.86);
 
+    /* ---------- other places with no specialist and no ground network: a ship at sea, a mountain post ---------- */
+    const islandParts = [island, lagoon, foam, foam2];
+    const coastParts = [beach, sfoam, shallow];
+    const ship = new THREE.Group(); ship.position.set(ISLAND.x, 0, ISLAND.z); group.add(ship);
+    {
+        const hullShape = new THREE.Shape();
+        hullShape.moveTo(-8.2, -3.1); hullShape.lineTo(4.6, -3.1);
+        hullShape.quadraticCurveTo(8.4, -3.0, 10.2, 0); hullShape.quadraticCurveTo(8.4, 3.0, 4.6, 3.1);
+        hullShape.lineTo(-8.2, 3.1); hullShape.quadraticCurveTo(-8.9, 0, -8.2, -3.1);
+        const ext = (depth, sc = 1) => {
+            const g = new THREE.ExtrudeGeometry(hullShape, { depth, bevelEnabled: false, curveSegments: low ? 10 : 20 });
+            g.rotateX(-Math.PI / 2); g.scale(sc, 1, sc); return g;
+        };
+        const deckMat = themedMat('#6f6a61', '#b9a588', { roughness: 0.9 });
+        const hullMat = std('#eef1f2', { roughness: 0.5 });
+        const hull = shadow(new THREE.Mesh(ext(2.6), [deckMat, hullMat])); hull.position.y = -1.4; ship.add(hull);
+        const stripe = new THREE.Mesh(ext(0.16, 1.004), std('#1f4f8f', { roughness: 0.5 })); stripe.position.y = 0.72; ship.add(stripe);
+        const bottom = new THREE.Mesh(ext(0.45, 1.004), std('#9a2f28', { roughness: 0.7 })); bottom.position.y = -0.3; ship.add(bottom);
+        // railing along the deck edge
+        const steel = std('#c7ccd1', { metalness: 0.6, roughness: 0.35 });
+        const edge = hullShape.getSpacedPoints(low ? 48 : 72).map(p => V(p.x * 0.985, 2.05, -p.y * 0.985));
+        edge.forEach((p, i) => { if (i % 2) return; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5), steel); post.position.set(p.x, 1.62, p.z); ship.add(post); });
+        ship.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), low ? 120 : 200, 0.03, 5, true), steel));
+        // wheelhouse at the stern, with dark windows, radar and a funnel
+        const house = new THREE.Group(); house.position.set(-6.7, 1.2, 0); ship.add(house);
+        house.add(at(boxM(2.6, 2.3, 4.6, std('#f4f6f7', { roughness: 0.5 })), { position: V(0, 1.15, 0) }));
+        house.add(at(boxM(2.0, 1.2, 3.6, std('#f4f6f7', { roughness: 0.5 })), { position: V(-0.1, 2.9, 0) }));
+        house.add(at(boxM(0.04, 0.5, 3.3, std('#1c2a36', { roughness: 0.15, metalness: 0.3 })), { position: V(0.92, 3.0, 0) }));
+        house.add(at(boxM(0.04, 0.55, 4.2, std('#1c2a36', { roughness: 0.15, metalness: 0.3 })), { position: V(1.32, 1.6, 0) }));
+        house.add(at(boxM(2.3, 0.1, 4.0, std('#8f969c')), { position: V(-0.1, 3.55, 0) }));
+        const radar = boxM(1.1, 0.08, 0.14, std('#2a2d31')); radar.position.set(-0.3, 3.95, 0); house.add(radar);
+        house.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 6), steel), { position: V(-0.3, 3.75, 0) }));
+        const funnel = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.6, 16), std('#1f4f8f', { roughness: 0.5 })));
+        funnel.position.set(-1.0, 4.3, 1.2); house.add(funnel);
+        house.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.25, 16), std('#2a2d31')), { position: V(-1.0, 5.15, 1.2) }));
+        // lifeboat, bollards, a winch at the bow, a red cross on the deck
+        const lb = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 2.2, 4, 12).rotateZ(Math.PI / 2), std('#ff7a1a', { roughness: 0.5 })));
+        lb.scale.set(1, 0.7, 1); lb.position.set(-3.6, 2.0, -2.45); ship.add(lb);
+        [[-3.0, -2.45], [-4.2, -2.45]].forEach(([x, z]) => ship.add(at(boxM(0.08, 0.8, 0.08, steel), { position: V(x, 1.6, z) })));
+        [[6.2, -1.9], [6.2, 1.9], [-7.9, 2.4], [-7.9, -2.4]].forEach(([x, z]) => ship.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.35, 10), std('#2a2d31'))), { position: V(x, 1.38, z) })));
+        ship.add(at(boxM(0.9, 0.55, 1.2, std('#3d7a4f')), { position: V(7.3, 1.48, 0) }));
+        const deckCross = std('#e11d48', { roughness: 0.6 });
+        ship.add(at(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5).rotateX(-Math.PI / 2), deckCross), { position: V(4.6, 1.21, 0) }));
+        ship.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.6).rotateX(-Math.PI / 2), deckCross), { position: V(4.6, 1.211, 0) }));
+        // white water along the hull
+        const wake = new THREE.Mesh(new THREE.RingGeometry(1, 1.07, 96).rotateX(-Math.PI / 2), foamMat);
+        wake.scale.set(10.1, 1, 3.6); wake.position.set(0.6, 0.05, 0); wake.renderOrder = 2; ship.add(wake);
+    }
+
+    const mountain = new THREE.Group(); group.add(mountain);
+    const valleyMat = themedMat('#24402a', '#ffffff', { map: noiseTex('#7aa463', ['#5f8f4c', '#8db571', '#4c7a3e', '#a4c47f'], 5000), roughness: 1 });
+    valleyMat.map.repeat.set(40, 40);
+    {
+        const base = new THREE.Group(); base.position.set(ISLAND.x, 0, ISLAND.z); mountain.add(base);
+        const prof2 = [V(0, 1.2), V(6.2, 1.2), V(7.6, 0.95), V(9.6, 0.45), V(12.5, 0.05), V(14, -0.2)].map(v => new THREE.Vector2(v.x, v.y));
+        base.add(shadow(new THREE.Mesh(new THREE.LatheGeometry(prof2, low ? 32 : 64), std('#ffffff', { map: noiseTex('#8c8a80', ['#6f6d66', '#a3a198', '#7c8a64', '#6a7d55'], 4000), roughness: 1 }))));
+        const g2 = shadow(new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.7, 0.08, low ? 32 : 64), themedMat('#3f6b3a', '#ffffff', { map: noiseTex('#79a85e', ['#5c8f49', '#8fbd72', '#4b7c3d', '#a8c886']) })));
+        g2.position.y = 1.22; base.add(g2);
+        // pine trees
+        const pineMat = themedMat('#1f4a2c', '#2f6b3c', { roughness: 0.85, flatShading: true });
+        const pine = (x, z, h) => {
+            const p = new THREE.Group(); p.position.set(x, 1.2, z); base.add(p);
+            p.add(at(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, h * 0.3, 6), std('#5a4430'))), { position: V(0, h * 0.15, 0) }));
+            for (let k = 0; k < 3; k++) p.add(at(shadow(new THREE.Mesh(new THREE.ConeGeometry(h * (0.3 - k * 0.07), h * 0.42, 8), pineMat)), { position: V(0, h * (0.38 + k * 0.2), 0) }));
+        };
+        [[4.4, -3.4, 4.2], [-4.8, -2.6, 3.6], [-4.4, 3.4, 4.0], [5.4, 2.8, 3.3], [0.8, -5.2, 3.9], [-1.8, -4.8, 3.4], [5.8, -0.9, 3.0], [-5.9, 0.6, 3.2], [3.0, -5.4, 4.4]].forEach(a => pine(...a));
+        // peaks with snow on top
+        const rockC = new THREE.Color('#77736b'), grassC = new THREE.Color('#5e7d4a'), snowC = new THREE.Color('#f4f7fa');
+        const peakMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+        const peak = (x, z, r, h, seed) => {
+            const g = new THREE.ConeGeometry(r, h, low ? 18 : 30, low ? 6 : 10, true);
+            const ps = g.attributes.position, col = [], c = new THREE.Color();
+            for (let i = 0; i < ps.count; i++) {
+                const px = ps.getX(i), py = ps.getY(i), pz = ps.getZ(i), u = (py + h / 2) / h;
+                const n = Math.sin(px * 0.9 + seed) * Math.cos(pz * 0.8 + seed * 2) + Math.sin((px + pz) * 0.37 + seed);
+                const k = 1 + n * 0.12 * (1 - u * 0.6);
+                ps.setXYZ(i, px * k, py + n * 0.5 * (u < 0.98 ? 1 : 0), pz * k);
+                const sn = u + n * 0.06;
+                if (sn > 0.68) c.copy(snowC); else if (u < 0.22) c.copy(grassC).lerp(rockC, u / 0.22); else c.copy(rockC);
+                col.push(c.r, c.g, c.b);
+            }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            g.computeVertexNormals();
+            const m = shadow(new THREE.Mesh(g, peakMat)); m.position.set(x, h / 2 - 0.3, z); m.rotation.y = seed; mountain.add(m);
+        };
+        [[-30, -26, 15, 24, 1], [-14, -30, 13, 18, 2], [-40, -6, 12, 15, 3], [-24, -10, 9, 12, 4], [-50, -30, 16, 26, 5], [-6, -46, 14, 17, 6], [-46, 16, 11, 11, 7]].forEach(a => peak(...a));
+    }
+    const seaMats = { sea: seaMat, valley: valleyMat };
+    let place = null;
+    function setPlace(pl) {
+        if (pl === place) return;
+        place = pl;
+        const all = pl === 'all';
+        islandParts.forEach(o => { o.visible = all || pl === 'island'; });
+        ship.visible = all || pl === 'ship';
+        mountain.visible = all || pl === 'mountain';
+        coastParts.forEach(o => { o.visible = pl !== 'mountain'; });
+        sea.material = pl === 'mountain' ? seaMats.valley : seaMats.sea;
+    }
+    setPlace('island');
+
     /* ---------- links: paths, glow lines and packets ---------- */
     const wp = o => { o.updateWorldMatrix(true, false); return o.getWorldPosition(new THREE.Vector3()); };
     group.updateMatrixWorld(true);
@@ -455,5 +556,5 @@ export function buildMission({ low = false, ultrasound } = {}) {
         pkBack.material.color.set(light ? '#ea580c' : '#ff9f43');
     }
 
-    return { group, anchors, robotSlot, update, setTheme };
+    return { group, anchors, robotSlot, update, setTheme, setPlace, get place() { return place; } };
 }
