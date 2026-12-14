@@ -77,7 +77,7 @@ export default function Nav() {
             {open && (
                 <div id="site-menu" className="nav-shell mx-auto mt-2 max-h-[calc(100dvh-6rem)] max-w-[1320px] overflow-y-auto rounded-2xl">
                     <div className="mx-auto max-w-[1200px] px-5 py-8 md:px-8 md:py-12">
-                        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
                             {GROUPS.map((g, i) => (
                                 <li key={g.to} style={{ animation: `fadeUp .45s ${i * 0.05}s both` }}>
                                     <p className="flex items-center gap-2 font-display text-lg font-semibold text-fg">

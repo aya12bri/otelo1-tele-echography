@@ -10,8 +10,8 @@ import { Heading, Reveal, Card } from '../components/fx.jsx';
 const STEPS = [
     {
         shot: 'overview', link: false, robot: false, exam: false, labels: ['island', 'hospital', 'satLabel'],
-        en: ['A patient, far from any specialist', 'He lives on an island. The nearest expert is hundreds of km away.'],
-        fr: ['Un patient, loin de tout spécialiste', 'Il vit sur une île. L’expert le plus proche est à des centaines de km.']
+        en: ['A patient, far from any specialist', 'Here he lives on an island. It could be a ship at sea, a mountain village or a desert: anywhere with no specialist and no ground network.'],
+        fr: ['Un patient, loin de tout spécialiste', 'Ici, il vit sur une île. Ça pourrait être un bateau en mer, un village de montagne ou un désert : partout où il n’y a ni spécialiste ni réseau terrestre.']
     },
     {
         shot: 'arrive', link: false, robot: false, exam: false, labels: ['island'],
@@ -113,6 +113,17 @@ export default function Mission() {
     const inset = useRef();
     const clock = useRef(0);
     const S = STEPS[step];
+    // split screen on/off: a short dip to the background hides the cut (no jump, no freeze)
+    const [split, setSplit] = useState(false);
+    const [dip, setDip] = useState(false);
+    const want = !!S.split;
+    useEffect(() => {
+        if (want === split) { setDip(false); return; }
+        setDip(true);
+        const a = setTimeout(() => { sim.snap = true; setSplit(want); }, 260);
+        const b = setTimeout(() => setDip(false), 520);
+        return () => { clearTimeout(a); clearTimeout(b); };
+    }, [want, split, sim]);
 
     useEffect(() => {
         sim.step = step; sim.shot = S.shot; sim.flying = true;
@@ -152,8 +163,9 @@ export default function Mission() {
         <main id="main">
             {/* ---------- the simulation ---------- */}
             <section className="relative h-[100svh] min-h-[620px] overflow-hidden" aria-label={t('Simulation', 'Simulation')}>
-                <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} split={!!S.split} className="absolute inset-0" />
-                {S.split && <SplitOverlay t={t} net={net} active={S.active ?? -1} />}
+                <MissionStage sim={sim} ultrasound={ultrasound} onFrame={onFrame} split={split} className="absolute inset-0" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] bg-ink transition-opacity duration-[260ms] ease-in-out" style={{ opacity: dip ? 1 : 0 }} />
+                {split && <SplitOverlay t={t} net={net} active={S.active ?? -1} />}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {Object.entries(LABELS).map(([k, [en, fr, c, flip]]) => (
                         <div key={k} className={flip ? 'callout flip' : 'callout'} style={{ '--c': c, opacity: 0 }} ref={el => { if (el) sim.labels.set(k, el); else sim.labels.delete(k); }}>
@@ -207,7 +219,7 @@ export default function Mission() {
                 </div>
 
                 {/* during the exam: the same gesture drawn as the kinematic chain */}
-                {S.exam && S.split && <div className="absolute bottom-8 right-6 z-10 w-[290px] max-md:hidden xl:bottom-6 xl:w-[270px] xl:right-[calc(290px+2.5rem)]" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                {S.exam && split && <div className="absolute bottom-8 right-6 z-10 w-[290px] max-md:hidden xl:bottom-6 xl:w-[270px] xl:right-[calc(290px+2.5rem)]" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                     <ChainCard sim={sim} t={t} />
                 </div>}
 

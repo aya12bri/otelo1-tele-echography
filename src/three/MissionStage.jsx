@@ -70,6 +70,14 @@ function World({ sim, ultrasound, low, onFrame }) {
         return m;
     }, []);
     useEffect(() => { world.robotSlot.add(robot.group); return () => world.robotSlot.remove(robot.group); }, [world, robot]);
+    const { gl, scene } = useThree();
+    useEffect(() => {
+        // compile every material once, robot included, so nothing freezes when it first appears
+        const v = robot.group.visible;
+        robot.group.visible = true;
+        try { gl.compile(scene, camera); } catch { /* ignore */ }
+        robot.group.visible = v;
+    }, [gl, scene, camera, world, robot]);
     useEffect(() => { world.setTheme(theme); robot.setTheme(theme); }, [theme, world, robot]);
     useEffect(() => {
         if (!controls) return;
@@ -121,6 +129,8 @@ function World({ sim, ultrasound, low, onFrame }) {
             f.dur = THREE.MathUtils.clamp(d / 8, 1.6, 3.4);
             f.arc = 0;
         }
+        // behind the fade (split screen on/off): cut straight to the shot instead of flying
+        if (sim.snap) { sim.snap = false; f.p = 1; camera.position.copy(f.toP); tgt.copy(f.toT); camera.lookAt(tgt); }
         if (sim.flying && f.p < 1) {
             f.p = Math.min(1, f.p + Math.min(dtRaw, 0.25) / f.dur);
             const e = f.p * f.p * (3 - 2 * f.p);   // gentle ease in/out

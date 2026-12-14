@@ -19,7 +19,7 @@ const SLIDES = [
         lfr: 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.',
         pts: [
             ['It needs an expert: the right angle and pressure take years of practice.', 'Il faut un expert : le bon angle et la bonne pression demandent des années de pratique.'],
-            ['Experts work in big hospitals, often far from the patient.', 'Les experts sont dans les grands hôpitaux, souvent loin du patient.'],
+            ['Experts work in big hospitals. The patient may be on an island, a ship at sea or in the mountains, with no specialist and no ground network.', 'Les experts sont dans les grands hôpitaux. Le patient peut être sur une île, un bateau en mer ou en montagne, sans spécialiste ni réseau terrestre.'],
             ['So patients travel for hours, or wait.', 'Alors les patients font des heures de route, ou attendent.']
         ],
         ken: 'The idea: move the expert’s hand, not the patient.', kfr: 'L’idée : faire voyager la main de l’expert, pas le patient.'
@@ -75,7 +75,7 @@ const SLIDES = [
 /* what the live 3D view shows for each part: its own camera angle and movement (not the simulation's) */
 /* the background of each part: a picture (parts 1-4) or the live 3D robot (part 5) */
 const BACKS = [
-    { img: '/img/understand/village.webp', en: 'A village on an island, far from any hospital', fr: 'Un village sur une île, loin de tout hôpital' },
+    { img: '/img/understand/village.webp', en: 'An island, a ship, a mountain: far from any hospital', fr: 'Une île, un bateau, une montagne : loin de tout hôpital' },
     { img: '/img/understand/nurse.webp', en: 'The nurse holds OTELO 1 on the patient', fr: 'L’infirmière tient OTELO 1 sur le patient' },
     { img: '/img/understand/expert.webp', en: 'Far away, the expert moves the fake probe and watches the image', fr: 'Au loin, l’expert bouge la sonde fictive et regarde l’image' },
     { img: '/img/understand/network.webp', en: 'Island, satellite and hospital', fr: 'Île, satellite et hôpital' },
