@@ -245,3 +245,4 @@ html.light .glass-bg i:nth-child(1) { opacity: .3; } html.light .glass-bg i:nth-
 .echo-bg { opacity: .55; }
 .light .echo-bg { opacity: .22; }
 .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }

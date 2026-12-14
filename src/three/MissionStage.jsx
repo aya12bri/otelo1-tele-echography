@@ -21,7 +21,11 @@ export const MSHOTS = {
     link:     { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
     doctor:   { pos: [11.3, 2.75, 1.3], target: [13.3, 1.85, -0.9] },
     screens:  { pos: [12.2, 2.5, 0.75], target: [13.05, 2.05, -1.4] },
-    final:    { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] }
+    final:    { pos: [-4, 12.5, 43], target: [-4, 8.6, -3] },
+    // "Understand in 2 minutes" page: its own angles
+    uFar:     { pos: [-21, 8.5, 21], target: [1, 2.2, -2] },
+    uExpert:  { pos: [14.7, 2.95, 1.7], target: [12.9, 1.95, -1.0] },
+    uLink:    { pos: [10, 7.5, 34], target: [-3, 10.5, -3] }
 };
 
 /** one-way delay (s) of each network, and how long a packet takes on screen (slowed down) */

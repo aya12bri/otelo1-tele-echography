@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { gsap } from 'gsap';
 import { Link, useSearchParams } from 'react-router';
 import { lenis } from '../App.jsx';
 import { useLang, useTitle } from '../lib/i18n.jsx';
@@ -8,6 +7,8 @@ import { createDirector, createTelemetry } from '../three/director.js';
 import { SHOW } from '../components/Story.jsx';
 import { useTheme } from '../lib/theme.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
+const MissionStage = lazy(() => import('../three/MissionStage.jsx'));
+import { createUltrasound } from '../three/ultrasound.js';
 
 /* "Understand in 2 minutes": the 5 parts of the story as full-screen slides.
    Change slide with the arrows on the sides of the page, the keyboard (← →) or a swipe. */
@@ -75,10 +76,11 @@ const SLIDES = [
 
 /* what the live 3D view shows for each part: its own camera angle and movement (not the simulation's) */
 const SCENES = [
-    { scene: 'ward', shot: { pos: [-10.5, 6.8, 13.5], target: [-1.8, 0.6, -2.4] }, anim: 'exam', en: 'The patient waits, the expert is far away', fr: 'Le patient attend, l’expert est loin' },
-    { scene: 'ward', shot: { pos: [6.5, 11.5, 6.5], target: [-1.2, 0.2, -1.8] }, anim: 'exam', en: 'Nurse, patient and OTELO 1, seen from above', fr: 'Infirmière, patient et OTELO 1, vus d’en haut' },
-    { scene: 'studio', shot: { pos: [3.4, 1.1, 4.2], target: [0, 0.7, 0] }, anim: 'exam', en: 'The probe copies the gesture, live', fr: 'La sonde reproduit le geste, en direct' },
-    { scene: 'studio', shot: { pos: [7.2, 2.6, 7.6], target: [0, 2.6, 0] }, anim: 'pivot', sat: [0.5, 0.58, 20], en: 'The gesture travels by satellite', fr: 'Le geste voyage par satellite' },
+    // 1-4: the island health post, the hospital far away and the satellite; 5: the robot alone
+    { world: true, sim: { shot: 'uFar', robotOn: false, linkOn: false, exam: false }, en: 'The island health post, the hospital far across the sea', fr: 'Le centre de santé sur l’île, l’hôpital loin de l’autre côté de la mer' },
+    { world: true, split: true, sim: { shot: 'uFar', robotOn: true, linkOn: true, exam: true }, en: 'Left: patient, nurse and OTELO 1. Right: the expert', fr: 'À gauche : patient, infirmière et OTELO 1. À droite : l’expert' },
+    { world: true, sim: { shot: 'uExpert', robotOn: true, linkOn: true, exam: true }, en: 'The expert moves the fake probe; the live image comes back', fr: 'L’expert bouge la sonde fictive ; l’image revient en direct' },
+    { world: true, sim: { shot: 'uLink', robotOn: true, linkOn: true, exam: true }, en: 'Gestures go up to the satellite and down to the island', fr: 'Les gestes montent au satellite et redescendent sur l’île' },
     { scene: 'studio', shot: { pos: [-8.0, 4.6, 8.6], target: [0, 2.0, 0] }, cycle: [0, 1, 5, 2, 3, 4], spin: 0.12, en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
 ];
 
@@ -90,35 +92,26 @@ export default function Understand() {
     const [i, setI] = useState(start);
     const theme = useTheme();
 
-    // one live 3D view for the whole page; each part changes its scene, camera and movement
-    const director = useMemo(() => createDirector({ shot: SCENES[start].shot, scene: SCENES[start].scene, show: { ...SHOW }, autoSpin: 0, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
+    // the live 3D view: parts 1-4 show the island/hospital world, part 5 the robot alone
+    const R = SCENES[SCENES.length - 1];
+    const director = useMemo(() => createDirector({ shot: R.shot, scene: R.scene, show: { ...SHOW }, autoSpin: R.spin, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
     const telemetry = useMemo(createTelemetry, []);
-    const wrap = useRef();
+    const ultrasound = useMemo(() => createUltrasound(512, 384), []);
+    const sim = useMemo(() => ({ step: 0, shot: 'uFar', net: 'sat', linkOn: false, robotOn: false, exam: false, flying: true, revealT0: null, labels: new Map(), labelsOn: [] }), []);
     const cycle = useRef();
+    const v = SCENES[i];
     useEffect(() => {
-        const v = SCENES[i], d = director;
-        const light = theme === 'light';
-        const setup = () => {
-            d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
-            d.satOn = !!v.sat; if (v.sat) { d.satScreen = v.sat; d.satScale = 1.05; d.satExtra = []; }
-            d.autoSpin = v.spin || 0;
-            clearInterval(cycle.current); d.highlight = -1;
-            if (v.cycle) {
-                let k = 0;
-                const step = () => { const j = v.cycle[k++ % v.cycle.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
-                step(); cycle.current = setInterval(step, 3000);
-            } else d.play(v.anim);
-        };
-        const el = wrap.current;
-        if (v.scene !== d.scene && el) {
-            // another place: quick fade, cut the camera, fade back
-            gsap.killTweensOf(el);
-            gsap.to(el, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => {
-                d.scene = v.scene; d.camLerp = 80; d.fly(v.shot); setup();
-                setTimeout(() => { d.camLerp = 2.2; gsap.to(el, { opacity: 1, duration: 0.6, ease: 'power2.out' }); }, 250);
-            } });
-        } else { d.scene = v.scene; d.fly(v.shot); setup(); }
-    }, [i, theme, director]);
+        if (v.world) { Object.assign(sim, v.sim); sim.flying = true; if (v.sim.robotOn && sim.revealT0 == null) sim.revealT0 = -10; }
+    }, [v, sim]);
+    useEffect(() => {
+        clearInterval(cycle.current);
+        if (!v.cycle) return;
+        const d = director, light = theme === 'light';
+        d.show = { ...SHOW, ...(light ? { patient: false, glow: false } : {}) };
+        let k = 0;
+        const step = () => { const j = v.cycle[k++ % v.cycle.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
+        step(); cycle.current = setInterval(step, 3000);
+    }, [v, theme, director]);
     useEffect(() => () => clearInterval(cycle.current), []);
     const go = useCallback(k => setI(Math.min(SLIDES.length - 1, Math.max(0, k))), []);
     useEffect(() => { setParams({ p: String(i + 1) }, { replace: true }); }, [i, setParams]);
@@ -214,16 +207,18 @@ export default function Understand() {
             {/* the live 3D view: it stays, only its scene changes with the part */}
             <figure className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-line shadow-2xl max-md:order-first max-md:aspect-[16/12]"
                 style={{ background: 'radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--color-cyan) 14%, var(--color-ink)) 0%, var(--color-ink) 75%)' }}>
-                <div ref={wrap} className="absolute inset-0">
+                <div key={v.world ? 'world' : 'robot'} className="absolute inset-0" style={{ animation: 'fadeIn .6s ease both' }}>
                     <Suspense fallback={null}>
-                        <Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0"
-                            onFirstFrame={() => setTimeout(() => { if (director.camLerp > 10) director.camLerp = 2.2; }, 300)} />
+                        {v.world
+                            ? <MissionStage sim={sim} ultrasound={ultrasound} split={!!v.split} className="absolute inset-0" />
+                            : <Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0"
+                                onFirstFrame={() => setTimeout(() => { director.camLerp = 2.2; }, 300)} />}
                     </Suspense>
                 </div>
                 <figcaption key={i} className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(SCENES[i].en, SCENES[i].fr)}
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(v.en, v.fr)}
                 </figcaption>
-                <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
+                {!v.split && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>}
             </figure>
             </div>
 
