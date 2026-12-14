@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import MissionStage, { NETS } from '../three/MissionStage.jsx';
-import GestureChain from '../components/GestureChain.jsx';
+import MissionStage from '../three/MissionStage.jsx';
 import { createUltrasound } from '../three/ultrasound.js';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
@@ -273,26 +272,6 @@ export default function Mission() {
                     </div>
                 </nav>
 
-            </section>
-
-            {/* ---------- the exam on the kinematic chain ---------- */}
-            <section id="chaine" className="scroll-mt-20 border-t border-line py-24">
-                <div className="mx-auto max-w-[1280px] px-6">
-                    <p className="kicker text-violet">{t('The exam, simplified', 'L’examen, simplifié')}</p>
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('The expert’s gesture, on the kinematic chain', 'Le geste de l’expert, sur la chaîne cinématique')}</Heading>
-                        <div className="glass-strong inline-flex rounded-full p-1" role="group" aria-label={t('Network', 'Réseau')}>
-                            {[['sat', 'satellite', 'Satellite', 'Satellite'], ['ground', 'signal', '4G / fibre', '4G / fibre']].map(([k, ic, en, fr]) => (
-                                <button key={k} onClick={() => setNet(k)} aria-pressed={net === k}
-                                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-[0.8rem] font-medium transition-colors ${net === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>
-                                    <Icon name={ic} className="h-4 w-4" />{t(en, fr)}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                    <p className="mt-4 max-w-3xl text-soft">{t('No room, no people: only the robot as its chain of joints, to see the motion clearly.', 'Sans la salle ni les personnes : seulement le robot sous forme de chaîne de liaisons, pour bien voir le mouvement.')}</p>
-                    <GestureChain t={t} lang={lang} net={net} oneWay={NETS[net].oneWay} />
-                </div>
             </section>
 
             {/* ---------- who it is for ---------- */}
