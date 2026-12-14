@@ -126,7 +126,9 @@ export default function Home() {
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
             <div className="relative">
                 {/* ---------- the live 3D, full screen behind the text (stays while the parts scroll) ---------- */}
-                <div className="sticky top-0 -mb-[100svh] h-[100svh] overflow-hidden">
+                {/* the sticky layer lives in an absolute box the size of this block, so it stops exactly at its end */}
+                <div className="absolute inset-0">
+                <div className="sticky top-0 h-[100svh] overflow-hidden">
                     <div data-panel className="panel-in absolute inset-0">
                         <Suspense fallback={null}>
                             <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" /></div>
@@ -152,6 +154,7 @@ export default function Home() {
                             ))}
                         </div>
                     </div>
+                </div>
                 </div>
 
                 <div className="pointer-events-none relative mx-auto max-w-[1320px] px-4 md:px-8">
