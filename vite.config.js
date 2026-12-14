@@ -9,6 +9,10 @@ export default defineConfig({
         chunkSizeWarningLimit: 1600,
         rollupOptions: {
             output: {
+                // dot-separated names (changed from name-hash) so browsers that cached a bad answer get fresh URLs
+                entryFileNames: 'assets/[name].[hash].js',
+                chunkFileNames: 'assets/[name].[hash].js',
+                assetFileNames: 'assets/[name].[hash][extname]',
                 manualChunks(id) {
                     if (id.includes('node_modules/three/')) return 'three';
                     if (id.includes('@react-three') || id.includes('postprocessing') || id.includes('n8ao')) return 'r3f';
