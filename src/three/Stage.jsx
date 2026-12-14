@@ -196,15 +196,18 @@ function Driver({ director, telemetry, model }) {
 
 /* the satellite floats at a fixed place on screen (director.satScreen, in -1..1), far behind the robot */
 const satV = new THREE.Vector3();
-function SatelliteRig({ director, light }) {
-    const sat = useMemo(buildSatellite, []);
+// k = 0 is the main satellite (director.satScreen); k >= 1 are smaller, farther ones (director.satExtra[k - 1] = [x, y, depth, scale, phase])
+function SatelliteRig({ director, light, k = 0 }) {
+    const sat = useMemo(() => buildSatellite({ lights: k === 0 }), [k]);
     useEffect(() => sat.setTheme(light), [sat, light]);
     useFrame(({ camera, size, clock }) => {
-        const t = clock.elapsedTime;
-        sat.group.visible = director.satOn !== false;
+        const extra = k > 0 ? (director.satExtra || [])[k - 1] : null;
+        sat.group.visible = director.satOn !== false && (k === 0 || !!extra);
         if (!sat.group.visible) return;
+        const phase = extra ? extra[4] || 0 : 0;
+        const t = clock.elapsedTime + phase;
         sat.tick(t);
-        const [sx, sy, depth = 26] = director.satScreen || [-0.55, 0.45];
+        const [sx, sy, depth = 26] = extra || director.satScreen || [-0.55, 0.45];
         const off = (director.shotOffset && director.shotOffset[0]) || 0;
         const h = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * depth;
         // slow drift along a small orbit
@@ -212,7 +215,7 @@ function SatelliteRig({ director, light }) {
         satV.set(x * h * (size.width / size.height), y * h, -depth);
         sat.group.position.copy(camera.localToWorld(satV));
         sat.group.quaternion.copy(camera.quaternion);
-        const sc = director.satScale || 1; sat.group.scale.setScalar(sc * depth / 26);
+        const sc = extra ? extra[3] : director.satScale || 1; sat.group.scale.setScalar(sc * depth / 26);
     });
     return <primitive object={sat.group} />;
 }
@@ -309,7 +312,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                 onPointerOut={onHover ? () => onHover(null) : undefined}
                 onClick={onPick ? (e) => { e.stopPropagation(); const p = partOf(e.object); if (p !== null) onPick(p, e); } : undefined} />
             <ScanSheet director={director} light={light} />
-            {satellite && <SatelliteRig director={director} light={light} />}
+            {satellite && [0, 1, 2].map(k => <SatelliteRig key={k} k={k} director={director} light={light} />)}
             {ward && <primitive object={ward.group} />}
 
             {!bare && <group position-y={floor}>
@@ -344,7 +347,7 @@ export function Effects({ low, bare, glow = false, director, calm = false, msaa 
     );
 }
 
-export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow, satellite = false }) {
+export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, onFirstFrame, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow, satellite = false }) {
     const theme = useTheme();
     const [low] = useState(detectLow);
     const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(1.75, Math.max(1.25, (window.devicePixelRatio || 1) * 1.25)) : bare ? 1.75 : 1.5);
@@ -372,6 +375,8 @@ export default function Stage({ director, telemetry, orbit = false, orbitZoom = 
                     gl.localClippingEnabled = true;
                     camera.lookAt(...shot.target);
                     onReady && onReady();
+                    // first frames are drawn (shaders compiled): tell the page it can drop its poster
+                    if (onFirstFrame) { let n = 0; const f = () => (++n < 3 ? requestAnimationFrame(f) : onFirstFrame()); requestAnimationFrame(f); }
                 }}
             >
                 <PerformanceMonitor onDecline={() => { setDpr(1); setMsaa(false); }} />

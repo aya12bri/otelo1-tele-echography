@@ -18,7 +18,7 @@ function panelTexture() {
     return t;
 }
 
-export function buildSatellite() {
+export function buildSatellite({ lights = true } = {}) {
     const group = new THREE.Group();
     const spin = new THREE.Group(); spin.rotation.order = 'ZYX'; group.add(spin);
 
@@ -67,8 +67,10 @@ export function buildSatellite() {
     });
 
     // its own light, from the viewer's side, so the gold reads on the dark background
-    const key = new THREE.PointLight('#fff3dc', 30, 9, 1.5); key.position.set(1.6, 1.8, 3); group.add(key);
-    const rim = new THREE.PointLight('#4de8ff', 14, 7, 1.5); rim.position.set(-2, -0.5, -1.5); group.add(rim);
+    if (lights) {
+        const key = new THREE.PointLight('#fff3dc', 30, 9, 1.5); key.position.set(1.6, 1.8, 3); group.add(key);
+        const rim = new THREE.PointLight('#4de8ff', 14, 7, 1.5); rim.position.set(-2, -0.5, -1.5); group.add(rim);
+    }
 
     return {
         group,

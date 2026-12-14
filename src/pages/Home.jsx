@@ -13,16 +13,25 @@ import { useReveal } from '../lib/reveal.js';
 import KinChain, { CHAIN_COLORS } from '../components/KinChain.jsx';
 import { useGesture } from '../components/GestureChain.jsx';
 import { SOLO, SOLO_BASE } from '../lib/solo.js';
-const Stage = lazy(() => import('../three/Stage.jsx'));
+// start fetching the 3D code as soon as this page's code runs, not after the first render
+const loadStage = () => import('../three/Stage.jsx');
+loadStage();
+const Stage = lazy(loadStage);
 
 gsap.registerPlugin(ScrollTrigger);
 
 /* The home page explains OTELO 1 in order (problem, people, how it works, connection, robot),
    with a live 3D view on the side that changes with each part. */
 
+// the robot is bigger on wide screens; phones keep the wider view so it fits above the title
+function heroShot() {
+    const wide = typeof window === 'undefined' || innerWidth >= 768;
+    return wide ? { pos: [10.4, 4.8, 12.1], target: [0, 1.8, 0] } : { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] };
+}
+
 // what the 3D panel shows for each part
 const VIEW = {
-    hero:           { scene: 'studio', shot: { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] }, anim: 'exam', sat: true, en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
+    hero:           { scene: 'studio', shot: heroShot(), anim: 'exam', sat: true, en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
     probleme:       { scene: 'studio', shot: { pos: [8.4, 3.8, 9.8], target: [0, 1.7, 0] }, anim: 'exam', en: 'The probe on the skin', fr: 'La sonde sur la peau' },
     personnes:      { scene: 'ward', shot: 'room', anim: 'exam', en: 'The exam room', fr: 'La salle d’examen' },
     fonctionnement: { scene: 'ward', shot: 'roomHand', anim: 'exam', en: 'OTELO 1 copies the gesture', fr: 'OTELO 1 reproduit le geste' },
@@ -64,6 +73,7 @@ export default function Home() {
     const telemetry = useMemo(createTelemetry, []);
     const [view, setView] = useState('hero');
     const [net, setNet] = useState('sat');
+    const [live, setLive] = useState(false);
     const cycle = useRef();
     const root = useRef();
     const stageWrap = useRef();
@@ -96,9 +106,13 @@ export default function Home() {
     useEffect(() => {
         const fit = () => {
             const wide = innerWidth >= 768;
+            const hs = heroShot();
+            if (VIEW.hero.shot.pos[0] !== hs.pos[0]) { const was = director.shot === VIEW.hero.shot; VIEW.hero.shot = hs; if (was) director.fly(hs); }
             director.shotOffset = wide ? [0.21, 0.02] : [0, 0.24];
             director.satScreen = wide ? [-0.1, 0.64, 26] : [0.55, 0.8, 26];
             director.satScale = wide ? 0.85 : 0.55;
+            // two more satellites, smaller and farther away (x, y on screen, depth, scale, phase)
+            director.satExtra = wide ? [[0.84, 0.6, 44, 0.55, 7], [0.92, 0.02, 62, 0.45, 13]] : [[-0.62, 0.9, 46, 0.4, 7]];
         };
         fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
     }, [director]);
@@ -130,16 +144,19 @@ export default function Home() {
                 <div className="absolute inset-0">
                 <div className="sticky top-0 h-[100svh] overflow-hidden">
                     <HomeBackdrop />
-                    <div data-panel className="panel-in absolute inset-0">
+                    {/* a still picture of the robot shows at once; the live 3D fades in over it when its first frames are drawn */}
+                    <img src={theme === 'light' ? '/img/home/hero-light.webp' : '/img/home/hero-dark.webp'} alt="" aria-hidden="true" decoding="async" fetchpriority="high"
+                        className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 max-md:hidden ${live ? 'opacity-0' : 'opacity-100'}`} />
+                    <div data-panel className={`absolute inset-0 transition-opacity duration-700 ${live ? 'opacity-100' : 'opacity-0'}`}>
                         <Suspense fallback={null}>
-                            <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" /></div>
+                            <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} onFirstFrame={() => setLive(true)} className="absolute inset-0" /></div>
                         </Suspense>
                     </div>
                     {/* keeps the text readable over the 3D */}
-                    <div className="pointer-events-none absolute inset-0 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 82%, transparent) 0%, color-mix(in srgb, var(--color-ink) 50%, transparent) 34%, transparent 56%)' }} />
-                    <div className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--color-ink) 30%, transparent) 30%, color-mix(in srgb, var(--color-ink) 70%, transparent) 60%)' }} />
+                    <div data-ui className="pointer-events-none absolute inset-0 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 82%, transparent) 0%, color-mix(in srgb, var(--color-ink) 50%, transparent) 34%, transparent 56%)' }} />
+                    <div data-ui className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--color-ink) 30%, transparent) 30%, color-mix(in srgb, var(--color-ink) 70%, transparent) 60%)' }} />
                     {/* what the 3D shows + progress through the parts */}
-                    <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[min(560px,44vw)]">
+                    <div data-ui className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[min(560px,44vw)]">
                         <div className="flex items-center gap-2">
                             <span key={view + lang} className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                                 <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
@@ -175,13 +192,13 @@ export default function Home() {
                                 <button className="btn btn-primary" onClick={() => go('probleme')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
                                 <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
                             </div>
-                            <ol className="mt-10 grid gap-2 sm:grid-cols-2">
+                            <ol className="relative mt-10 grid grid-cols-5" aria-label={t('The 5 parts of this page', 'Les 5 parties de cette page')}>
+                                <span aria-hidden="true" className="absolute left-[10%] right-[10%] top-[1.05rem] h-px bg-gradient-to-r from-cyan/60 via-cyan/30 to-cyan/60" />
                                 {PARTS.map(([id, en, fr], i) => (
-                                    <li key={id}>
-                                        <button onClick={() => go(id)} className="box-row group flex w-full items-center gap-3 px-4 py-3 text-left font-medium">
-                                            <span className="grid h-7 w-7 place-items-center rounded-full bg-cyan/10 text-sm text-cyan">{i + 1}</span>
-                                            <span className="flex-1">{t(en, fr)}</span>
-                                            <Icon name="down" className="h-4 w-4 text-mute transition-transform group-hover:translate-y-0.5 group-hover:text-cyan" />
+                                    <li key={id} className="relative">
+                                        <button onClick={() => go(id)} className="group flex w-full flex-col items-center gap-2 rounded-xl px-1 py-1 text-center focus-visible:outline-2 focus-visible:outline-cyan">
+                                            <span className="grid h-[2.1rem] w-[2.1rem] place-items-center rounded-full border border-cyan/40 bg-ink text-sm font-semibold text-cyan transition-colors group-hover:border-cyan group-hover:bg-cyan group-hover:text-on-accent">{i + 1}</span>
+                                            <span className="text-[0.8rem] font-medium leading-tight text-soft transition-colors group-hover:text-fg sm:text-sm">{t(en, fr)}</span>
                                         </button>
                                     </li>
                                 ))}
@@ -424,27 +441,58 @@ function LinkDiagram({ net, t }) {
     );
 }
 
-/* Quiet backdrop behind the 3D robot: a dot grid, an ultrasound fan and a glow. */
+/* Backdrop behind the 3D robot: a dot grid, a soft glow and what the ultrasound screen shows
+   (a B-mode fan: speckle, skin line, an organ, a dark vessel), drawn once in a canvas. */
+function drawEcho(cv) {
+    const W = 900, H = 640; cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const ax = W / 2, ay = 18, R0 = 40, R1 = 610, A = 0.62;  // apex, near/far radius, half-angle
+    const fan = () => { g.beginPath(); g.moveTo(ax + R0 * Math.sin(-A), ay + R0 * Math.cos(A)); g.arc(ax, ay, R1, Math.PI / 2 + A, Math.PI / 2 - A, true); g.arc(ax, ay, R0, Math.PI / 2 - A, Math.PI / 2 + A, false); g.closePath(); };
+    g.save(); fan(); g.fillStyle = '#050607'; g.fill(); g.clip();
+    // tissue map: brightness of the echo at each point (0..1)
+    const tissue = (x, y) => {
+        const dx = x - ax, dy = y - ay, r = Math.hypot(dx, dy);
+        let v = 0.3;
+        if (r < 70) v = 0.85;                                                     // skin and fat, bright
+        else if (r < 95) v = 0.22;                                                // muscle, darker band
+        const ex = (x - (ax + 90)) / 110, ey = (y - 320) / 58;                    // dark vessel / gallbladder
+        const e = ex * ex + ey * ey;
+        if (e < 1) v = 0.03; else if (e < 1.25) v = 0.9;
+        if (y > 320 + 58 && Math.abs(x - (ax + 90)) < 85) v += 0.3;              // bright shadow behind the fluid
+        const k = (x - (ax + 210)) / 52, ky = (y - 200) / 34;                     // a small round structure
+        if (k * k + ky * ky < 1) v = 0.12 + 0.5 * (k * k + ky * ky);
+        const curve = 470 + 40 * Math.sin((x - ax) / 140);                         // diaphragm, a bright curved line
+        if (Math.abs(y - curve) < 7) v = 1;
+        if (y > curve + 7) v *= 0.55;
+        return v * Math.exp(-r / 900);                                            // fades with depth
+    };
+    const w = W / 3, h = H / 3;
+    const out = document.createElement('canvas'); out.width = w; out.height = h; const o = out.getContext('2d');
+    const img = o.createImageData(w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const v = tissue(x * 3, y * 3);
+        const sp = -Math.log(Math.random() + 1e-6) * 0.6;                        // speckle (exponential, like real ultrasound)
+        const c = Math.min(255, 255 * v * sp + 4), i = (y * w + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = c; d[i + 3] = 255;
+    }
+    o.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(out, 0, 0, W, H); g.restore();
+    g.globalCompositeOperation = 'destination-in'; fan(); g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over';
+    // depth marks and labels, like on the screen
+    g.fillStyle = 'rgba(120,230,255,.75)'; g.font = '14px system-ui, sans-serif';
+    for (let k = 1; k <= 5; k++) { const r = R0 + k * (R1 - R0) / 5.4, x = ax + r * Math.sin(A) + 12, y = ay + r * Math.cos(A); g.fillRect(x, y, 10, 2); g.fillText(k * 3 + ' cm', x + 14, y + 5); }
+}
+
 function HomeBackdrop() {
+    const cv = useRef();
+    useEffect(() => { if (cv.current) drawEcho(cv.current); }, []);
     return (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute inset-0 opacity-[0.35]" style={{ backgroundImage: 'radial-gradient(color-mix(in srgb, var(--color-fg) 22%, transparent) 1px, transparent 1.3px)', backgroundSize: '26px 26px', maskImage: 'radial-gradient(ellipse 70% 65% at 60% 50%, #000 30%, transparent 80%)', WebkitMaskImage: 'radial-gradient(ellipse 70% 65% at 60% 50%, #000 30%, transparent 80%)' }} />
-            <div className="absolute left-[60%] top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan/10 blur-3xl" />
-            <svg viewBox="-500 -120 1000 620" preserveAspectRatio="xMidYMid meet" className="absolute left-[60%] top-[8%] h-[92%] w-auto -translate-x-1/2 text-cyan">
-                <defs>
-                    <linearGradient id="hb-fade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
-                        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                    </linearGradient>
-                </defs>
-                <path d="M0 0 L-300 470 A560 560 0 0 0 300 470 Z" fill="url(#hb-fade)" opacity="0.35" />
-                {[110, 190, 270, 350, 430, 510].map((r, i) => {
-                    const a = 0.567, x = r * Math.sin(a), y = r * Math.cos(a);
-                    return <path key={r} d={`M${-x} ${y} A${r} ${r} 0 0 0 ${x} ${y}`} fill="none" stroke="currentColor" strokeOpacity={0.22 - i * 0.03} strokeWidth="1.4" strokeDasharray={i % 2 ? '4 8' : undefined} />;
-                })}
-                <path d="M0 0 L-300 470 M0 0 L300 470" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.2" />
-            </svg>
+            <div className="absolute left-[64%] top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan/10 blur-3xl" />
+            <canvas ref={cv} className="echo-bg absolute left-[74%] top-[12%] h-[86%] w-auto -translate-x-1/2 max-md:left-1/2 max-md:top-[4%] max-md:h-[52%]"
+                style={{ aspectRatio: '900 / 640', maskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)' }} />
         </div>
     );
 }
-
