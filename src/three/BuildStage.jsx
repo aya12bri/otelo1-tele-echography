@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, OrbitControls, ContactShadows } from '@react-three/drei';
 import { buildBench } from './bench.js';
 import * as THREE from 'three';
-import { buildOtelo, animStep } from './otelo.js';
+import { buildOtelo, PRESETS } from './otelo.js';
 import { detectLow, Effects } from './Stage.jsx';
 import { BUILD_STEPS } from '../data/build.js';
 import { useTheme } from '../lib/theme.js';
@@ -78,7 +78,7 @@ function World({ ctl, low }) {
         const m = buildOtelo({ low });
         m.setScene('none');
         m.show({ axes: false, frames: false, beam: false, cone: false, patient: false, housing: true, rcm: false });
-        m.setQ(animStep('exam', 1.4, m.state.q));
+        m.setQ(PRESETS.rest.slice());   // probe straight, its tip just on the phantom (not pushed into it)
         return m;
     }, [low]);
     useEffect(() => { model.setTheme(theme); }, [model, theme]);
@@ -145,6 +145,9 @@ function World({ ctl, low }) {
             const e = 1 - (1 - s.a[i]) ** 3;
             return V(...b.ex).multiplyScalar(s.ex).addScaledVector(V(...b.fly), 1 - e);
         });
+        // exploded: the lowest parts (wrist, probe) move down by up to 4.5 units, so the whole robot rises
+        // by as much: nothing ever goes through the phantom or the table
+        model.group.position.y = s.ex * 5.6;
         units.list.forEach(u => {
             const o = offs[u.step];
             u.obj.visible = s.a[u.step] > 0.002;
@@ -175,7 +178,7 @@ function World({ ctl, low }) {
         }
         // keep the whole (exploded) robot in view until the user takes the camera
         if (ctl.auto && controls) {
-            const tgt = V(0, 2.5 + 0.3 * s.ex, 0), dist = (ctl.portrait ? 21 : 13.5) + s.ex * (ctl.portrait ? 18 : 11);
+            const tgt = V(0, 2.5 + 5.2 * s.ex, 0), dist = (ctl.portrait ? 21 : 13.5) + s.ex * (ctl.portrait ? 26 : 16);
             controls.target.lerp(tgt, 1 - Math.exp(-dt * 3));
             tmpW.copy(camera.position).sub(controls.target);
             tmpW.setLength(THREE.MathUtils.lerp(tmpW.length(), dist, 1 - Math.exp(-dt * 3)));
@@ -219,7 +222,7 @@ export default function BuildStage({ ctl, className = '' }) {
                 onCreated={({ gl }) => { gl.localClippingEnabled = true; }}>
                 <World ctl={ctl} low={low} />
                 <OrbitControls makeDefault target={[0, 2.5, 0]} enableDamping dampingFactor={0.08} minDistance={3} maxDistance={60}
-                    autoRotate autoRotateSpeed={0.6} enableZoom={false} />
+                    autoRotate autoRotateSpeed={0.6} enableZoom={false} maxPolarAngle={1.42} />
                 <Effects low={low} />
             </Canvas></Safe3D>
         </div>

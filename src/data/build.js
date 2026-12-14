@@ -20,13 +20,13 @@ export const BUILD_STEPS = [
         parts: [['P1 carriage + rails', 'Chariot P1 + rails'], ['P2 carriage', 'Chariot P2'], ['R1 stator', 'Stator de R1']]
     },
     {
-        id: 'wrist', color: 'var(--color-violet)', ex: [0, 0, -270], fly: [0, 0, -220],
+        id: 'wrist', color: 'var(--color-violet)', ex: [0, 0, -270], fly: [0, -380, 0],
         en: ['Wrist: R1, R2, R3', 'Three rotations orient the probe.'],
         fr: ['Poignet : R1, R2, R3', 'Trois rotations orientent la sonde.'],
         parts: [['R1 flange and angled bracket', 'Bride R1 et support coudé'], ['R2 motor', 'Moteur R2'], ['R3 ring and reducer', 'Anneau R3 et réducteur']]
     },
     {
-        id: 'probe', color: 'var(--color-orange)', ex: [0, 0, -450], fly: [0, 0, -220],
+        id: 'probe', color: 'var(--color-orange)', ex: [0, 0, -450], fly: [0, -380, 0],
         en: ['Probe and P3', 'P3 pushes the probe on the skin.'],
         fr: ['Sonde et P3', 'P3 appuie la sonde sur la peau.'],
         parts: [['Brass cup', 'Coupelle en laiton'], ['Force sensor', 'Capteur d’effort'], ['Ultrasound probe', 'Sonde échographique']]
