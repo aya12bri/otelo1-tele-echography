@@ -134,7 +134,6 @@ export default function Home() {
     useEffect(() => { ScrollTrigger.refresh(); }, [lang]);
     useReveal(root, [lang]);
 
-    const V = VIEW[view];
     return (
         <main id="main" ref={root} className="relative isolate pb-10">
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
@@ -155,23 +154,6 @@ export default function Home() {
                     {/* keeps the text readable over the 3D */}
                     <div data-ui className="pointer-events-none absolute inset-0 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 82%, transparent) 0%, color-mix(in srgb, var(--color-ink) 50%, transparent) 34%, transparent 56%)' }} />
                     <div data-ui className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--color-ink) 30%, transparent) 30%, color-mix(in srgb, var(--color-ink) 70%, transparent) 60%)' }} />
-                    {/* what the 3D shows + progress through the parts */}
-                    <div data-ui className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[min(560px,44vw)]">
-                        <div className="flex items-center gap-2">
-                            <span key={view + lang} className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
-                            </span>
-                            <span className="glass-strong rounded-full px-3 py-1.5 text-xs font-medium text-soft max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
-                        </div>
-                        <div className="glass-strong pointer-events-auto flex w-full gap-1.5 rounded-2xl px-3 py-2.5 max-md:hidden">
-                            {PARTS.map(([id, en, fr], i) => (
-                                <button key={id} onClick={() => go(id)} className="group flex-1 text-left" aria-label={t(en, fr)}>
-                                    <span className={`block h-1 rounded-full transition-colors duration-500 ${PARTS.findIndex(p => p[0] === view) >= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
-                                    <span className="mt-1.5 block truncate text-[0.72rem] font-medium text-soft">{i + 1}. {t(en, fr)}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
                 </div>
                 </div>
 
