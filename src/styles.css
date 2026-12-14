@@ -244,3 +244,4 @@ html.light .glass-bg i:nth-child(1) { opacity: .3; } html.light .glass-bg i:nth-
 /* home: the ultrasound image behind the robot, softer in the light theme */
 .echo-bg { opacity: .55; }
 .light .echo-bg { opacity: .22; }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
