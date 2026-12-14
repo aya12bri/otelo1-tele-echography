@@ -7,7 +7,6 @@ import { createDirector, createTelemetry } from '../three/director.js';
 import { SHOW } from '../components/Story.jsx';
 import { useTheme } from '../lib/theme.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
-const MissionStage = lazy(() => import('../three/MissionStage.jsx'));
 import { createUltrasound } from '../three/ultrasound.js';
 
 /* "Understand in 2 minutes": the 5 parts of the story as full-screen slides.
@@ -76,13 +75,47 @@ const SLIDES = [
 
 /* what the live 3D view shows for each part: its own camera angle and movement (not the simulation's) */
 const SCENES = [
-    // 1-4: the island health post, the hospital far away and the satellite; 5: the robot alone
-    { world: true, sim: { shot: 'uFar', robotOn: false, linkOn: false, exam: false }, en: 'The island health post, the hospital far across the sea', fr: 'Le centre de santé sur l’île, l’hôpital loin de l’autre côté de la mer' },
-    { world: true, split: true, sim: { shot: 'uFar', robotOn: true, linkOn: true, exam: true }, en: 'Left: patient, nurse and OTELO 1. Right: the expert', fr: 'À gauche : patient, infirmière et OTELO 1. À droite : l’expert' },
-    { world: true, sim: { shot: 'uExpert', robotOn: true, linkOn: true, exam: true }, en: 'The expert moves the fake probe; the live image comes back', fr: 'L’expert bouge la sonde fictive ; l’image revient en direct' },
-    { world: true, sim: { shot: 'uLink', robotOn: true, linkOn: true, exam: true }, en: 'Gestures go up to the satellite and down to the island', fr: 'Les gestes montent au satellite et redescendent sur l’île' },
-    { scene: 'studio', shot: { pos: [-8.0, 4.6, 8.6], target: [0, 2.0, 0] }, cycle: [0, 1, 5, 2, 3, 4], spin: 0.12, en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
+    // none of these is the simulation's island world: an ultrasound image, the exam room, the robot, real photos
+    { kind: 'echo', en: 'What the expert must read: a live ultrasound image', fr: 'Ce que l’expert doit lire : une image d’échographie en direct' },
+    { kind: 'stage', scene: 'ward', shot: { pos: [6.5, 11.5, 6.5], target: [-1.2, 0.2, -1.8] }, anim: 'exam', en: 'On site: the patient and the nurse. The expert is not in the room', fr: 'Sur place : le patient et l’infirmière. L’expert n’est pas dans la salle' },
+    { kind: 'stage', scene: 'studio', shot: { pos: [3.4, 1.1, 4.2], target: [0, 0.7, 0] }, anim: 'exam', en: 'The motors copy the gesture on the real probe', fr: 'Les moteurs reproduisent le geste sur la vraie sonde' },
+    { kind: 'stage', scene: 'studio', shot: { pos: [7.2, 2.6, 7.6], target: [0, 2.6, 0] }, anim: 'pivot', sat: [0.5, 0.58, 20], en: 'Each gesture comes down from the satellite', fr: 'Chaque geste redescend du satellite' },
+    { kind: 'photos', en: 'The real OTELO 1, in the lab', fr: 'Le vrai OTELO 1, au labo' }
 ];
+const PHOTOS = ['photo-front', 'photo-side', 'photo-label', 'photo-motor', 'photo-inside'];
+
+/* the ultrasound screen, drawn live on a canvas (the probe sweeps slowly) */
+function EchoView({ t }) {
+    const box = useRef();
+    useEffect(() => {
+        const us = createUltrasound(768, 576);
+        us.canvas.className = 'h-full w-full object-contain';
+        box.current.appendChild(us.canvas);
+        let raf; const t0 = performance.now();
+        const loop = () => {
+            const s = (performance.now() - t0) / 1000;
+            us.draw(s, { theta: 0.35 + 0.18 * Math.sin(s * 0.5), phi: 0.6 * Math.sin(s * 0.23) }, true, 'OTELO 1 · LIVE');
+            raf = requestAnimationFrame(loop);
+        };
+        loop();
+        return () => { cancelAnimationFrame(raf); us.canvas.remove(); };
+    }, []);
+    return <div ref={box} className="absolute inset-0 grid place-items-center bg-black p-4" role="img" aria-label={t('A live ultrasound image', 'Une image d’échographie en direct')} />;
+}
+
+/* the real robot: its photos, one after the other */
+function PhotoView({ t }) {
+    const [k, setK] = useState(0);
+    useEffect(() => { const id = setInterval(() => setK(x => (x + 1) % PHOTOS.length), 3200); return () => clearInterval(id); }, []);
+    return (
+        <div className="absolute inset-0 bg-black">
+            {PHOTOS.map((p, n) => (
+                <img key={p} src={`/img/${p}.webp`} alt={n === k ? t('The real OTELO 1 robot', 'Le vrai robot OTELO 1') : ''} decoding="async"
+                    className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ${n === k ? 'scale-105 opacity-100' : 'scale-100 opacity-0'}`} />
+            ))}
+        </div>
+    );
+}
 
 export default function Understand() {
     const { t } = useLang();
@@ -92,27 +125,22 @@ export default function Understand() {
     const [i, setI] = useState(start);
     const theme = useTheme();
 
-    // the live 3D view: parts 1-4 show the island/hospital world, part 5 the robot alone
-    const R = SCENES[SCENES.length - 1];
-    const director = useMemo(() => createDirector({ shot: R.shot, scene: R.scene, show: { ...SHOW }, autoSpin: R.spin, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
+    // the 3D view (parts 2-4): the exam room, then the robot alone; its own angles, not the simulation's
+    const s3d = SCENES.find(x => x.kind === 'stage');
+    const director = useMemo(() => createDirector({ shot: s3d.shot, scene: s3d.scene, show: { ...SHOW }, autoSpin: 0, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
     const telemetry = useMemo(createTelemetry, []);
-    const ultrasound = useMemo(() => createUltrasound(512, 384), []);
-    const sim = useMemo(() => ({ step: 0, shot: 'uFar', net: 'sat', linkOn: false, robotOn: false, exam: false, flying: true, revealT0: null, labels: new Map(), labelsOn: [] }), []);
-    const cycle = useRef();
     const v = SCENES[i];
     useEffect(() => {
-        if (v.world) { Object.assign(sim, v.sim); sim.flying = true; if (v.sim.robotOn && sim.revealT0 == null) sim.revealT0 = -10; }
-    }, [v, sim]);
-    useEffect(() => {
-        clearInterval(cycle.current);
-        if (!v.cycle) return;
+        if (v.kind !== 'stage') return;
         const d = director, light = theme === 'light';
-        d.show = { ...SHOW, ...(light ? { patient: false, glow: false } : {}) };
-        let k = 0;
-        const step = () => { const j = v.cycle[k++ % v.cycle.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
-        step(); cycle.current = setInterval(step, 3000);
+        if (d.scene !== v.scene) d.camLerp = 80;        // another place: cut, do not fly through walls
+        d.scene = v.scene; d.fly(v.shot);
+        d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
+        d.satOn = !!v.sat; if (v.sat) { d.satScreen = v.sat; d.satScale = 1.05; d.satExtra = []; }
+        d.play(v.anim);
+        const id = setTimeout(() => { d.camLerp = 2.2; }, 400);
+        return () => clearTimeout(id);
     }, [v, theme, director]);
-    useEffect(() => () => clearInterval(cycle.current), []);
     const go = useCallback(k => setI(Math.min(SLIDES.length - 1, Math.max(0, k))), []);
     useEffect(() => { setParams({ p: String(i + 1) }, { replace: true }); }, [i, setParams]);
     // on a phone the slide is taller than the screen: a new slide starts at its top
@@ -207,18 +235,17 @@ export default function Understand() {
             {/* the live 3D view: it stays, only its scene changes with the part */}
             <figure className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-line shadow-2xl max-md:order-first max-md:aspect-[16/12]"
                 style={{ background: 'radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--color-cyan) 14%, var(--color-ink)) 0%, var(--color-ink) 75%)' }}>
-                <div key={v.world ? 'world' : 'robot'} className="absolute inset-0" style={{ animation: 'fadeIn .6s ease both' }}>
-                    <Suspense fallback={null}>
-                        {v.world
-                            ? <MissionStage sim={sim} ultrasound={ultrasound} split={!!v.split} className="absolute inset-0" />
-                            : <Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0"
-                                onFirstFrame={() => setTimeout(() => { director.camLerp = 2.2; }, 300)} />}
-                    </Suspense>
+                <div key={v.kind} className="absolute inset-0" style={{ animation: 'fadeIn .6s ease both' }}>
+                    {v.kind === 'echo' && <EchoView t={t} />}
+                    {v.kind === 'photos' && <PhotoView t={t} />}
+                    {v.kind === 'stage' && <Suspense fallback={null}>
+                        <Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" />
+                    </Suspense>}
                 </div>
                 <figcaption key={i} className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                     <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(v.en, v.fr)}
                 </figcaption>
-                {!v.split && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>}
+                {v.kind === 'stage' && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>}
             </figure>
             </div>
 
