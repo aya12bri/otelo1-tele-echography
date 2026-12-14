@@ -19,11 +19,12 @@ gsap.registerPlugin(ScrollTrigger);
 
 // what the 3D panel shows for each part
 const VIEW = {
-    probleme:       { scene: 'studio', shot: 'point', anim: 'exam', en: 'The probe on the skin', fr: 'La sonde sur la peau' },
+    hero:           { scene: 'studio', shot: { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] }, anim: 'exam', sat: true, en: 'OTELO 1, live in 3D', fr: 'OTELO 1, en 3D' },
+    probleme:       { scene: 'studio', shot: { pos: [8.4, 3.8, 9.8], target: [0, 1.7, 0] }, anim: 'exam', en: 'The probe on the skin', fr: 'La sonde sur la peau' },
     personnes:      { scene: 'ward', shot: 'room', anim: 'exam', en: 'The exam room', fr: 'La salle d’examen' },
     fonctionnement: { scene: 'ward', shot: 'roomHand', anim: 'exam', en: 'OTELO 1 copies the gesture', fr: 'OTELO 1 reproduit le geste' },
-    connexion:      { scene: 'ward', shot: 'roomTop', anim: 'pivot', en: 'Each gesture arrives by network', fr: 'Chaque geste arrive par le réseau' },
-    robot:          { scene: 'studio', shot: 'motors', cycle: [0, 1, 5, 2, 3, 4], en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
+    connexion:      { scene: 'ward', shot: 'room', anim: 'pivot', en: 'Each gesture arrives by network', fr: 'Chaque geste arrive par le réseau' },
+    robot:          { scene: 'studio', shot: { pos: [-11.0, 5.4, 11.6], target: [0, 2.0, 0] }, cycle: [0, 1, 5, 2, 3, 4], en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
 };
 
 const PARTS = [
@@ -34,6 +35,7 @@ const PARTS = [
     ['robot', 'The robot', 'Le robot']
 ];
 
+const shotOf = v => (typeof v.shot === 'string' ? SHOTS[v.shot] : v.shot);
 const go = id => { const el = document.getElementById(id); if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -80, duration: 1.3 }); else el.scrollIntoView({ behavior: 'smooth' }); };
 
 function Part({ id, n, title, intro, children }) {
@@ -55,10 +57,9 @@ export default function Home() {
     const { t, lang } = useLang();
     useTitle('Tele-echography robot, explained', 'Robot de télé-échographie, expliqué');
     const theme = useTheme();
-    const director = useMemo(() => createDirector({ shot: SHOTS.point, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam' }), []);
-    const heroDir = useMemo(() => createDirector({ shot: { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] }, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam', shotOffset: [0, 0] }), []);
+    const director = useMemo(() => createDirector({ shot: VIEW.hero.shot, scene: 'studio', show: { ...SHOW }, autoSpin: 0, anim: 'exam', satOn: true }), []);
     const telemetry = useMemo(createTelemetry, []);
-    const [view, setView] = useState('probleme');
+    const [view, setView] = useState('hero');
     const [net, setNet] = useState('sat');
     const cycle = useRef();
     const root = useRef();
@@ -73,11 +74,11 @@ export default function Home() {
             // change of place: quick fade, cut the camera, fade back (no flight through walls)
             gsap.killTweensOf(wrap);
             gsap.to(wrap, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => {
-                d.scene = v.scene; d.camLerp = 80; d.fly(SHOTS[v.shot]);
+                d.scene = v.scene; d.camLerp = 80; d.fly(shotOf(v));
                 setTimeout(() => { d.camLerp = 2.2; gsap.to(wrap, { opacity: 1, duration: 0.6, ease: 'power2.out' }); }, 220);
             } });
-        } else { d.scene = v.scene; d.fly(SHOTS[v.shot]); }
-        d.shotOffset = [0, 0];
+        } else { d.scene = v.scene; d.fly(shotOf(v)); }
+        d.satOn = !!v.sat;
         d.autoSpin = v.spin || 0;
         const light = document.documentElement.classList.contains('light');
         d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
@@ -88,17 +89,16 @@ export default function Home() {
             step(); cycle.current = setInterval(step, 3200);
         } else if (d.anim !== v.anim) d.play(v.anim);
     };
-    // hero 3D: robot on the right, satellite behind the title (phones: robot on top, satellite above it)
+    // the 3D fills the screen behind the text: robot on the right (phones: robot at the top), satellite behind the title
     useEffect(() => {
         const fit = () => {
             const wide = innerWidth >= 768;
-            heroDir.shotOffset = wide ? [0.2, 0.02] : [0, -0.08];
-            heroDir.satScreen = wide ? [-0.1, 0.64, 26] : [0.55, 0.45, 26];
-            heroDir.satScale = wide ? 0.85 : 0.6;
+            director.shotOffset = wide ? [0.21, 0.02] : [0, 0.24];
+            director.satScreen = wide ? [-0.1, 0.64, 26] : [0.55, 0.8, 26];
+            director.satScale = wide ? 0.85 : 0.55;
         };
         fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
-    }, [heroDir]);
-    useEffect(() => { heroDir.show = { ...SHOW, ...(theme === 'light' ? { patient: false, glow: false } : {}) }; }, [theme, heroDir]);
+    }, [director]);
     const applyRef = useRef(apply); applyRef.current = apply;
     useEffect(() => () => clearInterval(cycle.current), []);
     useEffect(() => { applyRef.current(view); }, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -120,18 +120,39 @@ export default function Home() {
     return (
         <main id="main" ref={root} className="relative isolate pb-10">
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
-            {/* ---------- hero: the live 3D fills the screen behind the title ---------- */}
-            <section className="relative isolate overflow-hidden md:min-h-[100svh]">
-                <div className="absolute inset-x-0 top-0 -z-10 h-[64svh] md:inset-0 md:h-auto">
-                    <Suspense fallback={null}>
-                        <Stage director={heroDir} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" />
-                    </Suspense>
+            <div className="relative">
+                {/* ---------- the live 3D, full screen behind the text (stays while the parts scroll) ---------- */}
+                <div className="sticky top-0 -mb-[100svh] h-[100svh] overflow-hidden">
+                    <div data-panel className="panel-in absolute inset-0">
+                        <Suspense fallback={null}>
+                            <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" /></div>
+                        </Suspense>
+                    </div>
+                    {/* keeps the text readable over the 3D */}
+                    <div className="pointer-events-none absolute inset-0 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 82%, transparent) 0%, color-mix(in srgb, var(--color-ink) 50%, transparent) 34%, transparent 56%)' }} />
+                    <div className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--color-ink) 30%, transparent) 30%, color-mix(in srgb, var(--color-ink) 70%, transparent) 60%)' }} />
+                    {/* what the 3D shows + progress through the parts */}
+                    <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[min(560px,44vw)]">
+                        <div className="flex items-center gap-2">
+                            <span key={view + lang} className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
+                            </span>
+                            <span className="glass-strong rounded-full px-3 py-1.5 text-xs font-medium text-soft max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
+                        </div>
+                        <div className="glass-strong pointer-events-auto flex w-full gap-1.5 rounded-2xl px-3 py-2.5 max-md:hidden">
+                            {PARTS.map(([id, en, fr], i) => (
+                                <button key={id} onClick={() => go(id)} className="group flex-1 text-left" aria-label={t(en, fr)}>
+                                    <span className={`block h-1 rounded-full transition-colors duration-500 ${PARTS.findIndex(p => p[0] === view) >= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
+                                    <span className="mt-1.5 block truncate text-[0.72rem] font-medium text-soft">{i + 1}. {t(en, fr)}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
-                {/* keeps the text readable over the 3D, and melts the 3D into the page below */}
-                <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 80%, transparent) 0%, color-mix(in srgb, var(--color-ink) 45%, transparent) 32%, transparent 58%)' }} />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40" style={{ background: 'linear-gradient(0deg, var(--color-ink), transparent)' }} />
-                <div className="pointer-events-none absolute inset-x-0 top-[34svh] -z-10 h-[30svh] md:hidden" style={{ background: 'linear-gradient(0deg, var(--color-ink), transparent)' }} />
-                <div className="mx-auto flex max-w-[1320px] items-center px-4 pb-14 pt-[44svh] md:min-h-[100svh] md:px-8 md:pb-20 md:pt-28">
+
+                <div className="pointer-events-none relative mx-auto max-w-[1320px] px-4 md:px-8">
+                {/* ---------- hero ---------- */}
+                <section data-part="hero" className="pointer-events-auto flex min-h-[100svh] items-end pb-14 pt-[44svh] md:w-[46%] md:pt-28 md:items-center md:pb-20">
                     <div className="w-full max-w-[38rem]">
                         <div data-hero className="hero-in">
                             <p className="text-sm font-medium text-cyan">{t('Tele-echography robot · Polytech Orléans', 'Robot de télé-échographie · Polytech Orléans')}</p>
@@ -159,37 +180,10 @@ export default function Home() {
                             </ol>
                         </div>
                     </div>
-                </div>
-                <span className="glass-strong pointer-events-none absolute bottom-6 right-6 hidden rounded-full px-3 py-1.5 text-xs font-medium text-soft md:block">{t('Drag to turn', 'Glissez pour tourner')}</span>
-            </section>
-
-            <div className="mx-auto grid max-w-[1320px] gap-6 px-4 pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-10 md:px-8 md:pt-24">
-                {/* ---------- live 3D panel (sticky) ---------- */}
-                <div className="z-20 max-md:sticky max-md:top-[4.25rem] md:order-2">
-                    <div data-panel className="panel-in box relative h-[34svh] overflow-hidden p-0 md:sticky md:top-20 md:h-[calc(100svh-6.5rem)]">
-                        <Suspense fallback={null}>
-                            <div ref={stageWrap} className="absolute inset-0"><Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0" /></div>
-                        </Suspense>
-                        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 md:p-4">
-                            <span key={view + lang} className="glass-strong flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(V.en, V.fr)}
-                            </span>
-                            <span className="glass-strong rounded-full px-3 py-1.5 text-xs font-medium text-soft max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
-                        </div>
-                        {/* progress through the parts */}
-                        <div className="glass-strong absolute inset-x-3 bottom-3 flex gap-1.5 rounded-2xl px-3 py-2.5 md:inset-x-4 md:bottom-4">
-                            {PARTS.map(([id, en, fr], i) => (
-                                <button key={id} onClick={() => go(id)} className="group flex-1 text-left" aria-label={t(en, fr)}>
-                                    <span className={`block h-1 rounded-full transition-colors duration-500 ${PARTS.findIndex(p => p[0] === view) >= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
-                                    <span className="mt-1.5 block truncate text-[0.72rem] font-medium text-soft max-md:hidden">{i + 1}. {t(en, fr)}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+                </section>
 
                 {/* ---------- the explanation, in order ---------- */}
-                <div className="md:order-1">
+                <div className="pointer-events-auto md:w-[46%]">
                     {/* 1. problem */}
                     <Part id="probleme" n={1} title={t('The problem', 'Le problème')}
                         intro={t('Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.', 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.')}>
@@ -286,6 +280,7 @@ export default function Home() {
                             </div>
                         </div>
                     </Part>
+                </div>
                 </div>
             </div>
 

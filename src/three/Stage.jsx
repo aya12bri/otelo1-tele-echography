@@ -187,6 +187,8 @@ function SatelliteRig({ director, light }) {
     useEffect(() => sat.setTheme(light), [sat, light]);
     useFrame(({ camera, size, clock }) => {
         const t = clock.elapsedTime;
+        sat.group.visible = director.satOn !== false;
+        if (!sat.group.visible) return;
         sat.tick(t);
         const [sx, sy, depth = 26] = director.satScreen || [-0.55, 0.45];
         const off = (director.shotOffset && director.shotOffset[0]) || 0;
