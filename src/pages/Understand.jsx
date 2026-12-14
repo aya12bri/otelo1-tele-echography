@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import { Link, useSearchParams } from 'react-router';
 import { lenis } from '../App.jsx';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
-import { IllProblem, IllPeople, IllLoop, IllNetwork } from '../components/Illustrations.jsx';
+import { createDirector, createTelemetry } from '../three/director.js';
+import { SHOW } from '../components/Story.jsx';
+import { useTheme } from '../lib/theme.js';
+const Stage = lazy(() => import('../three/Stage.jsx'));
 
 /* "Understand in 2 minutes": the 5 parts of the story as full-screen slides.
    Change slide with the arrows on the sides of the page, the keyboard (← →) or a swipe. */
 
 const SLIDES = [
     {
-        ill: IllProblem, icon: 'alert',
+        icon: 'alert',
         en: 'The problem', fr: 'Le problème',
         len: 'Ultrasound is the most common imaging exam, but its quality depends on the hand that holds the probe.',
         lfr: 'L’échographie est l’examen d’imagerie le plus courant, mais sa qualité dépend de la main qui tient la sonde.',
@@ -22,7 +26,7 @@ const SLIDES = [
         ken: 'The idea: move the expert’s hand, not the patient.', kfr: 'L’idée : faire voyager la main de l’expert, pas le patient.'
     },
     {
-        ill: IllPeople, icon: 'users',
+        icon: 'users',
         en: 'Who does what', fr: 'Qui fait quoi',
         len: 'Three people. Only one is a specialist, and they are not in the room.',
         lfr: 'Trois personnes. Une seule est spécialiste, et elle n’est pas dans la salle.',
@@ -33,7 +37,7 @@ const SLIDES = [
         ]
     },
     {
-        ill: IllLoop, icon: 'hand',
+        icon: 'hand',
         en: 'How it works', fr: 'Comment ça marche',
         len: 'A loop that repeats many times per second, for the whole exam.',
         lfr: 'Une boucle qui se répète plusieurs fois par seconde, pendant tout l’examen.',
@@ -48,7 +52,7 @@ const SLIDES = [
         kfr: 'En même temps, un appel vidéo permet à l’expert de parler au patient et de guider l’infirmière.'
     },
     {
-        ill: IllNetwork, icon: 'satellite',
+        icon: 'satellite',
         en: 'The connection', fr: 'La connexion',
         len: 'The two rooms are linked by a network. Gestures go one way, images come back the other way.',
         lfr: 'Les deux salles sont reliées par un réseau. Les gestes partent dans un sens, les images reviennent dans l’autre.',
@@ -56,7 +60,7 @@ const SLIDES = [
         ken: 'The longer the delay, the more slowly the expert moves.', kfr: 'Plus le délai est long, plus l’expert bouge lentement.'
     },
     {
-        img: '/img/photo-side.webp', photo: true, icon: 'robot',
+        icon: 'robot',
         en: 'The robot', fr: 'Le robot',
         len: 'OTELO 1 sits on the patient’s belly. Six motors tilt, turn and press the probe.',
         lfr: 'OTELO 1 est posé sur le ventre du patient. Six moteurs inclinent, tournent et appuient la sonde.',
@@ -69,12 +73,53 @@ const SLIDES = [
     }
 ];
 
+/* what the live 3D view shows for each part: its own camera angle and movement (not the simulation's) */
+const SCENES = [
+    { scene: 'ward', shot: { pos: [-10.5, 6.8, 13.5], target: [-1.8, 0.6, -2.4] }, anim: 'exam', en: 'The patient waits, the expert is far away', fr: 'Le patient attend, l’expert est loin' },
+    { scene: 'ward', shot: { pos: [6.5, 11.5, 6.5], target: [-1.2, 0.2, -1.8] }, anim: 'exam', en: 'Nurse, patient and OTELO 1, seen from above', fr: 'Infirmière, patient et OTELO 1, vus d’en haut' },
+    { scene: 'studio', shot: { pos: [3.4, 1.1, 4.2], target: [0, 0.7, 0] }, anim: 'exam', en: 'The probe copies the gesture, live', fr: 'La sonde reproduit le geste, en direct' },
+    { scene: 'studio', shot: { pos: [7.2, 2.6, 7.6], target: [0, 2.6, 0] }, anim: 'pivot', sat: [0.5, 0.58, 20], en: 'The gesture travels by satellite', fr: 'Le geste voyage par satellite' },
+    { scene: 'studio', shot: { pos: [-8.0, 4.6, 8.6], target: [0, 2.0, 0] }, cycle: [0, 1, 5, 2, 3, 4], spin: 0.12, en: 'The 6 motors, one by one', fr: 'Les 6 moteurs, un par un' }
+];
+
 export default function Understand() {
     const { t } = useLang();
     useTitle('Understand OTELO 1 in 2 minutes', 'Comprendre OTELO 1 en 2 minutes');
     const [params, setParams] = useSearchParams();
     const start = Math.min(SLIDES.length - 1, Math.max(0, (Number(params.get('p')) || 1) - 1));
     const [i, setI] = useState(start);
+    const theme = useTheme();
+
+    // one live 3D view for the whole page; each part changes its scene, camera and movement
+    const director = useMemo(() => createDirector({ shot: SCENES[start].shot, scene: SCENES[start].scene, show: { ...SHOW }, autoSpin: 0, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
+    const telemetry = useMemo(createTelemetry, []);
+    const wrap = useRef();
+    const cycle = useRef();
+    useEffect(() => {
+        const v = SCENES[i], d = director;
+        const light = theme === 'light';
+        const setup = () => {
+            d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
+            d.satOn = !!v.sat; if (v.sat) { d.satScreen = v.sat; d.satScale = 1.05; d.satExtra = []; }
+            d.autoSpin = v.spin || 0;
+            clearInterval(cycle.current); d.highlight = -1;
+            if (v.cycle) {
+                let k = 0;
+                const step = () => { const j = v.cycle[k++ % v.cycle.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
+                step(); cycle.current = setInterval(step, 3000);
+            } else d.play(v.anim);
+        };
+        const el = wrap.current;
+        if (v.scene !== d.scene && el) {
+            // another place: quick fade, cut the camera, fade back
+            gsap.killTweensOf(el);
+            gsap.to(el, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => {
+                d.scene = v.scene; d.camLerp = 80; d.fly(v.shot); setup();
+                setTimeout(() => { d.camLerp = 2.2; gsap.to(el, { opacity: 1, duration: 0.6, ease: 'power2.out' }); }, 250);
+            } });
+        } else { d.scene = v.scene; d.fly(v.shot); setup(); }
+    }, [i, theme, director]);
+    useEffect(() => () => clearInterval(cycle.current), []);
     const go = useCallback(k => setI(Math.min(SLIDES.length - 1, Math.max(0, k))), []);
     useEffect(() => { setParams({ p: String(i + 1) }, { replace: true }); }, [i, setParams]);
     // on a phone the slide is taller than the screen: a new slide starts at its top
@@ -109,12 +154,14 @@ export default function Understand() {
             aria-roledescription="carousel" aria-label={t('OTELO 1 in 5 parts', 'OTELO 1 en 5 parties')}>
             <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
 
-            {/* the slides, side by side; the track moves by one screen width */}
-            <div className="flex h-full transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
+            <div className="grid min-h-[100svh] content-center gap-8 px-6 pb-32 pt-24 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-14 md:px-28 md:pb-28 md:pt-28">
+            {/* the text of each part, side by side; the track moves by one column width */}
+            <div className="overflow-hidden">
+            <div className="flex transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
                 {SLIDES.map((s, k) => (
                     <section key={s.en} aria-roledescription="slide" aria-label={`${k + 1} / ${SLIDES.length}: ${t(s.en, s.fr)}`} aria-hidden={k !== i}
                         inert={k !== i ? '' : undefined}
-                        className="grid min-h-[100svh] w-full flex-none content-center gap-8 px-6 pb-32 pt-28 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-14 md:px-28 md:pb-28">
+                        className="w-full flex-none px-1">
                         <div className={`transition-all duration-700 ${k === i ? 'translate-y-0 opacity-100 delay-200' : 'translate-y-4 opacity-0'}`}>
                             <div className="flex items-center gap-3">
                                 <span className="grid h-11 w-11 place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent">{k + 1}</span>
@@ -159,14 +206,25 @@ export default function Understand() {
                             )}
                         </div>
 
-                        <figure className={`relative overflow-hidden rounded-[1.75rem] border border-line shadow-2xl transition-all duration-700 max-md:order-first ${k === i ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
-                            {s.ill
-                                ? <div className="aspect-[4/3] w-full bg-fg/[0.03] p-2 backdrop-blur-xl max-md:aspect-[16/12]"><s.ill t={t} /></div>
-                                : <img src={s.img} alt={t('The real OTELO 1 robot, in the lab', 'Le vrai robot OTELO 1, au labo')} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover max-md:aspect-[16/10]" />}
-                            {s.photo && <figcaption className="absolute bottom-3 left-3 rounded-full bg-ink/75 px-3 py-1 text-xs font-medium backdrop-blur">{t('The real robot', 'Le vrai robot')}</figcaption>}
-                        </figure>
                     </section>
                 ))}
+            </div>
+            </div>
+
+            {/* the live 3D view: it stays, only its scene changes with the part */}
+            <figure className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-line shadow-2xl max-md:order-first max-md:aspect-[16/12]"
+                style={{ background: 'radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--color-cyan) 14%, var(--color-ink)) 0%, var(--color-ink) 75%)' }}>
+                <div ref={wrap} className="absolute inset-0">
+                    <Suspense fallback={null}>
+                        <Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0"
+                            onFirstFrame={() => setTimeout(() => { if (director.camLerp > 10) director.camLerp = 2.2; }, 300)} />
+                    </Suspense>
+                </div>
+                <figcaption key={i} className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(SCENES[i].en, SCENES[i].fr)}
+                </figcaption>
+                <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>
+            </figure>
             </div>
 
             {/* arrows on the sides of the page */}
