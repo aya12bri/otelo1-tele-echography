@@ -7,7 +7,6 @@ import { createDirector, createTelemetry } from '../three/director.js';
 import { SHOW } from '../components/Story.jsx';
 import { useTheme } from '../lib/theme.js';
 const Stage = lazy(() => import('../three/Stage.jsx'));
-import { createUltrasound } from '../three/ultrasound.js';
 
 /* "Understand in 2 minutes": the 5 parts of the story as full-screen slides.
    Change slide with the arrows on the sides of the page, the keyboard (← →) or a swipe. */
@@ -74,45 +73,62 @@ const SLIDES = [
 ];
 
 /* what the live 3D view shows for each part: its own camera angle and movement (not the simulation's) */
-const SCENES = [
-    // none of these is the simulation's island world: an ultrasound image, the exam room, the robot, real photos
-    { kind: 'echo', en: 'What the expert must read: a live ultrasound image', fr: 'Ce que l’expert doit lire : une image d’échographie en direct' },
-    { kind: 'stage', scene: 'ward', shot: { pos: [6.5, 11.5, 6.5], target: [-1.2, 0.2, -1.8] }, anim: 'exam', en: 'On site: the patient and the nurse. The expert is not in the room', fr: 'Sur place : le patient et l’infirmière. L’expert n’est pas dans la salle' },
-    { kind: 'stage', scene: 'studio', shot: { pos: [3.4, 1.1, 4.2], target: [0, 0.7, 0] }, anim: 'exam', en: 'The motors copy the gesture on the real probe', fr: 'Les moteurs reproduisent le geste sur la vraie sonde' },
-    { kind: 'stage', scene: 'studio', shot: { pos: [7.2, 2.6, 7.6], target: [0, 2.6, 0] }, anim: 'pivot', sat: [0.5, 0.58, 20], en: 'Each gesture comes down from the satellite', fr: 'Chaque geste redescend du satellite' },
-    { kind: 'photos', en: 'The real OTELO 1, in the lab', fr: 'Le vrai OTELO 1, au labo' }
+/* the background of each part: a picture (parts 1-4) or the live 3D robot (part 5) */
+const BACKS = [
+    { img: '/img/understand/village.webp', en: 'A village on an island, far from any hospital', fr: 'Un village sur une île, loin de tout hôpital' },
+    { img: '/img/understand/nurse.webp', en: 'The nurse holds OTELO 1 on the patient', fr: 'L’infirmière tient OTELO 1 sur le patient' },
+    { img: '/img/understand/expert.webp', en: 'Far away, the expert moves the fake probe and watches the image', fr: 'Au loin, l’expert bouge la sonde fictive et regarde l’image' },
+    { img: '/img/understand/network.webp', en: 'Island, satellite and hospital', fr: 'Île, satellite et hôpital' },
+    { robot: true, en: 'OTELO 1 in 3D: its 6 motors, one by one', fr: 'OTELO 1 en 3D : ses 6 moteurs, un par un' }
 ];
-const PHOTOS = ['photo-front', 'photo-side', 'photo-label', 'photo-motor', 'photo-inside'];
 
-/* the ultrasound screen, drawn live on a canvas (the probe sweeps slowly) */
-function EchoView({ t }) {
-    const box = useRef();
+/* satellite against the ground network: the same gesture, timed. Slowed down 5 times so it can be seen. */
+const RACE = [
+    { id: 'sat', icon: 'satellite', en: 'Satellite', fr: 'Satellite', ms: 500, km: '72 000 km', ken: 'up to the satellite and down', kfr: 'jusqu’au satellite et retour au sol', color: 'var(--color-amber)' },
+    { id: 'net', icon: 'signal', en: '4G / fibre', fr: '4G / fibre', ms: 20, km: '≈ 500 km', ken: 'on the ground', kfr: 'au sol', color: 'var(--color-cyan)' }
+];
+const SLOW = 5;
+function NetRace({ t, run }) {
+    const [now, setNow] = useState(0);
     useEffect(() => {
-        const us = createUltrasound(768, 576);
-        us.canvas.className = 'h-full w-full object-contain';
-        box.current.appendChild(us.canvas);
+        if (!run) return;
         let raf; const t0 = performance.now();
-        const loop = () => {
-            const s = (performance.now() - t0) / 1000;
-            us.draw(s, { theta: 0.35 + 0.18 * Math.sin(s * 0.5), phi: 0.6 * Math.sin(s * 0.23) }, true, 'OTELO 1 · LIVE');
-            raf = requestAnimationFrame(loop);
-        };
-        loop();
-        return () => { cancelAnimationFrame(raf); us.canvas.remove(); };
-    }, []);
-    return <div ref={box} className="absolute inset-0 grid place-items-center bg-black p-4" role="img" aria-label={t('A live ultrasound image', 'Une image d’échographie en direct')} />;
-}
-
-/* the real robot: its photos, one after the other */
-function PhotoView({ t }) {
-    const [k, setK] = useState(0);
-    useEffect(() => { const id = setInterval(() => setK(x => (x + 1) % PHOTOS.length), 3200); return () => clearInterval(id); }, []);
+        const loop = () => { setNow((performance.now() - t0) / SLOW); raf = requestAnimationFrame(loop); };
+        raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+    }, [run]);
+    const cycle = 1000;                     // one gesture sent every 1 s (real time)
+    const sent = Math.floor(now / cycle), inCycle = now % cycle;
     return (
-        <div className="absolute inset-0 bg-black">
-            {PHOTOS.map((p, n) => (
-                <img key={p} src={`/img/${p}.webp`} alt={n === k ? t('The real OTELO 1 robot', 'Le vrai robot OTELO 1') : ''} decoding="async"
-                    className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ${n === k ? 'scale-105 opacity-100' : 'scale-100 opacity-0'}`} />
-            ))}
+        <div className="box mt-7 max-w-xl p-5">
+            <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold">{t('One gesture, two networks', 'Un geste, deux réseaux')}</span>
+                <span className="text-mute">{t('slowed down ×5', 'ralenti ×5')}</span>
+            </div>
+            <div className="mt-4 grid gap-5">
+                {RACE.map(r => {
+                    const p = Math.min(1, inCycle / r.ms), done = p >= 1;
+                    return (
+                        <div key={r.id}>
+                            <div className="flex items-baseline justify-between gap-3">
+                                <span className="flex items-center gap-2 font-semibold"><Icon name={r.icon} className="h-4 w-4" /><span style={{ color: r.color }}>●</span>{t(r.en, r.fr)}</span>
+                                <span className="font-display text-xl font-semibold tabular-nums">{Math.round(Math.min(inCycle, r.ms))} ms</span>
+                            </div>
+                            <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-fg/10">
+                                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p * 100}%`, background: r.color }} />
+                            </div>
+                            <p className="mt-1.5 flex justify-between text-xs text-soft">
+                                <span>{r.km} {t(r.ken, r.kfr)}</span>
+                                <span className={done ? 'font-medium text-fg' : ''}>{done ? t('arrived', 'arrivé') : t('travelling…', 'en route…')}</span>
+                            </p>
+                        </div>
+                    );
+                })}
+            </div>
+            <p className="mt-4 border-t border-line pt-3 text-sm text-soft">
+                {t('Signals travel at the speed of light, 300 000 km/s. The satellite is 25 times slower only because the road is so long.', 'Les signaux vont à la vitesse de la lumière, 300 000 km/s. Le satellite est 25 fois plus lent seulement parce que la route est très longue.')}
+                <span className="sr-only">{sent}</span>
+            </p>
         </div>
     );
 }
@@ -124,29 +140,12 @@ export default function Understand() {
     const start = Math.min(SLIDES.length - 1, Math.max(0, (Number(params.get('p')) || 1) - 1));
     const [i, setI] = useState(start);
     const theme = useTheme();
-
-    // the 3D view (parts 2-4): the exam room, then the robot alone; its own angles, not the simulation's
-    const s3d = SCENES.find(x => x.kind === 'stage');
-    const director = useMemo(() => createDirector({ shot: s3d.shot, scene: s3d.scene, show: { ...SHOW }, autoSpin: 0, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
-    const telemetry = useMemo(createTelemetry, []);
-    const v = SCENES[i];
-    useEffect(() => {
-        if (v.kind !== 'stage') return;
-        const d = director, light = theme === 'light';
-        if (d.scene !== v.scene) d.camLerp = 80;        // another place: cut, do not fly through walls
-        d.scene = v.scene; d.fly(v.shot);
-        d.show = { ...SHOW, ...(v.scene === 'ward' ? { glow: false } : light ? { patient: false, glow: false } : {}) };
-        d.satOn = !!v.sat; if (v.sat) { d.satScreen = v.sat; d.satScale = 1.05; d.satExtra = []; }
-        d.play(v.anim);
-        const id = setTimeout(() => { d.camLerp = 2.2; }, 400);
-        return () => clearTimeout(id);
-    }, [v, theme, director]);
     const go = useCallback(k => setI(Math.min(SLIDES.length - 1, Math.max(0, k))), []);
     useEffect(() => { setParams({ p: String(i + 1) }, { replace: true }); }, [i, setParams]);
     // on a phone the slide is taller than the screen: a new slide starts at its top
-    const first = useRef(true);
+    const firstRun = useRef(true);
     useEffect(() => {
-        if (first.current) { first.current = false; return; }
+        if (firstRun.current) { firstRun.current = false; return; }
         if (scrollY > 0) { if (lenis) lenis.scrollTo(0, { duration: 0.6 }); else scrollTo({ top: 0, behavior: 'smooth' }); }
     }, [i]);
     useEffect(() => {
@@ -157,6 +156,27 @@ export default function Understand() {
         };
         addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
     }, [i, go]);
+
+    // the live 3D robot (part 5 only, loaded when first needed)
+    const ROBOT = { pos: [-12.2, 6.2, 13.2], target: [0, 2.1, 0] };
+    const director = useMemo(() => createDirector({ shot: ROBOT, scene: 'studio', show: { ...SHOW }, autoSpin: 0.12, satOn: false, camLerp: 80 }), []); // eslint-disable-line react-hooks/exhaustive-deps
+    const telemetry = useMemo(createTelemetry, []);
+    const [robotOn, setRobotOn] = useState(false);
+    const isRobot = !!BACKS[i].robot;
+    useEffect(() => { if (isRobot) setRobotOn(true); }, [isRobot]);
+    useEffect(() => {
+        const fit = () => { director.shotOffset = innerWidth >= 768 ? [0.2, 0] : [0, 0.22]; };
+        fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
+    }, [director]);
+    useEffect(() => {
+        if (!isRobot) return;
+        const d = director;
+        d.show = { ...SHOW, ...(theme === 'light' ? { patient: false, glow: false } : {}) };
+        const order = [0, 1, 5, 2, 3, 4]; let k = 0;
+        const step = () => { const j = order[k++ % order.length]; d.play('wiggle', { joint: j, from: d.q.slice() }); d.highlight = j; };
+        step(); const id = setInterval(step, 3000);
+        return () => clearInterval(id);
+    }, [isRobot, theme, director]);
 
     // swipe on touch screens
     const touch = useRef(null);
@@ -169,54 +189,63 @@ export default function Understand() {
     };
 
     const side = 'group absolute top-1/2 z-30 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full border border-line bg-ink/70 shadow-lg backdrop-blur-xl transition-all hover:scale-105 hover:border-cyan disabled:pointer-events-none disabled:opacity-0 max-md:fixed max-md:top-auto max-md:bottom-4 max-md:translate-y-0 max-md:h-12 max-md:w-12';
+    const B = BACKS[i];
 
     return (
         <main id="main" className="relative isolate min-h-[100svh] overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
             aria-roledescription="carousel" aria-label={t('OTELO 1 in 5 parts', 'OTELO 1 en 5 parties')}>
-            <div className="glass-bg" aria-hidden="true"><i /><i /><i /></div>
 
-            <div className="grid min-h-[100svh] content-center gap-8 px-6 pb-32 pt-24 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-14 md:px-28 md:pb-28 md:pt-28">
-            {/* the text of each part, side by side; the track moves by one column width */}
-            <div className="overflow-hidden">
+            {/* backgrounds: one per part, crossfading; phones: in a band at the top */}
+            <div className="absolute inset-x-0 top-0 -z-10 h-[46svh] md:inset-0 md:h-auto" aria-hidden="true">
+                {BACKS.map((b, k) => b.img && (
+                    <img key={b.img} src={b.img} alt="" decoding="async" loading={k === start ? 'eager' : 'lazy'}
+                        className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-out ${k === i ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0'}`} />
+                ))}
+                <div className={`absolute inset-0 transition-opacity duration-700 ${isRobot ? 'opacity-100' : 'opacity-0'}`}
+                    style={{ background: 'radial-gradient(ellipse at 68% 45%, color-mix(in srgb, var(--color-cyan) 16%, var(--color-ink)) 0%, var(--color-ink) 70%)' }}>
+                    {robotOn && <Suspense fallback={null}>
+                        <Stage director={director} telemetry={telemetry} bare floor={false} calm orbit orbitZoom={false} className="absolute inset-0"
+                            onFirstFrame={() => setTimeout(() => { director.camLerp = 2.2; }, 300)} />
+                    </Suspense>}
+                </div>
+                {/* keeps the text readable: from the left on computers, from the bottom on phones */}
+                <div className="pointer-events-none absolute inset-0 max-md:hidden" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 94%, transparent) 0%, color-mix(in srgb, var(--color-ink) 78%, transparent) 38%, transparent 64%)' }} />
+                <div className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 55%, var(--color-ink) 100%)' }} />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 max-md:hidden" style={{ background: 'linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 70%, transparent), transparent)' }} />
+                <span key={i} className="pointer-events-none absolute bottom-28 right-8 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur max-md:bottom-3 max-md:right-3" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(B.en, B.fr)}
+                </span>
+            </div>
+
+            {/* the text of each part, side by side; the track moves by one width */}
+            <div className="mx-auto max-w-[1400px] overflow-hidden px-6 pb-32 pt-[44svh] md:px-28 md:pb-36 md:pt-32">
             <div className="flex transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
                 {SLIDES.map((s, k) => (
                     <section key={s.en} aria-roledescription="slide" aria-label={`${k + 1} / ${SLIDES.length}: ${t(s.en, s.fr)}`} aria-hidden={k !== i}
-                        inert={k !== i ? '' : undefined}
-                        className="w-full flex-none px-1">
-                        <div className={`transition-all duration-700 ${k === i ? 'translate-y-0 opacity-100 delay-200' : 'translate-y-4 opacity-0'}`}>
+                        inert={k !== i ? '' : undefined} className="w-full flex-none px-1">
+                        <div className={`max-w-xl transition-all duration-700 md:min-h-[60svh] md:content-center md:grid ${k === i ? 'translate-y-0 opacity-100 delay-200' : 'translate-y-4 opacity-0'}`}>
+                            <div>
                             <div className="flex items-center gap-3">
                                 <span className="grid h-11 w-11 place-items-center rounded-full bg-cyan text-sm font-semibold text-on-accent">{k + 1}</span>
-                                <span className="text-sm text-mute">{t('of', 'sur')} {SLIDES.length}</span>
+                                <span className="text-sm text-soft">{t('of', 'sur')} {SLIDES.length}</span>
                             </div>
                             <h1 className="mt-5 text-[clamp(2rem,4vw,3.3rem)] font-semibold leading-[1.05]">{t(s.en, s.fr)}</h1>
-                            <p className="mt-4 max-w-xl text-[1.1rem] leading-relaxed text-soft">{t(s.len, s.lfr)}</p>
+                            <p className="mt-4 text-[1.1rem] leading-relaxed text-soft">{t(s.len, s.lfr)}</p>
 
                             {s.pts && (
-                                <ol className="mt-7 grid max-w-xl gap-3">
+                                <ol className="mt-7 grid gap-3">
                                     {s.pts.map(([en, fr], n) => (
                                         <li key={en} className="flex items-start gap-3">
-                                            <span className={`mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-semibold ${s.steps ? 'bg-cyan/15 text-cyan' : 'bg-fg/8 text-soft'}`}>{s.steps ? n + 1 : <Icon name="check" className="h-3.5 w-3.5" />}</span>
+                                            <span className={`mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-semibold ${s.steps ? 'bg-cyan/15 text-cyan' : 'bg-fg/10 text-soft'}`}>{s.steps ? n + 1 : <Icon name="check" className="h-3.5 w-3.5" />}</span>
                                             <span className="leading-relaxed">{t(en, fr)}</span>
                                         </li>
                                     ))}
                                 </ol>
                             )}
 
-                            {s.nets && (
-                                <div className="mt-7 grid max-w-xl grid-cols-2 gap-3">
-                                    {[['satellite', 'Satellite', 'Satellite', '≈ 0.5 s', 'Up to 36 000 km and back.', 'Jusqu’à 36 000 km et retour.', 'Works everywhere', 'Marche partout'],
-                                      ['signal', '4G', '4G', '≈ 0.02 s', 'Almost instant.', 'Presque instantané.', 'Where there is coverage', 'Là où il y a du réseau']].map(([ic, en, fr, d, den, dfr, wen, wfr]) => (
-                                        <div key={en} className="box p-5">
-                                            <div className="flex items-center gap-2 text-cyan"><Icon name={ic} className="h-5 w-5" /><span className="font-semibold text-fg">{t(en, fr)}</span></div>
-                                            <p className="mt-3 font-display text-2xl font-semibold">{d}</p>
-                                            <p className="mt-1 text-sm text-soft">{t(den, dfr)}</p>
-                                            <p className="mt-2 text-sm text-mute">{t(wen, wfr)}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                            {s.nets && <NetRace t={t} run={k === i} />}
 
-                            {s.ken && <p className="mt-6 max-w-xl border-l-2 border-cyan pl-4 font-medium">{t(s.ken, s.kfr)}</p>}
+                            {s.ken && <p className="mt-6 border-l-2 border-cyan pl-4 font-medium">{t(s.ken, s.kfr)}</p>}
 
                             {s.last && (
                                 <div className="mt-8 flex flex-wrap gap-3">
@@ -225,28 +254,11 @@ export default function Understand() {
                                     <Link to="/lab" className="btn btn-ghost">{t('Try it', 'Essayer')}</Link>
                                 </div>
                             )}
+                            </div>
                         </div>
-
                     </section>
                 ))}
             </div>
-            </div>
-
-            {/* the live 3D view: it stays, only its scene changes with the part */}
-            <figure className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-line shadow-2xl max-md:order-first max-md:aspect-[16/12]"
-                style={{ background: 'radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--color-cyan) 14%, var(--color-ink)) 0%, var(--color-ink) 75%)' }}>
-                <div key={v.kind} className="absolute inset-0" style={{ animation: 'fadeIn .6s ease both' }}>
-                    {v.kind === 'echo' && <EchoView t={t} />}
-                    {v.kind === 'photos' && <PhotoView t={t} />}
-                    {v.kind === 'stage' && <Suspense fallback={null}>
-                        <Stage director={director} telemetry={telemetry} bare floor={false} calm satellite orbit orbitZoom={false} className="absolute inset-0" />
-                    </Suspense>}
-                </div>
-                <figcaption key={i} className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(v.en, v.fr)}
-                </figcaption>
-                {v.kind === 'stage' && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-[0.7rem] text-soft backdrop-blur max-md:hidden">{t('Drag to turn', 'Glissez pour tourner')}</span>}
-            </figure>
             </div>
 
             {/* arrows on the sides of the page */}
@@ -261,8 +273,8 @@ export default function Understand() {
             <nav className="absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-3xl gap-2 px-20 max-md:fixed max-md:bottom-[2.15rem] md:bottom-8 md:px-6" aria-label={t('Parts', 'Parties')}>
                 {SLIDES.map((s, k) => (
                     <button key={s.en} onClick={() => go(k)} aria-current={k === i ? 'step' : undefined} className="group flex-1 text-left">
-                        <span className={`block h-1 rounded-full transition-colors duration-500 ${k <= i ? 'bg-cyan' : 'bg-fg/15 group-hover:bg-fg/30'}`} />
-                        <span className={`mt-2 block truncate text-xs font-medium max-md:hidden ${k === i ? 'text-fg' : 'text-mute'}`}>{k + 1}. {t(s.en, s.fr)}</span>
+                        <span className={`block h-1 rounded-full transition-colors duration-500 ${k <= i ? 'bg-cyan' : 'bg-fg/20 group-hover:bg-fg/40'}`} />
+                        <span className={`mt-2 block truncate text-xs font-medium max-md:hidden ${k === i ? 'text-fg' : 'text-soft'}`}>{k + 1}. {t(s.en, s.fr)}</span>
                     </button>
                 ))}
             </nav>
