@@ -72,10 +72,12 @@ export function human(url, { fallback = null, rest = relaxArms, pose = null } = 
         }
         h.holder = holder; h.model = model;
         rest && rest(h);
+        h.restQ = Object.values(h.bones).map(b => b.quaternion.clone());
         if (fallback) root.remove(fallback);
         root.add(holder);
         root.updateMatrixWorld(true);
         pose && pose(h);
+        h.poseQ = Object.values(h.bones).map(b => b.quaternion.clone());
         h.ready = true;
     }).catch(e => console.warn('avatar', url, e));
     return h;

@@ -497,7 +497,19 @@ export function buildMission({ low = false, ultrasound } = {}) {
 
     /* ---------- per-frame update ---------- */
     const handPos = new THREE.Vector3(), handT = new THREE.Vector3(), poleT = new THREE.Vector3();
+    // the nurse holds the robot only once it is on the belly; before that she stands, arms down
+    let nurseHold = 1, lastT = 0;
+    function poseNurse(on, dt) {
+        if (!nurse.ready) return;
+        const goal = on ? 1 : 0;
+        if (nurseHold === goal) return;
+        nurseHold = goal > nurseHold ? Math.min(1, nurseHold + dt * 1.6) : Math.max(0, nurseHold - dt * 1.6);
+        const e = nurseHold * nurseHold * (3 - 2 * nurseHold);
+        Object.values(nurse.bones).forEach((b, i) => b.quaternion.slerpQuaternions(nurse.restQ[i], nurse.poseQ[i], e));
+    }
     function update(t, s) {
+        const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+        poseNurse(s.robotOn, s.instant ? 10 : dt);
         // s: { net: 'sat'|'ground', linkOn, travel (s), gesture: {theta, phi}, showPackets }
         nTex.offset.set(t * 0.004, t * 0.006);
         foam.scale.setScalar(1 + Math.sin(t * 0.9) * 0.008); foamMat.opacity = 0.55 + Math.sin(t * 0.9) * 0.15;

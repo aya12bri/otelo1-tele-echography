@@ -241,7 +241,7 @@ export default function Mission() {
                         <button className="btn btn-primary btn-sm" onClick={() => { setPlaying(false); go(step === STEPS.length - 1 ? 0 : step + 1); }}>
                             {step === STEPS.length - 1 ? t('Restart', 'Recommencer') : t('Next step', 'Étape suivante')}<Icon name="arrow" className="h-4 w-4" />
                         </button>
-                        <div className="ml-2 flex gap-3 max-sm:hidden xl:hidden">
+                        <div className={`ml-2 flex gap-3 max-sm:hidden ${split ? '' : 'xl:hidden'}`}>
                             {PHASES.map(ph => (
                                 <span key={ph.en} className="flex gap-1">
                                     {ph.steps.map(i => (
@@ -256,12 +256,12 @@ export default function Mission() {
                 </div>
 
                 {/* during the exam: the same gesture drawn as the kinematic chain */}
-                {S.exam && split && <div className="absolute bottom-8 right-6 z-10 w-[290px] max-md:hidden xl:bottom-6 xl:w-[270px] xl:right-[calc(290px+2.5rem)]" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                {S.exam && split && <div className="absolute bottom-6 right-6 z-10 w-[240px] max-md:hidden" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                     <ChainCard sim={sim} t={t} />
                 </div>}
 
                 {/* all the steps, in order (large screens) */}
-                <nav aria-label={t('Steps', 'Étapes')} className="absolute right-6 top-36 z-10 hidden w-[290px] xl:block">
+                <nav aria-label={t('Steps', 'Étapes')} className={`absolute right-6 top-36 z-10 hidden w-[290px] transition-opacity duration-300 ${split ? 'pointer-events-none opacity-0' : 'xl:block'}`}>
                     <div className="glass-strong rounded-2xl p-3">
                         {PHASES.map((ph, pi) => (
                             <div key={ph.en} className={pi ? 'mt-2 border-t border-line pt-2' : ''}>

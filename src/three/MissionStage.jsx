@@ -39,7 +39,7 @@ const tmpV = new THREE.Vector3();
 /* split screen: the island room and the expert's room side by side (stacked on portrait screens) */
 const SPLIT = [
     { pos: [-11.0, 3.05, 1.75], target: [-12.42, 2.3, -0.3] },   // nurse, patient, OTELO 1
-    { pos: [10.9, 2.95, 2.1], target: [13.2, 1.95, -0.9] }        // expert at the desk, screens
+    { pos: [11.6, 2.9, 2.3], target: [13.55, 1.75, -0.8] }       // expert at the desk, screens
 ];
 function SplitView() {
     const cams = useMemo(() => SPLIT.map(s => { const c = new THREE.PerspectiveCamera(50, 1, 0.05, 300); c.position.fromArray(s.pos); c.lookAt(...s.target); return c; }), []);
@@ -110,7 +110,7 @@ function World({ sim, ultrasound, low, onFrame }) {
             robot.setScan(rt < 2.2 ? 3.15 - rt * 0.42 : -1e6);
             robot.tick(t);
         }
-        world.update(t, { net: sim.net, linkOn: sim.linkOn, travel: net.travel, gesture, showPackets: sim.linkOn });
+        world.update(t, { robotOn: sim.robotOn, net: sim.net, linkOn: sim.linkOn, travel: net.travel, gesture, showPackets: sim.linkOn });
         ultrasound.draw(t, K.probeDirection(iq, K.ALPHA), sim.linkOn && sim.exam, sim.net === 'sat' ? 'OTELO 1 · SATELLITE' : 'OTELO 1 · 4G / FIBRE');
         // camera flight: an eased arc from where the camera was to the step's shot
         const shot = MSHOTS[sim.shot] || MSHOTS.overview;
