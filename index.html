@@ -25,13 +25,25 @@
 <body>
     <div id="root"></div>
     <script>
-        // If the app code fails to load (e.g. opened during a deploy), reload once instead of staying blank.
+        // If the app code fails to load (e.g. opened during a deploy), reload once instead of staying blank,
+        // then show what went wrong.
+        var bootErr = [];
+        addEventListener('error', function (e) {
+            var t = e.target;
+            bootErr.push(t && t !== window && (t.src || t.href) ? 'load failed: ' + (t.src || t.href) : (e.message || 'error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+        }, true);
+        addEventListener('unhandledrejection', function (e) { bootErr.push('promise: ' + (e.reason && e.reason.message || e.reason)); });
         addEventListener('load', function () { setTimeout(function () {
             var r = document.getElementById('root');
             if (r && !r.firstChild) {
                 var k = 'otelo-boot-reload', last = +(sessionStorage.getItem(k) || 0);
-                if (Date.now() - last > 30000) { sessionStorage.setItem(k, Date.now()); location.reload(); }
-                else r.innerHTML = '<p style="font:16px system-ui;text-align:center;margin-top:40vh">The page did not load. <a href="/" onclick="location.reload(true);return false">Reload</a></p>';
+                if (Date.now() - last > 30000) { sessionStorage.setItem(k, Date.now()); location.reload(); return; }
+                var d = document.createElement('div');
+                d.style.cssText = 'font:16px system-ui;max-width:720px;margin:30vh auto 0;padding:0 20px;text-align:center';
+                d.innerHTML = '<p>The page did not load. <a href="/">Reload</a></p><pre style="white-space:pre-wrap;text-align:left;font-size:13px;color:#b91c1c;background:#fef2f2;padding:12px;border-radius:8px"></pre><p style="font-size:13px;color:#555"></p>';
+                d.querySelector('pre').textContent = bootErr.length ? bootErr.join('\n') : 'No error reported.';
+                d.querySelectorAll('p')[1].textContent = navigator.userAgent;
+                r.appendChild(d);
             }
         }, 2500); });
     </script>
