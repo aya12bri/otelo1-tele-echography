@@ -61,7 +61,7 @@ export default function Model() {
 
     const q = tel.q;
     const content = {
-        dh: <><Frames t={t} /><DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} /></>,
+        dh: <DHTables t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} hl={hl} hover={hover} />,
         mgd: <Forward t={t} lang={lang} q={q} al={tel.alpha} setJoint={setJoint} />,
         mgi: <Inverse t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} />,
         try: <Try t={t} lang={lang} q={q} al={tel.alpha} setQ={setQ} setJoint={setJoint} director={director} hl={hl} hover={hover} />
@@ -95,7 +95,7 @@ export default function Model() {
                     <div className="box relative h-[40svh] overflow-hidden p-0 md:sticky md:top-[9rem] md:h-[calc(100svh-10.5rem)]">
                         {/* the kinematic chain (like the textbook figure) and the 3D robot: one big, the other small */}
                         <div className={`absolute transition-all duration-500 ${mode === 'chain' ? 'inset-0 pb-12 pt-12' : 'pointer-events-none inset-0 opacity-0'}`}>
-                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} t={t} />
+                            <KinChain q={q} al={tel.alpha} hl={hl} onHover={hover} compact={mode !== 'chain'} frames={part === 'dh'} t={t} />
                         </div>
                         <div className={`absolute transition-all duration-500 ${mode === '3d' ? 'inset-0' : 'pointer-events-none inset-0 opacity-0'}`}>
                             <Suspense fallback={null}>
@@ -189,35 +189,26 @@ function JointInput({ j, q, setJoint, lang }) {
         </label>
     );
 }
+const Step = ({ n, children }) => <span className="flex items-center gap-2"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs font-semibold text-on-accent">{n}</span>{children}</span>;
 const sym = (s) => <span className="font-semibold text-fg">{s}</span>;
 
-/* ---------- 1. frames ---------- */
-function Frames({ t }) {
-    return (
-        <Section id="dh" n="1" title={t('Frames and DH tables', 'Repères et tableaux DH')}
-            lead={t('OTELO 1 is a serial chain of 6 joints: 2 slides (P1, P2), 3 rotations meeting at one point (R1, R2, R3: the wrist), 1 slide along the probe (P3). Each joint gets a frame; the DH table gives the 4 numbers that link one frame to the next.', 'OTELO 1 est une chaîne série de 6 articulations : 2 glissières (P1, P2), 3 rotations qui se croisent en un point (R1, R2, R3 : le poignet), 1 glissière le long de la sonde (P3). Chaque articulation a un repère ; le tableau DH donne les 4 nombres qui relient un repère au suivant.')}>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Box title={t('World frame Rw', 'Repère monde Rw')}>
-                    <p className="text-sm leading-relaxed text-soft">{t('Origin at the contact point when q1 = q2 = 0. xw along P1, yw along P2, zw up. The skin is the plane zw = 0.', 'Origine au point de contact quand q1 = q2 = 0. xw selon P1, yw selon P2, zw vers le haut. La peau est le plan zw = 0.')}</p>
-                </Box>
-                <Box title={t('Joint variables q', 'Variables articulaires q')}>
-                    <p className="text-sm leading-relaxed text-soft">q = (q1, q2, q3, q4, q5, q6). {t('q1, q2, q6 in mm (slides), q3, q4, q5 in rad (rotations). α = 42.7°: the fixed angle between the wrist axes.', 'q1, q2, q6 en mm (glissières), q3, q4, q5 en rad (rotations). α = 42,7° : l’angle fixe entre les axes du poignet.')}</p>
-                </Box>
-            </div>
-        </Section>
-    );
-}
-
-/* ---------- 1b. the two DH tables ---------- */
-function DHTables({ t, lang, q, al, setJoint }) {
+/* ---------- 1. frames and the modified DH table ---------- */
+const COLS = [
+    ['αj', 'angle from z(j−1) to z(j), turning around x(j−1)', 'angle de z(j−1) à z(j), en tournant autour de x(j−1)'],
+    ['dj', 'distance from z(j−1) to z(j), along x(j−1)', 'distance de z(j−1) à z(j), le long de x(j−1)'],
+    ['θj', 'angle from x(j−1) to x(j), turning around z(j)', 'angle de x(j−1) à x(j), en tournant autour de z(j)'],
+    ['rj', 'distance from x(j−1) to x(j), along z(j)', 'distance de x(j−1) à x(j), le long de z(j)']
+];
+function DHTables({ t, lang, q, al, setJoint, hl, hover }) {
     const [mode, setMode] = useState('sym');
+    const [col, setCol] = useState(-1);
     const ad = al / D;
     const S = mode === 'sym';
     const deg = v => `${fmt(Math.abs(v) < 5e-6 ? 0 : v / D, 1, lang)}°`;
-    const mm = v => fmt(v, 1, lang);
+    const mm = v => `${fmt(v, 1, lang)} mm`;
     const qv = (j) => S ? `q${j + 1}` : (K.SIGMA[j] ? mm(q[j]) : deg(q[j]));
     const aS = S ? 'α' : `${fmt(ad, 1, lang)}°`;
-    const V = (j, s) => <span className="font-semibold" style={{ color: JOINT_COLORS[j] }}>{s}</span>;
+    const V = (j, s) => <span className="rounded-md px-1.5 py-0.5 font-semibold text-white" style={{ background: JOINT_COLORS[j] }}>{s}</span>;
     const mod = [
         [0, 0, 0, V(0, qv(0))], ['−90°', 0, '−90°', V(1, qv(1))], ['−90°', 0, V(2, qv(2)), 0],
         [aS, 0, V(3, qv(3)), 0], [aS, 0, V(4, qv(4)), 0], [0, 0, 0, V(5, qv(5))]
@@ -228,53 +219,79 @@ function DHTables({ t, lang, q, al, setJoint }) {
     ];
     const Tm = K.frames(q, al)[5], Tc = K.framesClassic(q, al)[5];
     let err = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) err = Math.max(err, Math.abs(Tm[i][j] - Tc[i][j]));
-    const Table = ({ head, rows }) => (
-        <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full text-center text-[0.85rem]">
-                <thead className="bg-fg/[0.04] text-xs text-soft"><tr><th className="px-2 py-2">j</th><th className="px-2 py-2">σ</th>{head.map(h => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}</tr></thead>
-                <tbody className="divide-y divide-line">
-                    {rows.map((r, j) => (
-                        <tr key={j}><td className="px-2 py-1.5 font-semibold">{j + 1} <span className="text-[0.65rem] text-mute">{NAMES[j]}</span></td><td className="px-2 py-1.5 text-mute">{K.SIGMA[j]}</td>
-                            {r.map((c, k) => <td key={k} className="px-2 py-1.5 num">{c}</td>)}</tr>
-                    ))}
-                </tbody>
-            </table>
+    const Toggle = (
+        <div className="glass-strong inline-flex rounded-full p-1">
+            {[['sym', t('Symbols', 'Symboles')], ['num', t('Live values', 'Valeurs en direct')]].map(([k, l]) => (
+                <button key={k} onClick={() => setMode(k)} aria-pressed={mode === k} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${mode === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>{l}</button>
+            ))}
         </div>
     );
     return (
-        <div className="space-y-4">
-            <div data-rise className="flex flex-wrap items-center gap-2">
-                <div className="glass-strong inline-flex rounded-full p-1">
-                    {[['sym', t('Symbols', 'Symboles')], ['num', t('Live values', 'Valeurs en direct')]].map(([k, l]) => (
-                        <button key={k} onClick={() => setMode(k)} aria-pressed={mode === k} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${mode === k ? 'bg-cyan text-on-accent' : 'text-soft hover:text-fg'}`}>{l}</button>
-                    ))}
+        <Section id="dh" n="1" title={t('Frames and the modified DH table', 'Repères et tableau DH modifié')}
+            lead={t('OTELO 1 is a chain of 6 joints: 2 slides (P1, P2), 3 rotations meeting at one point (R1, R2, R3), 1 slide along the probe (P3). One frame per joint, then one row of 4 numbers per joint: that is the DH table.', 'OTELO 1 est une chaîne de 6 liaisons : 2 glissières (P1, P2), 3 rotations qui se croisent en un point (R1, R2, R3), 1 glissière le long de la sonde (P3). Un repère par liaison, puis une ligne de 4 nombres par liaison : c’est le tableau DH.')}>
+            {/* step 1: the frames */}
+            <Box title={<Step n="1">{t('Place one frame on each joint', 'Placer un repère sur chaque liaison')}</Step>}>
+                <ul className="space-y-2 text-sm leading-relaxed">
+                    <li className="flex gap-2"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-cyan" /><span><b>z<sub>j</sub></b> {t('on the axis of joint j: the direction it slides or turns around.', 'sur l’axe de la liaison j : la direction où elle glisse ou autour de laquelle elle tourne.')}</span></li>
+                    <li className="flex gap-2"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-soft" /><span><b>x<sub>j</sub></b> {t('perpendicular to z(j) and z(j+1) (their common normal).', 'perpendiculaire à z(j) et z(j+1) (leur perpendiculaire commune).')}</span></li>
+                    <li className="flex gap-2"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#ef4444]" /><span>{t('z3, z4, z5 all pass through the red point (RCM): that is why d = r = 0 for R1, R2, R3.', 'z3, z4, z5 passent tous par le point rouge (RCM) : c’est pour ça que d = r = 0 pour R1, R2, R3.')}</span></li>
+                </ul>
+                <p className="mt-3 rounded-xl bg-fg/[0.04] px-3 py-2 text-xs text-soft">{t('The frames are drawn on the chain on the right. Point a row of the table to see its frame alone.', 'Les repères sont dessinés sur la chaîne à droite. Pointez une ligne du tableau pour voir son repère seul.')}</p>
+            </Box>
+
+            {/* step 2: the table */}
+            <Box title={<Step n="2">{t('The modified DH table (Khalil-Kleinfinger)', 'Le tableau DH modifié (Khalil-Kleinfinger)')}</Step>}>
+                <div className="mb-3 flex flex-wrap items-center gap-2">{Toggle}<span className="text-xs text-mute">{t('Coloured = the motor variables.', 'En couleur = les variables moteurs.')}</span></div>
+                <div className="overflow-x-auto rounded-2xl border border-line">
+                    <table className="w-full text-center text-[0.95rem]">
+                        <thead className="bg-fg/[0.05] text-sm">
+                            <tr>
+                                <th className="px-3 py-2.5 text-left">j</th><th className="px-2 py-2.5 text-soft">{t('joint', 'liaison')}</th><th className="px-2 py-2.5 text-soft">σ<sub>j</sub></th>
+                                {COLS.map(([h], k) => <th key={h} onPointerEnter={() => setCol(k)} onPointerLeave={() => setCol(-1)} className={`cursor-help px-3 py-2.5 font-semibold ${col === k ? 'text-cyan' : ''}`}>{h.slice(0, 1)}<sub>j</sub></th>)}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                            {mod.map((r, j) => (
+                                <tr key={j} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)} className={`transition-colors ${hl === j ? 'bg-fg/[0.06]' : ''}`}>
+                                    <td className="px-3 py-2.5 text-left font-semibold">{j + 1}</td>
+                                    <td className="px-2 py-2.5"><span className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: JOINT_COLORS[j] }}><span className={K.SIGMA[j] ? 'h-2.5 w-3 rounded-[2px]' : 'h-3 w-2.5 rounded-full'} style={{ background: JOINT_COLORS[j] }} />{NAMES[j]}</span></td>
+                                    <td className="px-2 py-2.5 text-mute">{K.SIGMA[j]}</td>
+                                    {r.map((c, k) => <td key={k} className={`px-3 py-2.5 num ${col === k ? 'bg-cyan/[0.07]' : ''}`}>{c}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
-                <span className="text-xs text-mute">{t('Coloured cells = the joint variables.', 'Cases en couleur = les variables articulaires.')}</span>
-            </div>
-            <div className="grid gap-4 xl:grid-cols-2">
-                <Box title={t('Modified DH (Khalil-Kleinfinger)', 'DH modifié (Khalil-Kleinfinger)')}>
-                    <Formula><sup>j−1</sup>T<sub>j</sub> = Rot(x, α<sub>j</sub>) · Trans(x, d<sub>j</sub>) · Rot(z, θ<sub>j</sub>) · Trans(z, r<sub>j</sub>)</Formula>
-                    <div className="mt-3"><Table head={['αj', 'dj', 'θj', 'rj']} rows={mod} /></div>
-                    <p className="mt-3 text-xs leading-relaxed text-mute">{t('The convention of the report and the MATLAB files: frame j is on joint j.', 'La convention du rapport et des fichiers MATLAB : le repère j est sur l’articulation j.')}</p>
-                </Box>
-                <Box title={t('Classic DH (distal)', 'DH classique (distal)')}>
-                    <Formula><sup>i−1</sup>T<sub>i</sub> = Rot(z, θ<sub>i</sub>) · Trans(z, d<sub>i</sub>) · Trans(x, a<sub>i</sub>) · Rot(x, α<sub>i</sub>)</Formula>
-                    <div className="mt-3"><Table head={['θi', 'di', 'ai', 'αi']} rows={cla} /></div>
-                    <p className="mt-3 text-xs leading-relaxed text-mute">{t('Frame i is at the end of link i (on joint i+1). Here: θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.', 'Le repère i est au bout du segment i (sur l’articulation i+1). Ici : θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.')}</p>
-                </Box>
-            </div>
-            <Box>
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <Icon name="check" className="h-4 w-4 text-teal" />
-                    {t('Both tables give the same probe pose ⁰T₆. Live difference:', 'Les deux tableaux donnent la même pose de sonde ⁰T₆. Écart en direct :')}
-                    <span className="num font-semibold text-teal">{err < 1e-9 ? '0' : err.toExponential(1)}</span>
-                </p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    {[0, 1, 5].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}
-                    {[2, 3, 4].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}
+                <div className="mt-3 grid gap-1.5 text-xs text-soft sm:grid-cols-2">
+                    {COLS.map(([h, en, fr], k) => <p key={h} onPointerEnter={() => setCol(k)} onPointerLeave={() => setCol(-1)} className={`rounded-lg px-2.5 py-1.5 ${col === k ? 'bg-cyan/10 text-fg' : 'bg-fg/[0.03]'}`}><b className="text-fg">{h}</b> : {t(en, fr)}</p>)}
+                    <p className="rounded-lg bg-fg/[0.03] px-2.5 py-1.5 sm:col-span-2"><b className="text-fg">σj</b> : {t('1 = slide (the variable is rj), 0 = rotation (the variable is θj).', '1 = glissière (la variable est rj), 0 = rotation (la variable est θj).')}</p>
+                </div>
+                <div className="mt-4"><Formula><sup>j−1</sup>T<sub>j</sub> = Rot(x, α<sub>j</sub>) · Trans(x, d<sub>j</sub>) · Rot(z, θ<sub>j</sub>) · Trans(z, r<sub>j</sub>)</Formula></div>
+            </Box>
+
+            {/* step 3: try */}
+            <Box title={<Step n="3">{t('Change a variable: its cell and the chain move', 'Changez une variable : sa case et la chaîne bougent')}</Step>}>
+                <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                    {[0, 1, 5, 2, 3, 4].map(j => <div key={j} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)}><JointInput j={j} q={q} setJoint={(jj, v) => { setMode("num"); setJoint(jj, v); }} lang={lang} /></div>)}
                 </div>
             </Box>
-        </div>
+
+            {/* the classic table, for comparison */}
+            <details className="box group p-5">
+                <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold"><Icon name="down" className="h-4 w-4 transition-transform group-open:rotate-180" />{t('Compare with the classic DH table', 'Comparer avec le tableau DH classique')}</summary>
+                <div className="mt-4">
+                    <Formula><sup>i−1</sup>T<sub>i</sub> = Rot(z, θ<sub>i</sub>) · Trans(z, d<sub>i</sub>) · Trans(x, a<sub>i</sub>) · Rot(x, α<sub>i</sub>)</Formula>
+                    <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+                        <table className="w-full text-center text-[0.85rem]">
+                            <thead className="bg-fg/[0.04] text-xs text-soft"><tr><th className="px-2 py-2">i</th>{['θi', 'di', 'ai', 'αi'].map(h => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}</tr></thead>
+                            <tbody className="divide-y divide-line">{cla.map((r, j) => <tr key={j}><td className="px-2 py-1.5 font-semibold">{j + 1}</td>{r.map((c, k) => <td key={k} className="px-2 py-1.5 num">{c}</td>)}</tr>)}</tbody>
+                        </table>
+                    </div>
+                    <p className="mt-3 text-xs leading-relaxed text-mute">{t('Frame i is at the end of link i. Here: θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.', 'Le repère i est au bout du segment i. Ici : θi = θj, di = rj, ai = dj+1 = 0, αi = αj+1.')}</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Icon name="check" className="h-4 w-4 text-teal" />{t('Same probe pose ⁰T₆ with both tables. Live difference:', 'Même pose de sonde ⁰T₆ avec les deux tableaux. Écart en direct :')}<span className="num font-semibold text-teal">{err < 1e-9 ? '0' : err.toExponential(1)}</span></p>
+                </div>
+            </details>
+        </Section>
     );
 }
 
@@ -290,10 +307,10 @@ function Forward({ t, lang, q, al, setJoint }) {
     return (
         <Section id="mgd" n="2" title={t('Forward geometric model (MGD)', 'Modèle géométrique direct (MGD)')}
             lead={t('Known: the 6 motor values q. Wanted: where the probe is and where it points. Multiply the 6 matrices of the table.', 'On connaît : les 6 valeurs moteurs q. On cherche : où est la sonde et où elle pointe. On multiplie les 6 matrices du tableau.')}>
-            <Box title={t('1 · Move the motors', '1 · Bougez les moteurs')}>
+            <Box title={<Step n="1">{t('Move the motors', 'Bougez les moteurs')}</Step>}>
                 <div className="grid gap-3 sm:grid-cols-2">{[0, 1, 2, 3, 4, 5].map(j => <JointInput key={j} j={j} q={q} setJoint={setJoint} lang={lang} />)}</div>
             </Box>
-            <Box title={t('2 · The product of the matrices', '2 · Le produit des matrices')}>
+            <Box title={<Step n="2">{t('The product of the matrices', 'Le produit des matrices')}</Step>}>
                 <Formula><sup>w</sup>T<sub>6</sub> = Z<sub>0</sub> · <sup>0</sup>T<sub>1</sub> · <sup>1</sup>T<sub>2</sub> · <sup>2</sup>T<sub>3</sub> · <sup>3</sup>T<sub>4</sub> · <sup>4</sup>T<sub>5</sub> · <sup>5</sup>T<sub>6</sub></Formula>
                 <p className="mt-2 text-xs text-mute">{t('Z0 turns the world frame into frame 0 (x0 = −zw, y0 = yw, z0 = xw). Click a matrix to see its values.', 'Z0 passe du repère monde au repère 0 (x0 = −zw, y0 = yw, z0 = xw). Cliquez une matrice pour voir ses valeurs.')}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -304,7 +321,7 @@ function Forward({ t, lang, q, al, setJoint }) {
                 </div>
                 {open >= 0 && <div className="mt-3 flex items-center gap-3 overflow-x-auto"><span className="text-sm"><sup>{open}</sup>T<sub>{open + 1}</sub> =</span><Matrix M={Ts[open]} lang={lang} /></div>}
             </Box>
-            <Box title={t('3 · The result: the probe pose', '3 · Le résultat : la pose de la sonde')}>
+            <Box title={<Step n="3">{t('The result: the probe pose', 'Le résultat : la pose de la sonde')}</Step>}>
                 <div className="flex flex-wrap items-center gap-3 overflow-x-auto">
                     <span className="text-sm"><sup>w</sup>T<sub>6</sub> =</span>
                     <Matrix M={T6} lang={lang} hl={[[0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3]]} />
@@ -344,7 +361,7 @@ function Inverse({ t, lang, q, al, setQ }) {
     return (
         <Section id="mgi" n="3" title={t('Inverse geometric model (MGI)', 'Modèle géométrique inverse (MGI)')}
             lead={t('Known: where the expert wants the probe. Wanted: the 6 motor values. This is what the robot solves at every instant during a remote exam.', 'On connaît : où l’expert veut la sonde. On cherche : les 6 valeurs moteurs. C’est ce que le robot résout à chaque instant pendant un examen à distance.')}>
-            <Box title={t('1 · Choose the probe pose', '1 · Choisissez la pose de la sonde')}>
+            <Box title={<Step n="1">{t('Choose the probe pose', 'Choisissez la pose de la sonde')}</Step>}>
                 <div className="grid gap-3 sm:grid-cols-2">
                     {fields.map(([k, l, lo, hi, st, u]) => (
                         <label key={k} className="block">
@@ -355,7 +372,7 @@ function Inverse({ t, lang, q, al, setQ }) {
                 </div>
                 {!reach && <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{t('Out of reach: the probe cannot tilt more than 2α = ', 'Hors d’atteinte : la sonde ne peut pas pencher plus que 2α = ')}{fmt(2 * al / D, 1, lang)}°</p>}
             </Box>
-            <Box title={t('2 · The equations, step by step (report §5.4)', '2 · Les équations, pas à pas (rapport §5.4)')}>
+            <Box title={<Step n="2">{t('The equations, step by step (report §5.4)', 'Les équations, pas à pas (rapport §5.4)')}</Step>}>
                 <ol className="space-y-2.5 text-sm">
                     <li><Formula><b>q4</b> : cos q4 = (cos²α − M<sub>33</sub>) / sin²α &nbsp;→&nbsp; q4 = ± acos(…) <span className="block num text-cyan">cos q4 = {fmt(c4, 4, lang)} → q4 = ±{fmt(Math.abs(sols[0][3]) / D, 2, lang)}° ({t('2 solutions', '2 solutions')})</span></Formula></li>
                     <li><Formula><b>q3</b> = atan2(M<sub>23</sub>, M<sub>13</sub>) − atan2(−b, a), &nbsp; a = sin α sin q4, &nbsp; b = sin α cos α (1 + cos q4)<span className="block num text-cyan">a = {fmt(a, 4, lang)}, b = {fmt(b, 4, lang)} → q3 = {fmt(K.wrap(sols[0][2]) / D, 2, lang)}°</span></Formula></li>
@@ -364,7 +381,7 @@ function Inverse({ t, lang, q, al, setQ }) {
                 </ol>
                 <p className="mt-2 text-xs text-mute">{t('M = the rotation of ⁰T₆ with rows 2 and 3 negated (change of frame w → 0).', 'M = la rotation de ⁰T₆ avec les lignes 2 et 3 changées de signe (passage du repère w au repère 0).')}</p>
             </Box>
-            <Box title={t('3 · The two solutions, checked with the MGD', '3 · Les deux solutions, vérifiées avec le MGD')}>
+            <Box title={<Step n="3">{t('The two solutions, checked with the MGD', 'Les deux solutions, vérifiées avec le MGD')}</Step>}>
                 <div className="overflow-x-auto rounded-xl border border-line">
                     <table className="w-full text-center text-[0.85rem]">
                         <thead className="bg-fg/[0.04] text-xs text-soft"><tr><th className="px-2 py-2" />{NAMES.map((n, j) => <th key={n} className="px-2 py-2" style={{ color: JOINT_COLORS[j] }}>q{j + 1}</th>)}<th className="px-2 py-2">{t('error', 'erreur')}</th><th /></tr></thead>
@@ -413,7 +430,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
         <Section id="try" n="4" title={t('Try with the robot alone', 'Essayer avec le robot seul')}
             lead={t('On the right, the robot drawn as its kinematic chain, like in the papers. Three steps: know the 6 joints, move them one by one, then let the inverse model (MGI) find them for you.', 'À droite, le robot dessiné comme sa chaîne cinématique, comme dans les articles. Trois étapes : connaître les 6 liaisons, les bouger une par une, puis laisser le modèle inverse (MGI) les trouver pour vous.')}>
             {/* step 1: the 6 joints */}
-            <Box title={<span className="flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-fg/10 text-xs">1</span>{t('The 6 joints, from the frame to the probe', 'Les 6 liaisons, du cadre à la sonde')}</span>}>
+            <Box title={<Step n="1">{t('The 6 joints, from the frame to the probe', 'Les 6 liaisons, du cadre à la sonde')}</Step>}>
                 <ol className="grid gap-1.5">
                     {NAMES.map((n, j) => (
                         <li key={n} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)}
@@ -429,7 +446,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
             </Box>
 
             {/* step 2: move them */}
-            <Box title={<span className="flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-fg/10 text-xs">2</span>{t('Move each joint (forward model)', 'Bougez chaque liaison (modèle direct)')}</span>}>
+            <Box title={<Step n="2">{t('Move each joint (forward model)', 'Bougez chaque liaison (modèle direct)')}</Step>}>
                 <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {[0, 1, 5, 2, 3, 4].map(j => <div key={j} onPointerEnter={() => hover(j)} onPointerLeave={() => hover(-1)}><JointInput j={j} q={q} setJoint={setJoint} lang={lang} /></div>)}
                 </div>
@@ -441,7 +458,7 @@ function Try({ t, lang, q, al, setQ, setJoint, director, hl, hover }) {
             </Box>
 
             {/* step 3: the inverse model */}
-            <Box title={<span className="flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-fg/10 text-xs">3</span>{t('Ask for a direction (inverse model)', 'Demandez une direction (modèle inverse)')}</span>}>
+            <Box title={<Step n="3">{t('Ask for a direction (inverse model)', 'Demandez une direction (modèle inverse)')}</Step>}>
                 <p className="mb-3 text-sm text-soft">{t('Pick a target: the MGI computes R1, R2, R3 and the robot goes there.', 'Choisissez une cible : le MGI calcule R1, R2, R3 et le robot y va.')}</p>
                 <div className="grid gap-2">
                     {challenges.map((c, k) => (

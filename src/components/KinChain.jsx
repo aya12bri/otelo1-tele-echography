@@ -45,7 +45,7 @@ function arc(c, a, b, r, n = 24) {
     });
 }
 
-export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, t = (e, f) => f }) {
+export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = true, compact = false, frames = false, t = (e, f) => f }) {
     const [view, setView] = useState({ az: -0.62, el: 0.42 });
     const drag = useRef(null);
     const scene = useMemo(() => {
@@ -75,7 +75,10 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
         const alphaAt = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.42, 1)[1], arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.42, 1)[1]];
         const alphaArcs = [arc(c, sc(z[2], -1), sc(z[3], -1), L * 0.34, 12), arc(c, sc(z[3], -1), sc(z[4], -1), L * 0.34, 12)];
         const anchors = [[q[0] * S, YR, HB], [q[0] * S, q[1] * S, HB], ...J, p3];
-        return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J };
+        // modified DH frames (Khalil): z_j on the axis of joint j, x_j along the common normal
+        const xs = T.map(M => [M[0][0], M[1][0], M[2][0]]);
+        const dh = anchors.map((p, j) => ({ p, z: z[j], x: xs[j] }));
+        return { faces, links, axes, c, anchors, alphaAt, alphaArcs, z, J, dh };
     }, [q, al]);
 
     // camera: turn around the vertical axis (az), then tilt (el)
@@ -127,7 +130,7 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp} role="img"
             aria-label={t('Kinematic chain of OTELO 1: P1, P2, R1, R2, R3, P3', 'Chaîne cinématique d’OTELO 1 : P1, P2, R1, R2, R3, P3')}>
             <defs>
-                <marker id="kc-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+                <marker id="kc-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker>
             </defs>
             {/* skin */}
             <path d={line(skin) + 'Z'} fill="color-mix(in srgb, var(--color-fg) 4%, transparent)" stroke="var(--color-line)" strokeDasharray="3 4" />
@@ -158,14 +161,27 @@ export default function KinChain({ q, al = K.ALPHA, hl = -1, onHover, labels = t
                     <text x={b[0] + (b[0] - a[0]) * 0.25} y={b[1] + (b[1] - a[1]) * 0.25 + 3} fontSize="8.5" fill="currentColor" textAnchor="middle">{n}</text>
                 </g>); })}
             {/* labels: numbered badges like the figure */}
+            {/* DH frames: z_j (colour of the joint) and x_j (grey) */}
+            {frames && scene.dh.map(({ p, z, x }, j) => {
+                const o = P(p), zt = P(add(p, sc(z, 44))), xt = P(add(p, sc(x, 34)));
+                const on = hl < 0 || hl === j;
+                return (
+                    <g key={'f' + j} opacity={on ? 1 : 0.3} style={{ color: CHAIN_COLORS[j] }}>
+                        <path d={`M${o[0]} ${o[1]}L${xt[0]} ${xt[1]}`} stroke="var(--color-soft)" strokeWidth="1.6" markerEnd="url(#kc-ar)" className="text-[var(--color-soft)]" />
+                        <text x={xt[0] + (xt[0] - o[0]) * 0.18} y={xt[1] + (xt[1] - o[1]) * 0.18 + 3} fontSize="9.5" fontWeight="600" fill="var(--color-soft)" textAnchor="middle" paintOrder="stroke" stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round">x{j + 1}</text>
+                        <path d={`M${o[0]} ${o[1]}L${zt[0]} ${zt[1]}`} stroke="currentColor" strokeWidth="2.2" markerEnd="url(#kc-ar)" />
+                        <text x={zt[0] + (zt[0] - o[0]) * 0.15} y={zt[1] + (zt[1] - o[1]) * 0.15 + 3} fontSize="10.5" fontWeight="700" fill="currentColor" textAnchor="middle" paintOrder="stroke" stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round">z{j + 1}</text>
+                    </g>
+                );
+            })}
             {labels && scene.anchors.map((p, j) => {
-                const s = P(p), o = off[j], x = s[0] + o[0], y = s[1] + o[1];
+                const s = P(p), o = frames ? [off[j][0] * 1.9, off[j][1] * 1.4 + 6] : off[j], x = s[0] + o[0], y = s[1] + o[1];
                 return (
                     <g key={j} opacity={hl < 0 || hl === j ? 1 : 0.45}>
                         <path d={`M${s[0]} ${s[1]}L${x} ${y}`} stroke={CHAIN_COLORS[j]} strokeWidth="1" />
                         <circle cx={x} cy={y} r="8" fill={CHAIN_COLORS[j]} stroke="#fff" strokeWidth="1.2" />
                         <text x={x} y={y + 0.5} fontSize="9" fontWeight="700" fill="#fff" textAnchor="middle" dominantBaseline="middle">{NUM[j]}</text>
-                        {!compact && <text x={x + (o[0] < 0 ? -12 : 12)} y={y + 0.5} fontSize="10.5" fontWeight="700" fill="var(--color-fg)" textAnchor={o[0] < 0 ? 'end' : 'start'} dominantBaseline="middle">{names[j]}</text>}
+                        {!compact && <text x={x + (o[0] < 0 ? -12 : 12)} y={y + 0.5} fontSize="10.5" fontWeight="700" fill="var(--color-fg)" textAnchor={o[0] < 0 ? 'end' : 'start'} dominantBaseline="middle" paintOrder="stroke" stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round">{names[j]}</text>}
                     </g>
                 );
             })}
