@@ -189,15 +189,12 @@ export default function Home() {
                                     'OTELO 1 tient la sonde d’échographie sur le patient. Un spécialiste, dans un autre hôpital, la bouge en direct par internet ou par satellite.')}
                             </p>
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <button className="btn btn-primary" onClick={() => go('resume')}>{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="down" className="h-4 w-4" /></button>
+                                <Link to="/understand" className="btn btn-primary">{t('Understand in 2 minutes', 'Comprendre en 2 minutes')}<Icon name="arrow" className="h-4 w-4" /></Link>
                                 <Link to="/mission" className="btn btn-ghost"><Icon name="play" className="h-4 w-4" />{t('Watch the simulation', 'Voir la simulation')}</Link>
                             </div>
                         </div>
                     </div>
                 </section>
-
-                {/* ---------- the 5 parts as a carousel: the whole story at a glance ---------- */}
-                <Overview t={t} />
 
                 {/* ---------- the explanation, in order ---------- */}
                 <div className="pointer-events-auto md:w-[46%]">
@@ -488,64 +485,3 @@ function HomeBackdrop() {
         </div>
     );
 }
-
-/* "Understand in 2 minutes": one card per part, swipe or use the arrows; each card opens its part */
-const OVERVIEW = [
-    ['probleme', 'alert', 'The problem', 'Le problème', 'An ultrasound exam needs an expert hand, and experts are far from many patients.', 'Une échographie demande une main experte, et les experts sont loin de beaucoup de patients.'],
-    ['personnes', 'users', 'Who does what', 'Qui fait quoi', 'The expert moves a dummy probe in their hospital. Next to the patient, a nurse places OTELO 1.', 'L’expert bouge une sonde factice dans son hôpital. Près du patient, une infirmière pose OTELO 1.'],
-    ['fonctionnement', 'hand', 'How it works', 'Comment ça marche', 'Six motors copy the expert’s gesture on the real probe, in real time.', 'Six moteurs reproduisent le geste de l’expert sur la vraie sonde, en temps réel.'],
-    ['connexion', 'satellite', 'The connection', 'La connexion', 'Each gesture travels by internet or by satellite. The delay changes how the exam feels.', 'Chaque geste voyage par internet ou par satellite. Le délai change la façon de faire l’examen.'],
-    ['robot', 'robot', 'The robot', 'Le robot', 'A ring on the belly, rods and six joints that tilt, turn and press the probe.', 'Un anneau sur le ventre, des tiges et six articulations qui inclinent, tournent et appuient la sonde.']
-];
-
-function Overview({ t }) {
-    const track = useRef();
-    const [i, setI] = useState(0);
-    const to = k => {
-        const el = track.current; if (!el) return;
-        const n = Math.max(0, Math.min(OVERVIEW.length - 1, k));
-        el.scrollTo({ left: el.children[n].offsetLeft - el.children[0].offsetLeft, behavior: 'smooth' });
-    };
-    const onScroll = () => {
-        const el = track.current; if (!el) return;
-        const w = el.children[0].offsetWidth + 16;
-        setI(Math.round(el.scrollLeft / w));
-    };
-    return (
-        <section id="resume" className="pointer-events-auto scroll-mt-24 py-14 md:w-[46%] md:py-20" aria-roledescription="carousel" aria-label={t('The story in 5 parts', 'L’histoire en 5 parties')}>
-            <div className="flex items-end justify-between gap-4">
-                <div>
-                    <h2 className="text-[clamp(1.6rem,2.8vw,2.3rem)] font-semibold leading-tight">{t('Understand it in 2 minutes', 'Comprendre en 2 minutes')}</h2>
-                    <p className="mt-2 text-[1.05rem] text-soft">{t('Five short parts. Swipe, or pick one to read it.', 'Cinq parties courtes. Faites défiler, ou choisissez-en une.')}</p>
-                </div>
-                <div className="flex flex-none gap-2">
-                    <button onClick={() => to(i - 1)} disabled={i === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-ink/60 backdrop-blur transition-colors hover:border-cyan disabled:opacity-35" aria-label={t('Previous part', 'Partie précédente')}><Icon name="arrowL" className="h-4 w-4" /></button>
-                    <button onClick={() => to(i + 1)} disabled={i === OVERVIEW.length - 1} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-ink/60 backdrop-blur transition-colors hover:border-cyan disabled:opacity-35" aria-label={t('Next part', 'Partie suivante')}><Icon name="arrow" className="h-4 w-4" /></button>
-                </div>
-            </div>
-            <div ref={track} onScroll={onScroll} className="no-scrollbar -mx-1 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
-                {OVERVIEW.map(([id, icon, en, fr, den, dfr], k) => (
-                    <article key={id} aria-roledescription="slide" aria-label={`${k + 1} / ${OVERVIEW.length}`}
-                        className={`box flex w-[82%] flex-none snap-start flex-col p-6 sm:w-[64%] md:w-[calc(50%-0.5rem)]`}>
-                        <div className="flex items-center justify-between">
-                            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan/12 text-cyan"><Icon name={icon} className="h-5 w-5" /></span>
-                            <span className="font-display text-4xl font-semibold text-fg/15">{k + 1}</span>
-                        </div>
-                        <h3 className="mt-5 text-xl font-semibold">{t(en, fr)}</h3>
-                        <p className="mt-2 flex-1 leading-relaxed text-soft">{t(den, dfr)}</p>
-                        <button onClick={() => go(id)} className="mt-5 inline-flex items-center gap-2 self-start text-sm font-medium text-cyan hover:underline">
-                            {t('Read this part', 'Lire cette partie')}<Icon name="down" className="h-4 w-4" />
-                        </button>
-                    </article>
-                ))}
-            </div>
-            <div className="mt-4 flex gap-2" role="tablist">
-                {OVERVIEW.map(([id, , en, fr], k) => (
-                    <button key={id} role="tab" aria-selected={k === i} aria-label={t(en, fr)} onClick={() => to(k)}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? 'w-8 bg-cyan' : 'w-3 bg-fg/20 hover:bg-fg/40'}`} />
-                ))}
-            </div>
-        </section>
-    );
-}
-

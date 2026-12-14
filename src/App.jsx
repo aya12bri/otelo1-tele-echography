@@ -19,6 +19,7 @@ const Build = lazy(() => import('./pages/Build.jsx'));
 const Singularity = lazy(() => import('./pages/Singularity.jsx'));
 const Robot = lazy(() => import('./pages/Robot.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+const Understand = lazy(() => import('./pages/Understand.jsx'));
 
 export let lenis = null;
 
@@ -85,6 +86,7 @@ export default function App() {
                         <Route path="/singularity" element={<Singularity />} />
                         <Route path="/learn" element={<Navigate to="/" replace />} />
                         <Route path="/robot" element={<Robot />} />
+                        <Route path="/understand" element={<Understand />} />
                         <Route path="/quiz" element={<Navigate to="/" replace />} />
                         <Route path="/tour" element={<Navigate to="/" replace />} />
                         <Route path="*" element={<NotFound />} />

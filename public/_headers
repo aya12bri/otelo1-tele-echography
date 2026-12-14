@@ -21,6 +21,8 @@
   Cache-Control: no-cache
 /robot
   Cache-Control: no-cache
+/understand
+  Cache-Control: no-cache
 /model
   Cache-Control: no-cache
 /lab
