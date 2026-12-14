@@ -99,17 +99,12 @@ export function buildWard() {
     couch.add(place(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.58, 24).rotateX(Math.PI / 2), std('#fbfbf8', { roughness: 0.95 }))), 1.0, TABLE_TOP - 0.02, 0));
     couch.add(rbox(0.36, 0.1, 0.5, 0.05, phys('#f3f5f7', { roughness: 0.9, sheen: 1, sheenColor: new THREE.Color('#ffffff') }), -0.78, TABLE_TOP + 0.06, 0));
 
-    /* ---------- patient: gown rolled up, sheet over the legs ---------- */
-    const patient = lyingPerson({ skin: '#b98262', top: '#b98262', bottom: '#5b7fa6', hair: '#1c140f', sleeves: 'skin' });
+    /* ---------- patient: bare belly, sheet over the legs ---------- */
+    const patient = lyingPerson({ skin: '#b98262', top: '#b98262', bottom: '#4a4f57', hair: '#1c140f', sleeves: 'skin' });
     const realPatient = human('/models/people/patient.glb', { fallback: patient.wrap, rest: lieDown });
     realPatient.root.position.set(0.7, TABLE_TOP + 0.13, 0); couch.add(realPatient.root);
     patient.torso.material = patient.M.skin;
     patient.M.skin.roughness = 0.55;
-    const gownMat = phys('#8fb7d6', { roughness: 0.9, sheen: 1, sheenColor: new THREE.Color('#dfefff') });
-    const gown = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.12, 6, 20), gownMat));
-    gown.scale.set(1.3, 0.9, 0.86); gown.position.y = 0.52; patient.spine.add(gown);
-    const roll = shadow(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 12, 32), gownMat));
-    roll.rotation.x = Math.PI / 2; roll.scale.set(1.25, 0.82, 1); roll.position.y = 0.4; patient.spine.add(roll);
     const sheetMat = phys('#eef2f4', { roughness: 0.95, sheen: 1, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide });
     const sheetGeo = new THREE.PlaneGeometry(1.15, 0.74, 44, 20);
     { const P = sheetGeo.attributes.position; for (let i = 0; i < P.count; i++) {
