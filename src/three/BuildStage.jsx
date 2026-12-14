@@ -1,11 +1,11 @@
 import Safe3D from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, OrbitControls, ContactShadows } from '@react-three/drei';
+import { OrbitControls, ContactShadows } from '@react-three/drei';
 import { buildBench } from './bench.js';
 import * as THREE from 'three';
 import { buildOtelo, PRESETS } from './otelo.js';
-import { detectLow, Effects } from './Stage.jsx';
+import { detectLow, Effects, StudioEnv } from './Stage.jsx';
 import { BUILD_STEPS } from '../data/build.js';
 import { useTheme } from '../lib/theme.js';
 
@@ -196,7 +196,7 @@ function World({ ctl, low }) {
                 shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={5}
                 shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={60} />
             <directionalLight position={[-8, 6, -6]} intensity={0.7} color="#dfe9ff" />
-            <Environment files="/hdr/studio.hdr" environmentIntensity={light ? 0.9 : 0.5} />
+            <StudioEnv intensity={light ? 0.9 : 0.5} />
             <primitive object={model.group} />
             <primitive object={bench} />
             <ContactShadows position={[0, 0.008, 0]} scale={[4.7, 3.7]} resolution={low ? 256 : 1024} blur={2.2} far={6} opacity={0.55} color="#1a1410" />

@@ -11,6 +11,20 @@ import { buildOtelo, animStep, approach } from './otelo.js';
 import * as K from '../lib/kin.js';
 import { useTheme } from '../lib/theme.js';
 
+/* a photo-studio light environment made of a few soft boxes: replaces a 1.6 MB HDR file, nothing to download */
+export function StudioEnv({ intensity = 1 }) {
+    return (
+        <Environment resolution={256} frames={1} environmentIntensity={intensity}>
+            <color attach="background" args={['#202226']} />
+            <Lightformer form="rect" intensity={6} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
+            <Lightformer form="rect" intensity={3.5} position={[-6, 3, 4]} rotation-y={Math.PI / 3} scale={[3, 6, 1]} />
+            <Lightformer form="rect" intensity={2.5} position={[6, 3, 3]} rotation-y={-Math.PI / 3} scale={[3, 6, 1]} />
+            <Lightformer form="rect" intensity={1.2} color="#e8f0ff" position={[0, 2, -8]} scale={[12, 3, 1]} />
+            <Lightformer form="rect" intensity={0.6} color="#fff1e0" position={[0, -3, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
+        </Environment>
+    );
+}
+
 export function detectLow() {
     if (typeof window === 'undefined') return false;
     const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -242,7 +256,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
                     shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
                     shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={60} />
                 <directionalLight position={[-7, 5, -6]} intensity={0.9} color="#dfe9ff" />
-                <Environment files="/hdr/studio.hdr" environmentIntensity={1.0} />
+                <StudioEnv intensity={1.0} />
                 {withFloor ? <>
                 <ContactShadows position={[0, -0.025, 0]} scale={16} resolution={low ? 256 : 1024} blur={2.6} far={7} opacity={0.85} color="#000000" />
                 <mesh rotation-x={-Math.PI / 2} position-y={-0.03} receiveShadow>
