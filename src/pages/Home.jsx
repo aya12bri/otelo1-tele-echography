@@ -17,7 +17,7 @@ const Stage = lazy(loadStage);
 // the robot is bigger on wide screens; phones keep the wider view so it fits above the title
 function heroShot() {
     const wide = typeof window === 'undefined' || innerWidth >= 768;
-    return wide ? { pos: [10.4, 4.8, 12.1], target: [0, 1.8, 0] } : { pos: [13.2, 6.0, 15.4], target: [0, 1.7, 0] };
+    return wide ? { pos: [9.0, 4.6, 10.4], target: [0, 2.25, 0] } : { pos: [12.4, 5.7, 14.5], target: [0, 1.55, 0] };
 }
 
 const PAGES = [
@@ -60,7 +60,7 @@ export default function Home() {
             <section className="relative min-h-[100svh] overflow-hidden">
                 <HomeBackdrop />
                 {/* a still picture of the robot shows at once; the live 3D fades in over it when its first frames are drawn */}
-                <img src={theme === 'light' ? '/img/home/hero-light.webp' : '/img/home/hero-dark.webp'} alt="" aria-hidden="true" decoding="async" fetchpriority="high"
+                <img src={theme === 'light' ? '/img/home/hero-light.webp?v=2' : '/img/home/hero-dark.webp?v=2'} alt="" aria-hidden="true" decoding="async" fetchpriority="high"
                     className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 max-md:hidden ${live ? 'opacity-0' : 'opacity-100'}`} />
                 <div className={`absolute inset-0 transition-opacity duration-700 ${live ? 'opacity-100' : 'opacity-0'}`}>
                     <Suspense fallback={null}>
