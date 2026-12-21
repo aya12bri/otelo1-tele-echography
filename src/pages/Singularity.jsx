@@ -169,7 +169,7 @@ export default function Singularity() {
                     </Reveal>
                     <Reveal className="mt-8 grid gap-4 md:grid-cols-2">
                         {[
-                            ['/lab?anim=cross', 'cube', 'Watch it in the 3D lab', 'La voir dans le labo 3D'],
+                            ['/lab?anim=cross', 'cube', 'Watch it on the robot', 'La voir sur le robot'],
                             ['/mission', 'island', 'Why the delay matters', 'Pourquoi le retard compte']
                         ].map(([to, ic, en, fr]) => (
                             <Card as={Link} key={to} to={to} className="hud group flex items-center gap-4 rounded-2xl p-5 transition-colors hover:border-cyan/40">

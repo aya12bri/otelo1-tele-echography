@@ -13,7 +13,7 @@ const LAST = BUILD_STEPS.length - 1;
 
 export default function Build() {
     const { lang, t } = useLang();
-    useTitle('Build & inside: the CAD model', 'Conception : le modèle CAO');
+    useTitle('The robot in 3D', 'Le robot en 3D');
     const L = lang === 'fr' ? 'fr' : 'en';
     const ctl = useMemo(() => ({ step: 0, explode: 0, cutaway: false, all: false, auto: true, label: null, portrait: false }), []);
     const [step, setStep] = useState(0);
@@ -125,7 +125,7 @@ export default function Build() {
                     <Anatomy t={t} lang={lang} onShow={show} />
                     <Reveal className="mt-14 grid gap-4 md:grid-cols-3">
                         {[
-                            ['/lab', 'cube', 'Move each joint in the 3D lab', 'Bouger chaque articulation dans le labo 3D'],
+                            ['/lab', 'cube', 'Move each motor yourself', 'Bouger chaque moteur vous-même'],
                             ['/robot', 'camera', 'Compare with the real photos', 'Comparer avec les vraies photos'],
                             ['/singularity', 'alert', 'Why R1 and R3 can line up', 'Pourquoi R1 et R3 peuvent s’aligner']
                         ].map(([to, ic, en, fr]) => (

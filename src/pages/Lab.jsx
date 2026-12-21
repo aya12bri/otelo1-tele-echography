@@ -52,7 +52,7 @@ const fromDisp = (v, j) => (K.SIGMA[j] ? v : v * D);
 
 export default function Lab() {
     const { lang, t } = useLang();
-    useTitle('3D Lab', 'Labo 3D');
+    useTitle('Move the robot', 'Bouger le robot');
     const [params] = useSearchParams();
     const director = useMemo(() => {
         const preset = PRESETS[params.get('pose')] || PRESETS.report;
@@ -117,7 +117,7 @@ export default function Lab() {
 
     return (
         <div className="fixed inset-0 overflow-hidden bg-ink">
-            <h1 className="sr-only">{t('OTELO 1 interactive 3D lab', 'Labo 3D interactif OTELO 1')}</h1>
+            <h1 className="sr-only">{t('Move the robot: OTELO 1 in the exam room', 'Bouger le robot : OTELO 1 dans la salle d’examen')}</h1>
             <Stage director={director} telemetry={telemetry} orbit bare={scene === 'ward'} floor={false} className="absolute inset-x-0 top-16 h-[calc(100%-4rem)] max-lg:h-[calc(52%-4rem)]" onPick={onPick} onHover={onHover} />
             {tip && TIPS[tip.p] && (
                 <div className="pointer-events-none fixed z-40 glass-strong rounded-lg px-3 py-2 text-xs text-fg" style={{ left: tip.x + 14, top: tip.y + 14 }}>

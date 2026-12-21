@@ -69,7 +69,7 @@ function PhotoCard({ p, i, onZoom }) {
 
 export default function Robot() {
     const { lang, t } = useLang();
-    useTitle('The real robot', 'Le vrai robot');
+    useTitle('Real photos of the robot', 'Vraies photos du robot');
     const [zoom, setZoom] = useState(null);
     useEffect(() => {
         if (!zoom) return;
@@ -94,7 +94,7 @@ export default function Robot() {
                         {t('Tap a number to name a part.', 'Touchez un numéro pour nommer une pièce.')}
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
-                        <Link to="/lab" className="btn btn-primary"><Icon name="cube" className="h-4 w-4" />{t('Open the 3D lab', 'Ouvrir le labo 3D')}</Link>
+                        <Link to="/lab" className="btn btn-primary"><Icon name="cube" className="h-4 w-4" />{t('Move the robot in 3D', 'Bouger le robot en 3D')}</Link>
                         <Link to="/lab?scene=bench" className="btn btn-ghost"><Icon name="layers" className="h-4 w-4" />{t('3D model on a lab bench', 'Modèle 3D sur paillasse')}</Link>
                         <a href="#map" onClick={e => { e.preventDefault(); document.getElementById('map').scrollIntoView({ behavior: 'smooth' }); }} className="btn btn-ghost"><Icon name="arrow" className="h-4 w-4" />{t('Photo → model table', 'Tableau photo → modèle')}</a>
                     </div>

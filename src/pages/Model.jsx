@@ -115,7 +115,7 @@ export default function Model() {
                         </button>
                     ))}
                     <Link to="/lab" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-soft hover:bg-fg/5 hover:text-fg">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-fg/10 text-[0.7rem] font-semibold">6</span>{t('Application', 'Application')}<Icon name="arrow" className="h-3.5 w-3.5" />
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-fg/10 text-[0.7rem] font-semibold">6</span>{t('Move the robot', 'Bouger le robot')}<Icon name="arrow" className="h-3.5 w-3.5" />
                     </Link>
                 </div>
             </nav>

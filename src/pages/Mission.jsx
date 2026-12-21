@@ -121,7 +121,7 @@ const tint = c => ({ color: `var(--color-${c})`, background: `color-mix(in srgb,
 
 export default function Mission() {
     const { lang, t } = useLang();
-    useTitle('Mission: a remote exam', 'Mission : un examen à distance');
+    useTitle('Simulation: a remote exam', 'Simulation : un examen à distance');
     const L = lang === 'fr' ? 'fr' : 'en';
     const ultrasound = useMemo(() => createUltrasound(512, 384), []);
     const sim = useMemo(() => ({ step: 0, shot: 'overview', net: 'sat', linkOn: false, robotOn: false, exam: false, flying: true, revealT0: null, labels: new Map(), labelsOn: [] }), []);

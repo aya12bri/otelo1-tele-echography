@@ -188,11 +188,11 @@ export default function Understand() {
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(i + (dx < 0 ? 1 : -1));
     };
 
-    const side = 'group absolute top-1/2 z-30 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full border border-line bg-ink/70 shadow-lg backdrop-blur-xl transition-all hover:scale-105 hover:border-cyan disabled:pointer-events-none disabled:opacity-0 max-md:fixed max-md:top-auto max-md:bottom-4 max-md:translate-y-0 max-md:h-12 max-md:w-12';
+    const side = 'group absolute top-1/2 z-30 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full border border-line bg-ink/70 shadow-lg backdrop-blur-xl transition-all hover:scale-105 hover:border-cyan disabled:pointer-events-none disabled:opacity-0 max-md:hidden';
     const B = BACKS[i];
 
     return (
-        <main id="main" className="relative isolate min-h-[100svh] overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+        <main id="main" className="relative isolate min-h-[100svh] overflow-x-clip" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
             aria-roledescription="carousel" aria-label={t('OTELO 1 in 5 parts', 'OTELO 1 en 5 parties')}>
 
             {/* backgrounds: one per part, crossfading; phones: in a band at the top */}
@@ -212,13 +212,13 @@ export default function Understand() {
                 <div className="pointer-events-none absolute inset-0 max-md:hidden" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 94%, transparent) 0%, color-mix(in srgb, var(--color-ink) 78%, transparent) 38%, transparent 64%)' }} />
                 <div className="pointer-events-none absolute inset-0 md:hidden" style={{ background: 'linear-gradient(180deg, transparent 55%, var(--color-ink) 100%)' }} />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 max-md:hidden" style={{ background: 'linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 70%, transparent), transparent)' }} />
-                <span key={i} className="pointer-events-none absolute bottom-28 right-8 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium backdrop-blur max-md:bottom-3 max-md:right-3" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                <span key={i} className="pointer-events-none absolute bottom-28 right-8 flex items-center gap-2 rounded-full bg-ink/75 px-3 py-1.5 text-xs font-medium max-md:bottom-auto max-md:right-3 max-md:top-[4.6rem]" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
                     <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />{t(B.en, B.fr)}
                 </span>
             </div>
 
             {/* the text of each part, side by side; the track moves by one width */}
-            <div className="mx-auto max-w-[1400px] overflow-hidden px-6 pb-32 pt-[44svh] md:px-28 md:pb-36 md:pt-32">
+            <div className="mx-auto max-w-[1400px] overflow-hidden px-6 pb-10 pt-[44svh] md:px-28 md:pb-36 md:pt-32">
             <div className="flex transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
                 {SLIDES.map((s, k) => (
                     <section key={s.en} aria-roledescription="slide" aria-label={`${k + 1} / ${SLIDES.length}: ${t(s.en, s.fr)}`} aria-hidden={k !== i}
@@ -270,7 +270,7 @@ export default function Understand() {
             </button>
 
             {/* where you are: the 5 parts, click one to jump */}
-            <nav className="absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-3xl gap-2 px-20 max-md:fixed max-md:bottom-[2.15rem] md:bottom-8 md:px-6" aria-label={t('Parts', 'Parties')}>
+            <nav className="absolute inset-x-0 bottom-8 z-20 mx-auto flex max-w-3xl gap-2 px-6 max-md:hidden" aria-label={t('Parts', 'Parties')}>
                 {SLIDES.map((s, k) => (
                     <button key={s.en} onClick={() => go(k)} aria-current={k === i ? 'step' : undefined} className="group flex-1 text-left">
                         <span className={`block h-1 rounded-full transition-colors duration-500 ${k <= i ? 'bg-cyan' : 'bg-fg/20 group-hover:bg-fg/40'}`} />
@@ -278,6 +278,18 @@ export default function Understand() {
                     </button>
                 ))}
             </nav>
+            {/* phones: one bar at the bottom, never over the text */}
+            <div className="sticky bottom-0 z-30 flex items-center gap-3 border-t border-line bg-ink px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0_/0.25)] md:hidden">
+                <button onClick={() => go(i - 1)} disabled={i === 0} className="grid h-11 w-11 flex-none place-items-center rounded-full border border-line disabled:opacity-30" aria-label={t('Previous part', 'Partie précédente')}><Icon name="arrowL" className="h-5 w-5" /></button>
+                <div className="flex flex-1 gap-1.5" aria-label={t('Parts', 'Parties')}>
+                    {SLIDES.map((s, k) => (
+                        <button key={s.en} onClick={() => go(k)} aria-label={`${k + 1}. ${t(s.en, s.fr)}`} aria-current={k === i ? 'step' : undefined} className="flex-1 py-3">
+                            <span className={`block h-1 rounded-full ${k <= i ? 'bg-cyan' : 'bg-fg/20'}`} />
+                        </button>
+                    ))}
+                </div>
+                <button onClick={() => go(i + 1)} disabled={i === SLIDES.length - 1} className="grid h-11 w-11 flex-none place-items-center rounded-full bg-cyan text-on-accent disabled:opacity-30" aria-label={t('Next part', 'Partie suivante')}><Icon name="arrow" className="h-5 w-5" /></button>
+            </div>
         </main>
     );
 }
