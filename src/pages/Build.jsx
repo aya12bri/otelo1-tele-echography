@@ -6,6 +6,7 @@ import { useLang, useTitle } from '../lib/i18n.jsx';
 import Icon from '../components/Icon.jsx';
 import { Heading, Reveal, Card } from '../components/fx.jsx';
 import Anatomy from '../components/Anatomy.jsx';
+import InsideTour from '../components/InsideTour.jsx';
 import { lenis } from '../App.jsx';
 
 const LAST = BUILD_STEPS.length - 1;
@@ -107,8 +108,8 @@ export default function Build() {
                             <button className="chip whitespace-nowrap" onClick={() => { setPlaying(false); setStep(LAST); }}>{t('Show all', 'Tout montrer')}</button>
                         </div>
                     </div>
-                    <button className="glass-strong mx-auto mt-3 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[0.8rem] text-soft transition-colors hover:text-fg max-sm:hidden" onClick={() => document.getElementById('chiffres').scrollIntoView({ behavior: 'smooth' })}>
-                        <Icon name="signal" className="h-3.5 w-3.5 text-cyan" />{t('Sensors, motors and every part', 'Capteurs, moteurs et chaque pièce')}<Icon name="arrow" className="h-3.5 w-3.5 rotate-90" />
+                    <button className="glass-strong mx-auto mt-3 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[0.8rem] text-soft transition-colors hover:text-fg max-sm:hidden" onClick={() => (lenis ? lenis.scrollTo('#inside', { duration: 1.2 }) : document.getElementById('inside').scrollIntoView({ behavior: 'smooth' }))}>
+                        <Icon name="signal" className="h-3.5 w-3.5 text-cyan" />{t('Open the robot', 'Ouvrir le robot')}<Icon name="arrow" className="h-3.5 w-3.5 rotate-90" />
                     </button>
                 </div>
 
@@ -126,6 +127,8 @@ export default function Build() {
                 </div>
                 <p className="pointer-events-none absolute bottom-5 left-8 z-10 text-xs text-mute max-lg:hidden">{t('Drag to turn · ← → to change layer', 'Glisser pour tourner · ← → pour changer de couche')}</p>
             </section>
+
+            <InsideTour t={t} lang={lang} />
 
             {/* ---------- key figures ---------- */}
             <section id="chiffres" className="scroll-mt-20 border-t border-line py-20">

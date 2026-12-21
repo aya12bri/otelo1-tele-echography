@@ -38,16 +38,17 @@ export function buildInternals() {
         if (axis === 'y') g.rotation.z = Math.PI / 2;
         return g;
     };
+    const tag = (o, k) => { o.traverse(c => { c.userData.tour = k; }); return o; };
     // x axis drive (P1): motor + lead screw + nut + guide shaft
-    drives.add(stepper(V(-112, -78, 332), 'x'));
-    drives.add(rod(V(-66, -78, 332), V(120, -78, 332), 4, steel));
-    drives.add(rod(V(-90, -40, 324), V(120, -40, 324), 3, steel));
-    const n1 = box(22, 24, 20, brass); n1.position.set(10, -78, 332); drives.add(n1);
+    drives.add(tag(stepper(V(-112, -78, 332), 'x'), 'p1'));
+    drives.add(tag(rod(V(-66, -78, 332), V(120, -78, 332), 4, steel), 'p1'));
+    drives.add(tag(rod(V(-90, -40, 324), V(120, -40, 324), 3, steel), 'p1'));
+    const n1 = box(22, 24, 20, brass); n1.position.set(10, -78, 332); drives.add(tag(n1, 'p1'));
     // y axis drive (P2)
-    drives.add(stepper(V(110, -62, 332), 'y'));
-    drives.add(rod(V(110, -16, 332), V(110, 108, 332), 4, steel));
-    drives.add(rod(V(72, -60, 324), V(72, 108, 324), 3, steel));
-    const n2 = box(24, 22, 20, brass); n2.position.set(110, 40, 332); drives.add(n2);
+    drives.add(tag(stepper(V(110, -62, 332), 'y'), 'p2'));
+    drives.add(tag(rod(V(110, -16, 332), V(110, 108, 332), 4, steel), 'p2'));
+    drives.add(tag(rod(V(72, -60, 324), V(72, 108, 324), 3, steel), 'p2'));
+    const n2 = box(24, 22, 20, brass); n2.position.set(110, 40, 332); drives.add(tag(n2, 'p2'));
     [[-130, -100], [130, -100], [130, 100], [-60, 100]].forEach(([x, y]) => { const s = rod(V(x, y, 306), V(x, y, 318), 4, alu); drives.add(s); });
 
     // control board
@@ -62,7 +63,8 @@ export function buildInternals() {
     const conn = std('#f2f2ee', { roughness: 0.5, metalness: 0 });
     [[-110, 40], [45, 30], [-20, -8]].forEach(([x, y]) => { const c = box(10, 22, 8, conn); c.position.set(x, y, 377); elec.add(c); });
     // wiring from the board to the motors and to the gland
-    const wire = (pts, r, c) => { const t = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 8), std(c, { roughness: 0.6, metalness: 0 })); elec.add(t); };
+    elec.traverse(c => { c.userData.tour = 'board'; });
+    const wire = (pts, r, c) => { const t = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 8), std(c, { roughness: 0.6, metalness: 0 })); t.userData.tour = 'wire'; elec.add(t); };
     wire([V(-110, 40, 380), V(-130, 0, 370), V(-120, -60, 356), V(-112, -78, 354)], 2.2, '#e85d3a');
     wire([V(45, 30, 380), V(80, 0, 368), V(105, -40, 356), V(110, -62, 354)], 2.2, '#3a7be8');
     wire([V(-20, -8, 380), V(30, -30, 384), V(80, -45, 386), V(105, -50, 392)], 3.2, '#d8d8d2');
