@@ -105,7 +105,11 @@ function World({ sim, ultrasound, low, onFrame }) {
         if (sim.place && world.place !== sim.place) world.setPlace(sim.place);
         robot.group.visible = sim.robotOn;
         if (sim.robotOn) {
-            robot.setQ(sim.exam ? rq : [0, 0, 0, Math.PI, 0, 0]);
+            // ease into / out of the exam gesture (no jump when the exam starts or stops)
+            const k = 1 - Math.exp(-dt * 2.2);
+            st.current.ex = (st.current.ex ?? 0) + ((sim.exam ? 1 : 0) - (st.current.ex ?? 0)) * k;
+            const e = st.current.ex, rest = [0, 0, 0, Math.PI, 0, 0];
+            robot.setQ(rest.map((r, i) => r + (rq[i] - r) * e));
             const rt = t - (sim.revealT0 ?? -10);
             robot.setScan(rt < 2.2 ? 3.15 - rt * 0.42 : -1e6);
             robot.tick(t);
@@ -127,14 +131,14 @@ function World({ sim, ultrasound, low, onFrame }) {
                 if (wide) { f.toT.y -= 6; f.toP.y -= 2; }
             }
             const d = f.fromP.distanceTo(f.toP);
-            f.dur = THREE.MathUtils.clamp(d / 8, 1.6, 3.4);
-            f.arc = 0;
+            f.dur = THREE.MathUtils.clamp(1.3 + d / 9, 1.8, 4.2);
+            f.arc = d > 14 ? Math.min(6, d * 0.12) : 0;
         }
         // behind the fade (split screen on/off): cut straight to the shot instead of flying
         if (sim.snap) { sim.snap = false; f.p = 1; camera.position.copy(f.toP); tgt.copy(f.toT); camera.lookAt(tgt); }
         if (sim.flying && f.p < 1) {
             f.p = Math.min(1, f.p + Math.min(dtRaw, 0.25) / f.dur);
-            const e = f.p * f.p * (3 - 2 * f.p);   // gentle ease in/out
+            const x = f.p, e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // ease in/out (cubic): slow start, slow landing
             camera.position.lerpVectors(f.fromP, f.toP, e);
             // arc up AND back towards the viewer, so the camera enters the rooms through their open front, never through a roof
             const bump = Math.sin(Math.PI * e) * f.arc;
@@ -145,7 +149,7 @@ function World({ sim, ultrasound, low, onFrame }) {
         // HTML labels
         for (const [name, el] of sim.labels) {
             const a = world.anchors[name];
-            if (!a || !sim.labelsOn.includes(name)) { el.style.opacity = '0'; continue; }
+            if (!a || !sim.labelsOn.includes(name) || (sim.flying && f.p < 0.85)) { el.style.opacity = '0'; continue; }
             a.getWorldPosition(tmpV).project(camera);
             const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05;
             el.style.opacity = vis ? '1' : '0';

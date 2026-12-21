@@ -532,8 +532,10 @@ export function buildMission({ low = false, ultrasound } = {}) {
         sat.position.y = SAT.y + Math.sin(t * 0.6) * 0.15;
         sat.rotation.y = Math.sin(t * 0.2) * 0.1;
         const satOn = s.net === 'sat', on = s.linkOn;
-        lines.sat.forEach(l => { l.visible = satOn || !on; l.material.opacity = on && satOn ? 0.85 : 0.12; });
-        lines.ground.forEach(l => { l.visible = !satOn || !on; l.material.opacity = on && !satOn ? 0.85 : 0.12; });
+        // the link lines fade in and out instead of switching at once
+        const fade = (l, goal) => { const m = l.material; m.opacity += (goal - m.opacity) * (1 - Math.exp(-dt * 4)); l.visible = m.opacity > 0.01; };
+        lines.sat.forEach(l => fade(l, satOn || !on ? (on && satOn ? 0.85 : 0.12) : 0));
+        lines.ground.forEach(l => fade(l, !satOn || !on ? (on && !satOn ? 0.85 : 0.12) : 0));
         const curves = satOn ? P.sat : P.ground;
         const rev = REV[satOn ? 'sat' : 'ground'];
         const n = s.showPackets ? N : 0;
