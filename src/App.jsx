@@ -10,8 +10,6 @@ import { PageBoundary } from './components/Safe3D.jsx';
 import { unhideStuck } from './lib/reveal.js';
 
 gsap.registerPlugin(ScrollTrigger);
-const Otelo = lazy(() => import('./pages/Otelo.jsx'));
-const How = lazy(() => import('./pages/How.jsx'));
 const Lab = lazy(() => import('./pages/Lab.jsx'));
 const Model = lazy(() => import('./pages/Model.jsx'));
 const Mission = lazy(() => import('./pages/Mission.jsx'));
@@ -77,8 +75,8 @@ export default function App() {
                 <PageBoundary key={pathname}><Suspense fallback={<div className="grid min-h-screen place-items-center mono text-xs tracking-[0.3em] text-cyan">LOADING<span className="blink">_</span></div>}>
                     <Routes>
                         <Route path="/" element={<Home />} />
-                        <Route path="/otelo" element={<Otelo />} />
-                        <Route path="/how" element={<How />} />
+                        <Route path="/otelo" element={<Navigate to="/build" replace />} />
+                        <Route path="/how" element={<Navigate to="/lab" replace />} />
                         <Route path="/lab" element={<Lab />} />
                         <Route path="/model" element={<Model />} />
                         <Route path="/mission" element={<Mission />} />
