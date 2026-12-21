@@ -63,13 +63,12 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
 @layer components {
     /* glass panels */
     .glass {
-        background: linear-gradient(180deg, color-mix(in srgb, var(--color-fg) 5.5%, transparent), color-mix(in srgb, var(--color-fg) 2%, transparent));
-        border: 1px solid color-mix(in srgb, var(--color-fg) 9%, transparent);
-        backdrop-filter: blur(18px) saturate(140%);
-        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        /* no backdrop blur: re-blurring what is behind costs a lot on every frame of a live 3D view */
+        background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 84%, var(--color-fg) 6%), color-mix(in srgb, var(--color-ink) 80%, transparent));
+        border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent);
         box-shadow: 0 1px 0 color-mix(in srgb, var(--color-fg) 6%, transparent) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
     }
-    .glass-strong { background: color-mix(in srgb, var(--color-ink) 82%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 9%, transparent); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+    .glass-strong { background: color-mix(in srgb, var(--color-ink) 92%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent); }
 
     /* HUD corner brackets */
     .hud { position: relative; }
@@ -103,7 +102,7 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-fg) 30%, transparent) inset, 0 10px 40px -8px rgb(77 232 255 / 0.65);
     }
     .btn-primary:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-fg) 40%, transparent) inset, 0 14px 50px -6px rgb(77 232 255 / 0.85); transform: translateY(-1px); }
-    .btn-ghost { color: var(--color-fg); border: 1px solid color-mix(in srgb, var(--color-fg) 16%, transparent); background: color-mix(in srgb, var(--color-fg) 3%, transparent); backdrop-filter: blur(10px); }
+    .btn-ghost { color: var(--color-fg); border: 1px solid color-mix(in srgb, var(--color-fg) 16%, transparent); background: color-mix(in srgb, var(--color-ink) 70%, transparent); }
     .btn-ghost:hover { border-color: rgb(77 232 255 / 0.6); background: rgb(77 232 255 / 0.08); }
     .btn-sm { height: 38px; padding: 0 16px; font-size: 0.85rem; }
 
@@ -160,7 +159,7 @@ html.light .range::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(8 145 178 / 0.2)
 }
 
 /* photo hotspots (Real robot page) */
-.spot { box-shadow: 0 0 0 1.5px var(--color-cyan), 0 0 16px rgb(77 232 255 / 0.55); backdrop-filter: blur(4px); }
+.spot { box-shadow: 0 0 0 1.5px var(--color-cyan), 0 0 16px rgb(77 232 255 / 0.55); }
 .spot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgb(77 232 255 / 0.5); animation: spotPing 2.4s ease-out infinite; pointer-events: none; }
 .spot.on::after { border-color: var(--color-cyan); }
 @keyframes spotPing { from { transform: scale(0.7); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
@@ -195,7 +194,7 @@ html.light .hero-accent { background: none; color: #1f6fd1; -webkit-background-c
 @keyframes linkDot { 0%, 100% { opacity: 0.2; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.25); } }
 
 /* nav: floating glass bar with a segmented menu */
-.nav-shell { background: color-mix(in srgb, var(--color-ink) 72%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.7); }
+.nav-shell { background: color-mix(in srgb, var(--color-ink) 90%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 10%, transparent); box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.7); }
 .nav-seg { background: color-mix(in srgb, var(--color-fg) 5%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 7%, transparent); }
 .nav-seg a { font-family: var(--font-display); }
 .nav-seg a[aria-current="page"] { background: var(--color-cyan); color: var(--color-on-accent); box-shadow: 0 6px 22px -6px rgb(77 232 255 / 0.7); }
@@ -211,8 +210,8 @@ html.light .callout .dot { box-shadow: 0 0 0 4px rgb(31 111 209 / 0.15); }
 html.light ::selection { background: rgb(31 111 209 / 0.2); }
 
 /* Atlas-style boxes: every block of text sits in a clean card */
-.box { border-radius: 1.5rem; background: color-mix(in srgb, var(--color-ink) 52%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 8%, transparent); }
-.box-row { border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent); background: color-mix(in srgb, var(--color-fg) 4%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .2s, transform .2s, box-shadow .2s; }
+.box { border-radius: 1.5rem; background: color-mix(in srgb, var(--color-ink) 88%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 8%, transparent); }
+.box-row { border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent); background: color-mix(in srgb, var(--color-fg) 4%, transparent); transition: border-color .2s, transform .2s, box-shadow .2s; }
 .box-row:hover { border-color: var(--color-cyan); }
 html.light .box { background: rgb(255 255 255 / 0.55); border-color: rgb(31 111 209 / 0.2); box-shadow: 0 1px 2px rgb(15 34 51 / 0.05), 0 22px 48px -30px rgb(31 111 209 / 0.45); }
 html.light .box-row { background: rgb(255 255 255 / 0.6); border-color: rgb(31 111 209 / 0.22); box-shadow: 0 1px 2px rgb(15 34 51 / 0.04); }
@@ -222,7 +221,7 @@ html.light body { background: radial-gradient(ellipse 80% 60% at 70% 30%, #fffff
 
 /* soft colour blobs behind the glass boxes (home) */
 .glass-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.glass-bg i { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; animation: blob 26s ease-in-out infinite alternate; }
+.glass-bg i { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; }
 .glass-bg i:nth-child(1) { width: 46vw; height: 46vw; left: -12vw; top: 8vh; background: var(--color-cyan); opacity: .22; }
 .glass-bg i:nth-child(2) { width: 38vw; height: 38vw; left: 22vw; top: 55vh; background: var(--color-violet); opacity: .16; animation-delay: -9s; }
 .glass-bg i:nth-child(3) { width: 30vw; height: 30vw; right: -6vw; top: -6vh; background: var(--color-sky); opacity: .2; animation-delay: -17s; }

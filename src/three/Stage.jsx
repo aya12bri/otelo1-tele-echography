@@ -1,4 +1,4 @@
-import Safe3D, { softwareGL } from '../components/Safe3D.jsx';
+import Safe3D, { softwareGL, weakGPU } from '../components/Safe3D.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { buildWard, WARD_FLOOR } from './ward.js';
@@ -30,7 +30,7 @@ export function detectLow() {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const small = Math.min(window.innerWidth, window.innerHeight) < 700;
     const cores = navigator.hardwareConcurrency || 4;
-    return coarse || small || cores <= 4 || softwareGL();
+    return coarse || small || cores <= 4 || softwareGL() || weakGPU();
 }
 
 function partOf(o) {
@@ -350,7 +350,7 @@ export function Effects({ low, bare, glow = false, director, calm = false, msaa 
 export default function Stage({ director, telemetry, orbit = false, orbitZoom = true, className = '', onReady, onFirstFrame, eventSource, onPick, onHover, bare = false, floor = true, calm = false, glow, satellite = false }) {
     const theme = useTheme();
     const [low] = useState(detectLow);
-    const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(1.75, Math.max(1.25, (window.devicePixelRatio || 1) * 1.25)) : bare ? 1.75 : 1.5);
+    const [dpr, setDpr] = useState(low ? 1.1 : calm ? Math.min(1.5, Math.max(1.2, window.devicePixelRatio || 1)) : bare ? 1.75 : 1.5);
     const wrap = useRef();
     const [msaa, setMsaa] = useState(true);
     const [active, setActive] = useState(true);

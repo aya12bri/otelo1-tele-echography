@@ -5,7 +5,7 @@ import { useLang } from '../lib/i18n.jsx';
    driver, or Chrome blocking 3D after a graphics crash), only the 3D view is replaced by a short
    message: the rest of the page keeps working. */
 
-let gl = null, soft = false;
+let gl = null, soft = false, weak = false;
 export function hasWebGL() {
     if (gl !== null) return gl;
     try {
@@ -16,6 +16,8 @@ export function hasWebGL() {
             const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
             const r = dbg ? String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
             soft = /swiftshader|basic render|llvmpipe|software|microsoft basic/i.test(r);
+            // graphics built into the processor (most laptops): fine for 3D, but not for full effects at high resolution
+            weak = soft || /intel|uhd|iris|radeon\(tm\) graphics|amd radeon graphics|vega \d|mali|adreno|powervr/i.test(r);
             const ext = ctx.getExtension('WEBGL_lose_context'); ext && ext.loseContext();
         }
     } catch { gl = false; }
@@ -23,6 +25,8 @@ export function hasWebGL() {
 }
 /* true when the 3D is drawn by the processor instead of a graphics card (very slow) */
 export function softwareGL() { hasWebGL(); return soft; }
+/* true on graphics built into the processor (laptops, phones): lighter 3D settings */
+export function weakGPU() { hasWebGL(); return weak; }
 
 /* start the 3D only once the page text has been drawn, so a slow computer shows the text first */
 function useAfterPaint() {
