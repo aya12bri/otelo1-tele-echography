@@ -81,25 +81,35 @@ export default function Build() {
                     </ol>
                 </nav>
 
-                {/* current layer */}
-                <div className="absolute bottom-4 left-4 z-10 w-[min(420px,calc(100%-2rem))] md:bottom-8 md:left-auto md:right-8">
-                    <div key={step + L} className="glass-strong hud rounded-2xl p-5 md:p-6" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
-                        <p className="mono text-[0.7rem] tracking-[0.2em]" style={{ color: S.color }}>{t('LAYER', 'COUCHE')} {String(step + 1).padStart(2, '0')} / {String(LAST + 1).padStart(2, '0')}{S.inside ? t(' · INSIDE', ' · INTÉRIEUR') : ''}</p>
-                        <h1 className="mt-2 font-display text-[clamp(1.25rem,2.2vw,1.65rem)] font-semibold leading-tight">{S[L][0]}</h1>
-                        <p className="mt-2.5 text-[0.9rem] leading-relaxed text-soft max-sm:text-[0.82rem]">{S[L][1]}</p>
-                        <ul className="mt-3 flex flex-wrap gap-1.5 max-sm:hidden">
-                            {S.parts.map(p => <li key={p[0]} className="rounded-full border border-line px-2.5 py-1 text-[0.72rem] text-soft">{p[L === 'fr' ? 1 : 0]}</li>)}
-                        </ul>
+                {/* current layer + controls, in one panel */}
+                <div className="absolute bottom-4 left-4 z-10 w-[min(440px,calc(100%-2rem))] md:bottom-8 md:left-auto md:right-8">
+                    <div className="glass-strong hud overflow-hidden rounded-2xl">
+                        <div key={step + L} className="p-5 md:p-6" style={{ animation: 'fadeUp .5s var(--ease-out-expo) both' }}>
+                            <p className="mono text-[0.7rem] tracking-[0.2em]" style={{ color: S.color }}>{t('LAYER', 'COUCHE')} {String(step + 1).padStart(2, '0')} / {String(LAST + 1).padStart(2, '0')}{S.inside ? t(' · INSIDE', ' · INTÉRIEUR') : ''}</p>
+                            <h1 className="mt-2 font-display text-[clamp(1.25rem,2.2vw,1.65rem)] font-semibold leading-tight">{S[L][0]}</h1>
+                            <p className="mt-2.5 text-[0.9rem] leading-relaxed text-soft max-sm:text-[0.82rem]">{S[L][1]}</p>
+                            <ul className="mt-3 flex flex-wrap gap-1.5 max-sm:hidden">
+                                {S.parts.map(p => <li key={p[0]} className="rounded-full border border-line px-2.5 py-1 text-[0.72rem] text-soft">{p[L === 'fr' ? 1 : 0]}</li>)}
+                            </ul>
+                        </div>
+                        <div className="flex gap-1 px-5 md:px-6" role="group" aria-label={t('Assembly layers', 'Couches d’assemblage')}>
+                            {BUILD_STEPS.map((b, i) => (
+                                <button key={b.id} onClick={() => go(i)} aria-label={b[L][0]} aria-current={i === step ? 'step' : undefined}
+                                    className="group flex-1 py-2"><span className="block h-1.5 rounded-full transition-all duration-500" style={{ background: i <= step ? b.color : 'color-mix(in srgb, var(--color-fg) 18%, transparent)', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} /></button>
+                            ))}
+                        </div>
+                        <div className="flex items-center gap-2 border-t border-line px-3 py-3 md:px-5">
+                            <button className="chip h-10 w-10 justify-center p-0 disabled:opacity-40" onClick={() => go(step - 1)} disabled={step === 0} aria-label={t('Previous layer', 'Couche précédente')}><Icon name="arrowL" className="h-4 w-4" /></button>
+                            <button className="chip h-10 w-10 justify-center p-0" onClick={() => { if (!playing && step === LAST) { setCutaway(false); setStep(0); } setPlaying(p => !p); }} aria-label={playing ? t('Pause', 'Pause') : t('Play the assembly', 'Lancer l’assemblage')}><Icon name={playing ? 'stop' : 'play'} className="h-4 w-4" /></button>
+                            <button className="btn btn-primary btn-sm min-w-0 flex-1 justify-center whitespace-nowrap" onClick={() => go(step === LAST ? 0 : step + 1)}>
+                                {step === LAST ? t('Start again', 'Recommencer') : t('Add next part', 'Ajouter la suite')}<Icon name="arrow" className="h-4 w-4" />
+                            </button>
+                            <button className="chip whitespace-nowrap" onClick={() => { setPlaying(false); setStep(LAST); }}>{t('Show all', 'Tout montrer')}</button>
+                        </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <button className="chip h-10 w-10 justify-center p-0 disabled:opacity-40" onClick={() => go(step - 1)} disabled={step === 0} aria-label={t('Previous layer', 'Couche précédente')}><Icon name="arrowL" className="h-4 w-4" /></button>
-                        <button className="chip h-10 w-10 justify-center p-0" onClick={() => { if (!playing && step === LAST) { setCutaway(false); setStep(0); } setPlaying(p => !p); }} aria-label={playing ? t('Pause', 'Pause') : t('Play the assembly', 'Lancer l’assemblage')}><Icon name={playing ? 'stop' : 'play'} className="h-4 w-4" /></button>
-                        <button className="btn btn-primary btn-sm" onClick={() => go(step === LAST ? 0 : step + 1)}>
-                            {step === LAST ? t('Start again', 'Recommencer') : t('Add next part', 'Ajouter la suite')}<Icon name="arrow" className="h-4 w-4" />
-                        </button>
-                        <button className="chip" onClick={() => { setPlaying(false); setStep(LAST); }}>{t('Show all', 'Tout montrer')}</button>
-                        <button className="chip" onClick={() => document.getElementById('anatomie').scrollIntoView({ behavior: 'smooth' })}><Icon name="signal" className="h-3.5 w-3.5" />{t('Sensors & actuators', 'Capteurs et actionneurs')}</button>
-                    </div>
+                    <button className="glass-strong mx-auto mt-3 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[0.8rem] text-soft transition-colors hover:text-fg max-sm:hidden" onClick={() => document.getElementById('chiffres').scrollIntoView({ behavior: 'smooth' })}>
+                        <Icon name="signal" className="h-3.5 w-3.5 text-cyan" />{t('Sensors, motors and every part', 'Capteurs, moteurs et chaque pièce')}<Icon name="arrow" className="h-3.5 w-3.5 rotate-90" />
+                    </button>
                 </div>
 
                 {/* view controls */}
@@ -115,6 +125,30 @@ export default function Build() {
                     </button>
                 </div>
                 <p className="pointer-events-none absolute bottom-5 left-8 z-10 text-xs text-mute max-lg:hidden">{t('Drag to turn · ← → to change layer', 'Glisser pour tourner · ← → pour changer de couche')}</p>
+            </section>
+
+            {/* ---------- key figures ---------- */}
+            <section id="chiffres" className="scroll-mt-20 border-t border-line py-20">
+                <div className="mx-auto max-w-[1280px] px-6">
+                    <p className="kicker text-cyan">{t('The robot in numbers', 'Le robot en chiffres')}</p>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('6 motors move one probe', '6 moteurs bougent une sonde')}</Heading>
+                    <Reveal as="dl" className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line grid-cols-2 lg:grid-cols-3">
+                        {[
+                            ['P1 · P2', '±25 mm', 'Slide the probe across the skin (x and y).', 'Font glisser la sonde sur la peau (x et y).', '#4de8ff'],
+                            ['R1 · R3', '360°', 'R1 picks the direction the probe leans; R3 spins it on its own axis.', 'R1 choisit la direction où la sonde penche ; R3 la fait tourner sur son axe.', '#a78bfa'],
+                            ['R2', '0° → 85.4°', 'Tilts the probe away from vertical.', 'Incline la sonde par rapport à la verticale.', '#a78bfa'],
+                            ['P3', '3 cm', 'Pushes the probe on the skin.', 'Appuie la sonde sur la peau.', '#34d399'],
+                            ['α', '42.7°', 'Fixed angle between the wrist axes, set by the bracket.', 'Angle fixe entre les axes du poignet, donné par le support coudé.', '#fbbf24'],
+                            ['RCM', '1 point', 'R1, R2 and R3 all cross here: the probe tip pivots without moving.', 'R1, R2 et R3 se croisent ici : la pointe de la sonde pivote sans bouger.', '#fb7185']
+                        ].map(([k, v, en, fr, c]) => (
+                            <div key={k} className="bg-ink p-4 sm:p-6 md:p-7">
+                                <dt className="flex items-center gap-2 text-sm text-soft"><span className="h-2 w-2 rounded-full" style={{ background: c }} /><span className="mono">{k}</span></dt>
+                                <dd className="mt-3 font-display text-[clamp(1.4rem,3vw,2.4rem)] font-semibold leading-none tracking-tight">{L === 'fr' ? v.replace('.', ',') : v}</dd>
+                                <dd className="mt-3 text-[0.8rem] leading-relaxed text-soft sm:text-[0.9rem]">{t(en, fr)}</dd>
+                            </div>
+                        ))}
+                    </Reveal>
+                </div>
             </section>
 
             {/* ---------- anatomy ---------- */}
@@ -155,6 +189,7 @@ export default function Build() {
                             <Card as="li" key={en} className="hud rounded-2xl p-6">
                                 <div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><Icon name={ic} /></span><span className="mono text-xs text-mute">0{i + 1}</span></div>
                                 <h3 className="mt-5 font-semibold">{t(en, fr)}</h3>
+                                <p className="mt-2 text-[0.88rem] leading-relaxed text-soft">{t(den, dfr)}</p>
                             </Card>
                         ))}
                     </Reveal>
