@@ -130,19 +130,19 @@ export default function Build() {
             {/* ---------- key figures ---------- */}
             <section id="chiffres" className="scroll-mt-20 border-t border-line py-20">
                 <div className="mx-auto max-w-[1280px] px-6">
-                    <p className="kicker text-cyan">{t('The robot in numbers', 'Le robot en chiffres')}</p>
-                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('6 motors move one probe', '6 moteurs bougent une sonde')}</Heading>
+                    <p className="kicker text-cyan">{t('What it can do', 'Ce qu’il sait faire')}</p>
+                    <Heading className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{t('It moves the probe like a doctor’s hand', 'Il bouge la sonde comme la main d’un médecin')}</Heading>
                     <Reveal as="dl" className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line grid-cols-2 lg:grid-cols-3">
                         {[
-                            ['P1 · P2', '±25 mm', 'Slide the probe across the skin (x and y).', 'Font glisser la sonde sur la peau (x et y).', '#4de8ff'],
-                            ['R1 · R3', '360°', 'R1 picks the direction the probe leans; R3 spins it on its own axis.', 'R1 choisit la direction où la sonde penche ; R3 la fait tourner sur son axe.', '#a78bfa'],
-                            ['R2', '0° → 85.4°', 'Tilts the probe away from vertical.', 'Incline la sonde par rapport à la verticale.', '#a78bfa'],
-                            ['P3', '3 cm', 'Pushes the probe on the skin.', 'Appuie la sonde sur la peau.', '#34d399'],
-                            ['α', '42.7°', 'Fixed angle between the wrist axes, set by the bracket.', 'Angle fixe entre les axes du poignet, donné par le support coudé.', '#fbbf24'],
-                            ['RCM', '1 point', 'R1, R2 and R3 all cross here: the probe tip pivots without moving.', 'R1, R2 et R3 se croisent ici : la pointe de la sonde pivote sans bouger.', '#fb7185']
-                        ].map(([k, v, en, fr, c]) => (
+                            ['move', '5 cm', 'Left–right and forward–back: two sliders choose where the probe touches.', 'Gauche–droite et avant–arrière : deux glissières choisissent où la sonde touche.', '#4de8ff', 'P1 · P2'],
+                            ['rotate', '360°', 'Turns all the way around, to choose which side the probe leans to.', 'Fait un tour complet, pour choisir de quel côté la sonde penche.', '#a78bfa', 'R1'],
+                            ['angle', '0° → 85°', 'Tilts the probe, from straight down to almost flat.', 'Incline la sonde, de tout droit à presque à plat.', '#a78bfa', 'R2'],
+                            ['hand', '3 cm', 'Presses the probe gently on the skin. A sensor checks the force.', 'Appuie doucement la sonde sur la peau. Un capteur vérifie la force.', '#34d399', 'P3'],
+                            ['zap', '6', 'Motors in all. Each one does only one simple move.', 'Moteurs en tout. Chacun fait un seul mouvement simple.', '#fbbf24', 'P1 → P3'],
+                            ['target', '1 point', 'The probe tip stays on the same spot of skin while it turns and tilts.', 'La pointe de la sonde reste au même endroit de la peau quand elle tourne et penche.', '#fb7185', 'RCM']
+                        ].map(([ic, v, en, fr, c, k]) => (
                             <div key={k} className="bg-ink p-4 sm:p-6 md:p-7">
-                                <dt className="flex items-center gap-2 text-sm text-soft"><span className="h-2 w-2 rounded-full" style={{ background: c }} /><span className="mono">{k}</span></dt>
+                                <dt className="flex items-center justify-between gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl" style={{ color: c, background: `color-mix(in srgb, ${c} 14%, transparent)` }}><Icon name={ic} className="h-4 w-4" /></span><span className="mono text-[0.7rem] text-mute">{k}</span></dt>
                                 <dd className="mt-3 font-display text-[clamp(1.4rem,3vw,2.4rem)] font-semibold leading-none tracking-tight">{L === 'fr' ? v.replace('.', ',') : v}</dd>
                                 <dd className="mt-3 text-[0.8rem] leading-relaxed text-soft sm:text-[0.9rem]">{t(en, fr)}</dd>
                             </div>
@@ -181,9 +181,9 @@ export default function Build() {
                     <Reveal as="ol" className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         {[
                             ['camera', 'Photograph and measure', 'Photographier et mesurer', 'Photos of the robot from every side give the shapes; known sizes (ring, rods, probe) give the scale.', 'Des photos sous tous les angles donnent les formes ; des tailles connues (anneau, tiges, sonde) donnent l’échelle.'],
-                            ['angle', 'Place the joint frames', 'Placer les repères', 'Each joint gets a frame from the MDH table, with the fixed angle α = 42.7° between the wrist axes.', 'Chaque articulation reçoit un repère issu de la table MDH, avec l’angle fixe α = 42,7° entre les axes du poignet.'],
-                            ['cube', 'Model each part', 'Modéliser chaque pièce', 'Every part is built from simple solids: extrusions, cylinders, rounded boxes and tubes, in millimetres.', 'Chaque pièce est faite de solides simples : extrusions, cylindres, boîtes arrondies et tubes, en millimètres.'],
-                            ['move', 'Attach to its joint', 'Attacher à son articulation', 'A part is attached to the frame of the joint that carries it, so moving a joint moves exactly the right parts.', 'Une pièce est attachée au repère de l’articulation qui la porte : bouger une articulation bouge exactement les bonnes pièces.'],
+                            ['angle', 'Place the motor axes', 'Placer les axes des moteurs', 'Each motor’s axis is placed exactly where it is on the real robot, with the real angles.', 'L’axe de chaque moteur est placé exactement comme sur le vrai robot, avec les vrais angles.'],
+                            ['cube', 'Model each part', 'Modéliser chaque pièce', 'Every part is built from simple shapes (cylinders, boxes, tubes) at its real size, in millimetres.', 'Chaque pièce est faite de formes simples (cylindres, boîtes, tubes) à sa vraie taille, en millimètres.'],
+                            ['move', 'Link it to its motor', 'La lier à son moteur', 'Each part is linked to the motor that carries it, so when a motor moves, the right parts move with it.', 'Chaque pièce est liée au moteur qui la porte : quand un moteur bouge, les bonnes pièces bougent avec lui.'],
                             ['eye', 'Compare and correct', 'Comparer et corriger', 'Renders are compared with the photos; sizes and colours are corrected until they match.', 'Les rendus sont comparés aux photos ; tailles et couleurs sont corrigées jusqu’à correspondre.']
                         ].map(([ic, en, fr, den, dfr], i) => (
                             <Card as="li" key={en} className="hud rounded-2xl p-6">

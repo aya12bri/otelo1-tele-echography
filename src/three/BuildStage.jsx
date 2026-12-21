@@ -155,7 +155,7 @@ function World({ ctl, low }) {
             else u.obj.position.copy(u.base).add(o);
         });
         // the newest layer glows for a moment; the cover can turn to glass
-        const glow = ctl.all ? 0 : 0.9 * Math.exp(-(t - s.stepT) * 0.8) + 0.12 * (0.5 + 0.5 * Math.sin(t * 3));
+        const glow = ctl.all ? 0 : 0.45 * Math.exp(-(t - s.stepT) * 1.1);
         units.mats.forEach((list, i) => list.forEach(m => {
             if (m.emissive) { m.emissive.set(BUILD_STEPS[i].hex || '#4de8ff'); m.emissiveIntensity = i === ctl.step ? glow : 0; }
             if (i === STEP.shell) {
@@ -223,7 +223,7 @@ export default function BuildStage({ ctl, className = '' }) {
                 <World ctl={ctl} low={low} />
                 <OrbitControls makeDefault target={[0, 2.5, 0]} enableDamping dampingFactor={0.08} minDistance={3} maxDistance={60}
                     autoRotate autoRotateSpeed={0.6} enableZoom={false} maxPolarAngle={1.42} />
-                <Effects low={low} />
+                <Effects low={low} bare aa />
             </Canvas></Safe3D>
         </div>
     );

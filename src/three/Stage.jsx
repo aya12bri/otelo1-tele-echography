@@ -330,7 +330,7 @@ function Scene({ director, telemetry, low, onPick, onHover, bare, floor: withFlo
     );
 }
 
-export function Effects({ low, bare, glow = false, director, calm = false, msaa = true }) {
+export function Effects({ low, bare, glow = false, director, calm = false, msaa = true, aa = false }) {
     // kept light on purpose: one bloom pass + vignette + tone mapping, no ambient occlusion or MSAA
     const light = useTheme() === 'light';
     // the white exam room must never bloom (it turns into a milky haze in dark mode)
@@ -338,7 +338,7 @@ export function Effects({ low, bare, glow = false, director, calm = false, msaa 
     useFrame(() => { if (director && director.scene !== scn) setScn(director.scene); });
     if (scn === 'ward') glow = false;
     return (
-        <EffectComposer multisampling={calm && !low && msaa ? 4 : 0} disableNormalPass={!(bare && !low && !calm)}>
+        <EffectComposer multisampling={(calm || aa) && !low && msaa ? 4 : 0} disableNormalPass={!(bare && !low && !calm)}>
             {bare && !low && !calm ? <N8AO halfRes aoRadius={0.5} distanceFalloff={0.6} intensity={2.2} color="black" /> : <></>}
             {!low && (!bare || glow) ? <Bloom mipmapBlur luminanceThreshold={light ? 1.1 : 0.85} luminanceSmoothing={0.25} intensity={light ? 0.35 : 0.8} radius={0.7} /> : <></>}
             <Vignette offset={0.22} darkness={light || scn === 'ward' ? 0.3 : 0.8} />
